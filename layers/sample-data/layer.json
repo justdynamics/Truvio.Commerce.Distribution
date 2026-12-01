@@ -1,6 +1,6 @@
 {
   "name": "sample-data",
-  "version": "6.6.3",
+  "version": "6.6.4",
   "kind": "sample-data",
   "swiftVersion": "2.5.0",
   "fragmentModes": [
