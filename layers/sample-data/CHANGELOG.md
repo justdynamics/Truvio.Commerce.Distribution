@@ -1,5 +1,28 @@
 # Changelog — sample-data
 
+## 6.6.4 (2026-12-01)
+
+**PATCH. The demo clock moves nothing into the future (Foundry #1762).**
+
+On a site built today the first `usp_DemoClockShift` run (delta = today minus the harvest day)
+also shifted the rows the delivery wrote today, and the harvest rows kept their late time of
+day. Every paragraph rendered empty, the product list was empty and no persona could sign in
+until that hour; each nightly run repeated it.
+
+- `_demoClockExclusion` gains `Paragraph`, `GridRow`, `Page` and `Area`: the delivery writes the
+  content tree on the build day, not the harvest day. `VersionData` was already excluded.
+  Re-applying the script adds the four rows to an existing site.
+- `usp_DemoClockShift` clamps a shifted value to now when it would land after now and was in the
+  past before the shift: on or before the anchor day, or written today before the run. A value
+  after the anchor day that is not from today (an expiry, an expected delivery) shifts unclamped,
+  as before. The gift card guard is unchanged.
+- The anchor stays the harvest day 2026-09-13; the generator is unchanged.
+- Measured offline on a throwaway database with the same column shapes, anchor 2026-09-13 and
+  harvest time 23:58, run at 22:49: 6.6.3 left 17 values in the future after the first run and
+  18 after a nightly run; 6.6.4 left 0 and 0. Expected delivery still moved 79 days ahead, the
+  old order kept its gap, the cancelled gift card stayed frozen.
+- Not gate-proven yet: an edition with sample data needs a re-prove.
+
 ## 6.6.3 (2026-11-12)
 
 **PATCH. The `Images` name moves to the base (Foundry #1629).**

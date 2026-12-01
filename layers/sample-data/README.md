@@ -330,9 +330,17 @@ anchored to, and a procedure that moves every operational date column by
 - **Whole-day and uniform** is the whole trick: the same integer shift on every column preserves
   intra-day ordering and every relative gap, so send → click and order → ship sequences stay
   coherent. It is idempotent (`+1` then `-1` nets zero) and catch-up safe.
+- **Nothing lands in the future.** The harvest rows carry a late time of day, so a whole-day
+  shift onto today would put product, relation and sign-in dates hours ahead of the clock: an
+  empty product list and no persona sign-in until that hour. A value that was in the past
+  before the shift (on or before the anchor day, or written today before the run) and would
+  land after now is clamped to now. Values meant to sit ahead (an expiry, an expected delivery)
+  shift unclamped. A clamped value does not come back on a `-1`.
 - **Date columns are discovered from `sys.columns` on every run, never hardcoded.**
 - **Config and logging tables are excluded** (`dbo._demoClockExclusion`), `ScheduledTask` first
-  among them: `TaskNextRun` is what the scheduler reads.
+  among them: `TaskNextRun` is what the scheduler reads. So is the content tree (`Area`, `Page`,
+  `GridRow`, `Paragraph`, `VersionData`): the delivery writes it on the build day, not the
+  harvest day, and shifted it hides every paragraph.
 - **State-marker columns carry their own guard** (`dbo._demoClockGuard`). `GiftCardCancel`
   cancels a card by rewriting `GiftCardExpiryDate` to now and keeping the balance, so the
   shipped guard shifts only cards still in the future.

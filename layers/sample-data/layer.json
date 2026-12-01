@@ -1,6 +1,6 @@
 {
   "name": "sample-data",
-  "version": "6.6.3",
+  "version": "6.6.4",
   "kind": "sample-data",
   "swiftVersion": "2.5.0",
   "fragmentModes": [
@@ -201,7 +201,7 @@
       "mode": "merge",
       "phase": "after-replace-deserialize",
       "order": 2,
-      "description": "The demo clock: the _demoClock anchor table (anchored to the harvest day 2026-09-13 the serialized rows carry), the exclusion and per-column guard tables, usp_DemoClockShift (discovers every operational date column from sys.columns and shifts it by whole days), and the daily RunSql scheduled task that runs it. Keeps the brand orders, quotes and carts TCO-*, the favourite lists and every other seeded date anchored to today.",
+      "description": "The demo clock: the _demoClock anchor table (anchored to the harvest day 2026-09-13 the serialized rows carry), the exclusion and per-column guard tables, usp_DemoClockShift (discovers every operational date column from sys.columns and shifts it by whole days, never past now; the content tables the delivery writes on the build day are excluded), and the daily RunSql scheduled task that runs it. Keeps the brand orders, quotes and carts TCO-*, the favourite lists and every other seeded date anchored to today.",
       "idempotent": true,
       "transactional": true,
       "requiresHostRestart": true
