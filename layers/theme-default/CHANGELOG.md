@@ -1,5 +1,24 @@
 ﻿# theme-default changelog
 
+## 2.11.1 (2026-12-01)
+
+**PATCH. Every Swift page renders in standards mode again (Foundry #1801).** The Swift master
+renders the area's head include in its top code block, before it writes `<!doctype html>`.
+`DefaultHeadInclude.cshtml` ended with the render-critical token block as a literal `<style>`
+element, so that element was the first output of every response and the browser parsed the whole
+document in quirks mode (`document.compatMode` "BackCompat", measured on Swift 2.5.0, DW 10.30.8,
+on every page, signed out and signed in).
+
+- `DefaultHeadInclude.cshtml`: the literal `<style>` block is gone. The same six `--td-*`
+  declarations are registered with `Pageview.Meta.AddCustomTag(...)`, which the master's
+  `@Model.MetaTags` writes inside `<head>`, so the doctype is the first output again. The SECOND
+  BINDING SITE note (Foundry #34) now points at that string; the token values are unchanged.
+- The include's header comment states the rule: a head include writes head markup through
+  `Pageview.Meta.AddTag` / `AddCustomTag`, never as literal markup. The commented JSON-LD example
+  uses `AddCustomTag` instead of `Html.Raw`, which had the same effect.
+
+Not gate-proven yet: an edition with the default theme needs a re-prove on this version.
+
 ## 2.11.0 (2026-11-24)
 
 **MINOR. The desktop category menu is a menu band.** Justin, on the AkzoNobel demo: "The header
