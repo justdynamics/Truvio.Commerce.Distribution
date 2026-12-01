@@ -80,7 +80,10 @@ KEYS AND IDS FOR ROWS BEYOND THE SAMPLE'S COUNT.
   users          buyer 100101, CSR 100102, account admin 100103, the buyer's second profile 100105
                  (same user name, on the actsFor account; written only when the input names one),
                  every other user 100110 upward after the accounts. The AccessUser and
-                 AccessUserGroupRelation fences widen to the highest id.
+                 AccessUserGroupRelation fences widen to the highest id. A user of a staff group
+                 (the CSR) carries the company name, no customer number and no account group
+                 relation, so no account's Users list shows it (Foundry #1788); the sample
+                 layer's own CSR keeps the customer number the base contract states.
   prices         TC-PRICE-LIST-<n>, TC-PRICE-Q<qty>-<n>, TC-PRICE-GRP-<n>[-Q<qty>],
                  TC-PRICE-CTR-<n>-A<account>[-Q<qty>]: one key per (account,) product and quantity.
   orders         TCO-0001 is the buyer's first completed order, then TCO-0002 upward; quotes
@@ -1514,7 +1517,6 @@ class Generator:
         for u in self.users:
             uid = self.uid[u['user']['userName']]
             g = u['group']
-            acct = g if g['kind'] == 'account' else self.account1
             login = u['user']['userName']
             if uid in stable_logins and not self.logins_input():
                 login = stable_logins[uid]
@@ -1522,16 +1524,22 @@ class Generator:
                 buyer_login = login
             tkey = str(uid) if uid in (100101, 100102, 100103) else '100103'
             r = self.tmpl('AccessUser', tkey)
+            if g['kind'] == 'account':
+                company, number, contact = g['name'], g['customerNumber'], g
+            else:
+                # a representative of the supplier (Foundry #1788): the supplier's company, no account's customer number,
+                # the staff group's own phone and address. The account admin's Users list shows every user with the
+                # account's customer number or a relation to its group, so the CSR carries neither; the CSR reaches the
+                # accounts through the impersonation grants of its permission group 1292 (AccessUserSecondaryRelation).
+                company, number, contact = self.company, None, g
             for c, v in (('AccessUserId', uid), ('AccessUserUserName', login), ('AccessUserName', u['user'].get('name') or login),
-                         ('AccessUserEmail', u['user'].get('email')), ('AccessUserCompany', acct['name']),
-                         ('AccessUserCustomerNumber', acct['customerNumber']), ('AccessUserPhone', u['user'].get('phone') or acct.get('phone'))) + self.address_cols(acct):
+                         ('AccessUserEmail', u['user'].get('email')), ('AccessUserCompany', company),
+                         ('AccessUserCustomerNumber', number), ('AccessUserPhone', u['user'].get('phone') or contact.get('phone'))) + self.address_cols(contact):
                 AU.set(r, c, v)
             self.add('AccessUser', r)
             groups = []
             if g['kind'] == 'account':
                 groups.append(self.account_id[g['name']])
-            elif uid == 100102:
-                groups.append(self.account_id[self.account1['name']])
             groups.append(PERMISSION[u['role']])
             for gid in groups:
                 x = t_rel.clone()

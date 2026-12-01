@@ -392,6 +392,32 @@ class GeneratedCopy(TreeChecks, unittest.TestCase):
                 self.assertTrue(n.startswith(('TC', 'tc')), '%s/%s is outside the TC* key family' % (table, n))
         self.assertEqual(self.report['outsidePredicateFence'], [])
 
+    def test_the_csr_is_not_a_user_of_an_account(self):
+        """Foundry #1788: the account admin's Users list showed the supplier's CSR as a user of the dealer. A staff user
+        carries the supplier's company, no account customer number and no account group relation; it keeps its CSR
+        group, and the CSR group keeps its impersonation grant on every account."""
+        users = self.rows('AccessUser')
+        csr = users['100102.yml']
+        self.assertIsNone(csr.get('AccessUserCustomerNumber'))
+        self.assertEqual(csr.get('AccessUserCompany'), self.data['brandCopy']['companyName'])
+        self.assertIsNone(csr.get('AccessUserAddress'), 'no account address on a staff user')
+        accounts = {r.get('AccessUserId') for r in users.values() if r.get('AccessUserUserAndGroupType') == 'SystemAccount'}
+        rel = self.rows('AccessUserGroupRelation')
+        self.assertEqual(sorted(r.get('AccessUserGroupRelationGroupId') for r in rel.values() if r.get('AccessUserGroupRelationUserId') == 100102), [1292])
+        numbers = {g['customerNumber'] for g in self.data['users.accounts']['groups'] if g['kind'] == 'account'}
+        staff = {u['userName'] for g in self.data['users.accounts']['groups'] if g['kind'] == 'staff' for u in g['users']}
+        for n, r in users.items():
+            if r.get('AccessUserUserName') in staff or n == '100102.yml':
+                self.assertNotIn(r.get('AccessUserCustomerNumber'), numbers, n)
+                self.assertEqual([x for x in rel.values() if x.get('AccessUserGroupRelationUserId') == r.get('AccessUserId')
+                                  and x.get('AccessUserGroupRelationGroupId') in accounts], [], n)
+        secondary = self.rows('AccessUserSecondaryRelation')
+        for aid in accounts:
+            self.assertIn('1292$$%d.yml' % aid, secondary)
+        # the base contract's CSR row in the Distribution's own layer is unchanged
+        self.assertEqual(read_rows(SOURCE, 'AccessUser')['100102.yml'].get('AccessUserCustomerNumber'), 'TC-100200')
+        self.assertIn('100100$$100102.yml', read_rows(SOURCE, 'AccessUserGroupRelation'))
+
     def test_kept_sample_rows_keep_their_identities(self):
         src = read_rows(SOURCE, 'EcomProducts')
         for n, r in self.rows('EcomProducts').items():
@@ -727,6 +753,15 @@ class MoreRowsThanTheSample(unittest.TestCase):
         self.assertIn('100110', where['AccessUserSecondaryRelation'])
         self.assertEqual(self.report['outsidePredicateFence'], [])
         self.assertIn('1292$$100110.yml', read_rows(self.out, 'AccessUserSecondaryRelation'))
+
+    def test_every_staff_user_stays_out_of_the_accounts(self):
+        """Foundry #1788: a second representative is a staff user like the first."""
+        users = read_rows(self.out, 'AccessUser')
+        sam = next(r for r in users.values() if r.get('AccessUserUserName') == 'sam.reyes@vellmark.example')
+        self.assertIsNone(sam.get('AccessUserCustomerNumber'))
+        self.assertEqual(sam.get('AccessUserCompany'), 'Vellmark Fastening Supply')
+        rel = read_rows(self.out, 'AccessUserGroupRelation')
+        self.assertEqual([r.get('AccessUserGroupRelationGroupId') for r in rel.values() if r.get('AccessUserGroupRelationUserId') == sam.get('AccessUserId')], [1292])
 
     def test_logins_input_writes_the_customer_user_names(self):
         users = read_rows(self.out, 'AccessUser')
