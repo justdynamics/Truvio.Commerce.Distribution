@@ -2,7 +2,7 @@
   "name": "swift-demo",
   "from": "base@4.6.1",
   "add": [
-    "feature-reordering@1.0.6",
+    "feature-reordering@1.0.7",
     "feature-pricing@1.1.6",
     "feature-subscription-orders@1.2.4",
     "feature-bom-configurator@1.2.5",

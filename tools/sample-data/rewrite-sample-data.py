@@ -50,7 +50,10 @@ layer.json fragmentTables, files[], configRows and costHints.expectedRows, and t
 are printed for the demo's edition.
 
 STOREFRONT COPY. brandCopy fills the Home hero, About, the header and the footer; what it leaves out gets a
-plain default (the company name, the product count and the top groups). Every other copy field that states a
+plain default (the company name, the product count and the top groups). Every page meta title and description the
+layer ships (Home, About, Contact, About us) is written from the file, never the sample's sentence with the name
+swapped (Foundry #1822). Pages other layers ship (Terms, Privacy policy, Employees, FAQ: surface-swift) are not in
+the copy. Every other copy field that states a
 figure or a capability of the sample catalogue (Foundry #1753) is written from the file: the Home and About stat
 tiles count products, product groups, top groups, customer prices, relations or documents under a label that is
 true for the number; the Home feature tiles, the About tiles, the navigation promos and the product page Features
@@ -1970,7 +1973,11 @@ class Generator:
             ('merge/_content/Swift 2/Home/grid-row-1/paragraph-c1-18.yml', 'Title', 'html', home.get('heroTitle') or 'The %s catalogue' % self.company),
             ('merge/_content/Swift 2/Home/grid-row-1/paragraph-c1-18.yml', 'Text', 'html', home.get('heroText') or hero_text),
             ('merge/_content/Swift 2/Home/grid-row-1/paragraph-c1-18.yml', 'AltText', 'text', home.get('heroAltText') or self.company),
-            ('merge/_content/Swift 2/About/page.yml', 'description', 'text', about.get('metaDescription')),
+            # every page description the layer ships is written from the file (Foundry #1822): the sample's words name its
+            # own catalogue and pricing model, so a name swap alone leaves a sample claim in the search snippet
+            ('merge/_content/Swift 2/About/page.yml', 'description', 'text', about.get('metaDescription') or 'About %s: %s' % (self.company, hero_text)),
+            ('merge/_content/Swift 2/Navigation/Footer Navigation/About the shop/About us/page.yml', 'description', 'text',
+             about.get('metaDescription') or 'About %s: %s' % (self.company, hero_text)),
             ('merge/_content/Swift 2/About/grid-row-1/paragraph-c1-59.yml', 'Title', 'html', about.get('title')),
             ('merge/_content/Swift 2/About/grid-row-1/paragraph-c1-59.yml', 'Text', 'html', about.get('text') or '%s: %s' % (self.company, hero_text)),
             ('merge/_content/Swift 2/Header _ Footer/Desktop Footer/grid-row-2/paragraph-c1-24.yml', 'Text', 'html', copyright_text),

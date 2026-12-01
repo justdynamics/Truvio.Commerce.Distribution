@@ -303,6 +303,34 @@ class GeneratedCopy(TreeChecks, unittest.TestCase):
         self.assertIn('Browse Fasteners', hero)
         self.assertNotIn('TCGRP-PRODUCT-STRUCTURE', hero)
 
+    def test_every_page_title_and_description_is_written_from_the_file(self):
+        """Foundry #1822: a page meta title or description the layer ships is written from the customer data file, never
+        the sample's sentence with the name swapped (the sample's words name its own catalogue and pricing model)."""
+        company = self.data['brandCopy']['companyName']
+        rx = re.compile(r'^\s+"(metaTitle|description)": (".*")\r?$', re.M)
+        checked = 0
+        for mode in ('merge', 'replace'):
+            for p in sorted((SOURCE / mode / '_content').rglob('page.yml')):
+                rel = p.relative_to(SOURCE)
+                sample = dict((k, json.loads(v)) for k, v in rx.findall(p.read_text(encoding='utf-8-sig')))
+                ours = dict((k, json.loads(v)) for k, v in rx.findall((self.out / rel).read_text(encoding='utf-8-sig')))
+                for k, v in sample.items():
+                    checked += 1
+                    if v != 'Truvio Commerce':   # a title that is the name alone is the customer's name
+                        self.assertNotEqual(ours[k], v.replace('Truvio Commerce', company), '%s %s keeps the sample sentence' % (rel, k))
+                    self.assertNotIn('pricing model', ours[k], '%s %s' % (rel, k))
+        self.assertGreaterEqual(checked, 5)
+
+    def test_no_template_placeholder_names_a_sample_product(self):
+        """Foundry #1822: a copy replaces the sample catalogue, so a template placeholder in any layer that shows a
+        sample product number teaches the customer an item number they do not sell (the Quick Order paste box did)."""
+        numbers = {r.get('ProductNumber') for r in read_rows(SOURCE, 'EcomProducts').values()} - {None}
+        hits = []
+        for p in sorted((DIST / 'layers').rglob('*.cshtml')):
+            for m in re.finditer(r'placeholder="([^"]*)"', p.read_text(encoding='utf-8-sig', errors='replace')):
+                hits += ['%s: %s' % (p.relative_to(DIST).as_posix(), n) for n in numbers if n in m.group(1)]
+        self.assertEqual(hits, [])
+
     def test_storefront_copy_states_no_sample_claim(self):
         """Foundry #1753: the sample's figures and capability claims never reach a customer's copy."""
         self.assertEqual(content_hits(self.out, SAMPLE_CLAIMS), [])
