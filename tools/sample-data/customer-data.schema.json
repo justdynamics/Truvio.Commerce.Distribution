@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Customer data as the sample-data rewrite generator reads it",
-  "description": "The shape of a customer data file: one object, schema 1, one key per section. tools/sample-data/rewrite-sample-data.py reads catalogue, prices, users.accounts, history, brandCopy and build.pimShop. The other sections and members belong to build recipes: scripts outside this repository that write other parts of a demo from the same file. This schema keeps their shape, so one file can feed both. Two things are read by the generator alone: users.accounts.groups[].users[].actsFor, and a product without images. Sections and members the generator does not use are accepted and listed in the generator report as ignored, owned by a recipe. No credential belongs in this file: a secret is named by a reference key whose value the runner reads from DW_RECIPE_SECRETS. Paths of images and documents are relative to this file. daysAgo counts back from the day the data is applied.",
+  "description": "The shape of a customer data file: one object, schema 1, one key per section. tools/sample-data/rewrite-sample-data.py reads catalogue, prices, users.accounts, history, brandCopy and build.pimShop. The other sections and members belong to build recipes: scripts outside this repository that write other parts of a demo from the same file. This schema keeps their shape, so one file can feed both. Three things are read by the generator alone: users.accounts.groups[].users[].actsFor, channel, and a product without images. Sections and members the generator does not use are accepted and listed in the generator report as ignored, owned by a recipe. No credential belongs in this file: a secret is named by a reference key whose value the runner reads from DW_RECIPE_SECRETS. Paths of images and documents are relative to this file. daysAgo counts back from the day the data is applied.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -10,6 +10,13 @@
   "properties": {
     "schema": {
       "const": 1
+    },
+    "channel": {
+      "enum": [
+        "b2b",
+        "b2c"
+      ],
+      "description": "Generator only. Who the storefront sells to; default b2b. b2b keeps the price gate the Swift 2 area ships (AnonymousUsers cart-price: a signed-out visitor sees Sign in for price and no cart). b2c makes the copy carry the storefront area document of the surface layer (replace/_content/Swift 2/area.yml) with AnonymousUsers cleared, so every visitor sees prices and the cart, and words the price statements of the storefront copy for every visitor instead of an account."
     },
     "build": {
       "type": "object",

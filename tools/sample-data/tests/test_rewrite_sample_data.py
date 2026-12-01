@@ -331,6 +331,11 @@ class GeneratedCopy(TreeChecks, unittest.TestCase):
         self.assertIn('System/Repositories/TruvioCommerce/Products.facets', lj['repositories'])
         self.assertEqual({r['to'] for r in self.report['facetNames']}, set(labels))
 
+    def test_b2b_keeps_the_price_gate(self):
+        """Foundry #1777: without channel (b2b) the copy carries no area document; the surface's gate stays."""
+        self.assertFalse((self.out / AREA_DOC).exists())
+        self.assertEqual(self.report['channel'], {'channel': 'b2b', 'areaOverride': None})
+
     def test_unused_sample_rows_are_absent_not_inactive(self):
         for table in ('EcomVariantGroups', 'EcomVariantsOptions', 'EcomVariantGroupProductRelation', 'EcomVariantOptionsProductRelation',
                       'EcomProductItems', 'EcomAssortments', 'EcomAssortmentItems', 'EcomAssortmentGroupRelations', 'EcomAssortmentPermissions'):
@@ -593,6 +598,9 @@ class Refusals(unittest.TestCase):
 
     def test_schema_violation(self):
         self.assertRefused(lambda d: d['catalogue']['products'][0].pop('listPrice'), 'missing listPrice')
+
+    def test_unknown_channel_fails_the_schema(self):
+        self.assertRefused(lambda d: d.update(channel='retail'), 'must be one of b2b, b2c')
 
     def test_account_without_customer_number_fails_the_schema(self):
         self.assertRefused(lambda d: d['users.accounts']['groups'][1].pop('customerNumber'), 'missing customerNumber')
@@ -890,6 +898,16 @@ class NoGuaranteedProfile(unittest.TestCase):
         lj = json.loads(files['layer.json'].decode('utf-8'))
         self.assertEqual([c for c in lj['configRows'] if '100105' in c['where']], [])
 
+    def test_b2c_without_a_surface_is_refused(self):
+        """Foundry #1777: outside a Distribution no surface area document is in reach, so b2c cannot be honoured."""
+        data = absolutise(fixture())
+        data['channel'] = 'b2c'
+        inp = self.tmp / 'b2c-input.json'
+        inp.write_text(json.dumps(data), encoding='utf-8')
+        with self.assertRaises(gen.Refused) as cm:
+            gen.generate(inp, self.tmp / 'out3' / NAME, source=str(self.src), dry_run=True, acts_for=ACTS_FOR)
+        self.assertTrue(any('channel b2c' in r for r in cm.exception.reasons), cm.exception.reasons)
+
     def test_acts_for_still_writes_it(self):
         report, files = gen.generate(FIXTURE, self.tmp / 'out2' / NAME, source=str(self.src), dry_run=True, acts_for=ACTS_FOR)
         self.assertEqual(report['ids']['buyerSecondProfile']['id'], 100105)
@@ -943,6 +961,50 @@ class PlainCatalogue(unittest.TestCase):
         faq = values[('replace/_content/Swift 2/Shop/Product Details/grid-row-11/paragraph-c1-21.yml', 'Text')]
         self.assertGreaterEqual(features.count('<li>'), 3)
         self.assertGreaterEqual(faq.count('<p><strong>'), 2)
+
+
+AREA_DOC = 'replace/_content/Swift 2/area.yml'
+
+
+class B2cChannel(TreeChecks, unittest.TestCase):
+    """Foundry #1777: channel b2c clears the storefront price gate for signed-out visitors and words the price
+    statements for every visitor."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix='sdrw-b2c-'))
+        data = absolutise(fixture())
+        data['channel'] = 'b2c'
+        cls.data = data
+        inp = cls.tmp / 'customer-data.json'
+        inp.write_text(json.dumps(data), encoding='utf-8')
+        cls.out = cls.tmp / 'out' / NAME
+        cls.report, _ = gen.generate(inp, cls.out, acts_for=ACTS_FOR)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def test_the_area_document_clears_the_price_gate(self):
+        ours = (self.out / AREA_DOC).read_bytes()
+        theirs = (DIST / 'layers' / 'surface-swift' / AREA_DOC).read_bytes()
+        self.assertIn(b'  "AnonymousUsers": ""', ours)
+        self.assertIn(b'"AnonymousUsers": "cart-price"', theirs, 'the surface ships the B2B gate')
+        gate = re.compile(rb'"AnonymousUsers": "[^"]*"')
+        self.assertEqual(gate.sub(b'', ours), gate.sub(b'', theirs), 'every other byte as surface-swift ships it')
+        o = self.report['channel']['areaOverride']
+        self.assertEqual((o['layer'], o['field'], o['from'], o['to']), ('surface-swift', 'AnonymousUsers', 'cart-price', ''))
+
+    def test_price_statements_speak_to_every_visitor(self):
+        values = {(f, k): v for f, k, v in field_values(self.out)}
+        pdp = 'replace/_content/Swift 2/Shop/Product Details/'
+        for rel in ('grid-row-10/paragraph-c1-20.yml', 'grid-row-11/paragraph-c1-21.yml'):
+            text = values[(pdp + rel, 'Text')].lower()
+            self.assertNotIn('account', text, rel)
+            self.assertNotIn('signed in, the price', text, rel)
+        self.assertIn('Every product shows its price before you sign in.', values[(pdp + 'grid-row-10/paragraph-c1-20.yml', 'Text')])
+        self.assertNotIn('prices on your account', values[('merge/_content/Swift 2/Home/grid-row-8/paragraph-c1-10.yml', 'Subtitle')])
+        self.assertEqual(self.report['residualSampleClaims'], [])
 
 
 class CommandLine(unittest.TestCase):

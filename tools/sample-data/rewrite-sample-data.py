@@ -16,8 +16,8 @@ The customer data file is one object (`schema: 1`, one key per section); its sha
 customer-data.schema.json beside this script. This script reads catalogue, prices, users.accounts,
 history, brandCopy and build.pimShop. The other sections and members belong to build recipes: scripts
 outside this repository that write other parts of a demo from the same file. They are accepted,
-ignored and listed in the report as owned by a recipe, so one file can feed both. Two members are read
-by the generator alone: the buyer's actsFor and a product without images. REWRITE.md beside the layer is the by-hand reference for every table it writes.
+ignored and listed in the report as owned by a recipe, so one file can feed both. Three members are read
+by the generator alone: the buyer's actsFor, channel and a product without images. REWRITE.md beside the layer is the by-hand reference for every table it writes.
 
     prices.listPrices    the product's own price, restated for the recipes. catalogue.products[]
                          listPrice is what the copy writes; a product named in both carries one
@@ -64,6 +64,12 @@ repositories/TruvioCommerce/Products.facets) names the four category facets the 
 file, declared in layer.json repositories[], with the Name of each facet a top group's spec field fills set to that
 field's label; Field, QueryParameter and every other byte stay as the Distribution ships them. A layer of kind
 sample-data composes after the surfaces, so its file is the one the host serves; the delivery reports the override.
+
+CHANNEL (Foundry #1777). channel (b2b | b2c, default b2b) says who the storefront sells to. The Swift 2 area a surface
+ships (surface-swift replace/_content/Swift 2/area.yml) gates prices and the cart for signed-out visitors
+(AnonymousUsers cart-price). For b2c the copy carries that document with AnonymousUsers cleared, every other byte as
+the Distribution ships it, as a declared override of the surface's path, and the storefront copy words its price
+statements for every visitor instead of an account.
 
 KEYS AND IDS FOR ROWS BEYOND THE SAMPLE'S COUNT.
   products       TCPROD0002..TCPROD0061 in input order, skipping the ids a layer probe names in
@@ -608,6 +614,7 @@ class Generator:
                 self.refuse('input has no "%s" section; this generator needs catalogue, prices, users.accounts, history and brandCopy' % section)
         if self.reasons:
             raise Refused(self.reasons)
+        self.channel = self.inp.get('channel') or 'b2b'
         self._note_ignored()
         self._validate_shops()
         self._validate_catalogue()
@@ -1813,10 +1820,14 @@ class Generator:
         price_kinds = ['List'] + (['quantity'] if f['tiers'] else []) + (['customer-group'] if f['groupPrices'] else []) + \
                       (['contract'] if f['contracts'] else [])
         account_items = ['orders'] + (['quotes'] if f['quotes'] else []) + (['favourite lists'] if f['favourites'] else []) + ['returns']
-        account_price = 'Signed in, every product shows the price that applies to your account.'
+        b2c = self.channel == 'b2c'
+        account_price = 'Every product shows its price, signed in or not.' if b2c else \
+            'Signed in, every product shows the price that applies to your account.'
         data_parts = ['description'] + (['specifications'] if f['specs'] else [])
         data_text = "Each product page shows the product's %s%s." % (and_join(data_parts), ', and its documents where it has them' if f['documents'] else '')
-        if customer:
+        if b2c:
+            price_tile = ('Prices for every visitor', account_price)
+        elif customer:
             price_tile = ('Your prices on account', account_price)
         else:
             price_tile = ('List prices', 'Every product shows its list price.')
@@ -1828,8 +1839,11 @@ class Generator:
             promo_two = ('Quantity prices', 'Order more, pay less per unit: the price table shows every break before you add to cart.')
         else:
             promo_two = price_tile
-        features = [('Your price, not the list price.' if customer else 'The list price.',
-                     'Signed in, the price shown is the one that applies to your account.' if customer else "The price shown is the product's list price.")]
+        if b2c:
+            features = [('Prices for every visitor.', 'Every product shows its price before you sign in.')]
+        else:
+            features = [('Your price, not the list price.' if customer else 'The list price.',
+                         'Signed in, the price shown is the one that applies to your account.' if customer else "The price shown is the product's list price.")]
         if f['tiers']:
             features.append(('Quantity breaks that show their working.', 'Where a product has quantity prices, every step is on the page before the item reaches the cart.'))
         features.append(('Stock before you order.', "The product's stock shows on the page."))
@@ -1837,7 +1851,8 @@ class Generator:
             features.append(('Specifications in one table.', "The specification table lists the product's own fields."))
         if f['documents']:
             features.append(('Documents to download.', 'Where a product has documents, the documents table lists them.'))
-        faq = [('Which price do I see?', 'Signed in, the price that applies to your account%s.' % (', with quantity breaks where a product has them' if f['tiers'] else ''))]
+        breaks = ', with quantity breaks where a product has them' if f['tiers'] else ''
+        faq = [('Which price do I see?', ('The price on the product page, signed in or not%s.' if b2c else 'Signed in, the price that applies to your account%s.') % breaks)]
         faq.append(('Where do I find my earlier orders?', 'In the customer center, with your %s.' % and_join(account_items[1:]) if account_items[1:] else 'In the customer center.'))
         if f['documents']:
             faq.append(('What is in the documents table?', 'The documents attached to the product, ready to download.'))
@@ -1858,7 +1873,8 @@ class Generator:
             (H + 'grid-row-6/paragraph-c3-7.yml', 'Title', 'html', third_tile[0]),
             (H + 'grid-row-6/paragraph-c3-7.yml', 'Text', 'texts', [third_tile[1]]),
             (H + 'grid-row-7/paragraph-c1-8.yml', 'AltText', 'text', c),
-            (H + 'grid-row-8/paragraph-c1-10.yml', 'Subtitle', 'html', 'Sign in to see the prices on your account and your order history.'),
+            (H + 'grid-row-8/paragraph-c1-10.yml', 'Subtitle', 'html', 'Sign in to see your order history.' if b2c else
+             'Sign in to see the prices on your account and your order history.'),
         ]
         for para, (n, label) in zip(('paragraph-c1-11', 'paragraph-c2-12', 'paragraph-c3-13'), figures['home']):
             slots += [(H + 'grid-row-9/%s.yml' % para, 'Subtitle', 'html', str(n)), (H + 'grid-row-9/%s.yml' % para, 'Title', 'html', label)]
@@ -1868,7 +1884,8 @@ class Generator:
             (A + 'grid-row-2/paragraph-c2-62.yml', 'Text', 'html', '%s prices show on the product page.' % and_join(price_kinds)),
             (A + 'grid-row-2/paragraph-c3-63.yml', 'Title', 'html', stock_tile[0]),
             (A + 'grid-row-2/paragraph-c3-63.yml', 'Text', 'html', stock_tile[1]),
-            (A + 'grid-row-3/paragraph-c1-48.yml', 'Text', 'texts', ['Work with %s' % c, 'Open an account and your prices and order history follow you on every visit.']),
+            (A + 'grid-row-3/paragraph-c1-48.yml', 'Text', 'texts', ['Work with %s' % c, 'Open an account and your order history follows you on every visit.' if b2c else
+                                                                     'Open an account and your prices and order history follow you on every visit.']),
             (A + 'grid-row-8/paragraph-c1-75.yml', 'Text', 'texts', ['Talk to %s' % c, 'Questions about an order or a price? The contact page lists every route.']),
             (A + 'Contact/page.yml', 'description', 'text', 'Contact %s about orders, delivery and prices.' % c),
             (A + 'Contact/grid-row-1/paragraph-c1-9.yml', 'Subtitle', 'html', 'Ask about orders, delivery or prices.'),
@@ -2058,6 +2075,45 @@ class Generator:
             for r in renamed:
                 r.update(file=rel, layer=layer, layerVersion=version)
                 self.report['facetNames'].append(r)
+
+    # ----------------------------------------------------------------- channel
+    AREA_DOC = 'replace/_content/Swift 2/area.yml'
+
+    def build_channel(self):
+        """B2B or B2C (Foundry #1777). The storefront area document a surface layer ships (surface-swift
+        replace/_content/Swift 2/area.yml) sets the Swift master field AnonymousUsers to cart-price: a signed-out visitor
+        sees Sign in for price and no cart, which is right for B2B and wrong for B2C. For channel b2c the copy carries
+        that document with AnonymousUsers cleared and every other byte as the Distribution ships it. A layer of kind
+        sample-data composes after the surfaces, so its document is the one delivered; the path is one the surface's
+        replace manifest declares, so the validator counts it as a declared override."""
+        self.report['channel'] = {'channel': self.channel, 'areaOverride': None}
+        if self.channel != 'b2c':
+            return
+        rx = re.compile(r'^(\s+"AnonymousUsers": )(".*")(\r?)$', re.M)
+        found = []
+        if self.dist:
+            for p in sorted((self.dist / 'layers').glob('*/' + self.AREA_DOC)):
+                layer = p.relative_to(self.dist / 'layers').parts[0]
+                if layer == self.src.name:
+                    continue
+                lj = self.dist / 'layers' / layer / 'layer.json'
+                doc = load_json(lj) if lj.is_file() else {}
+                if doc.get('kind') == 'surface' and rx.search(p.read_bytes().decode('utf-8-sig')):
+                    found.append((layer, doc.get('version'), p))
+        if not found:
+            self.refuse('channel b2c: no surface layer beside the source ships %s with the AnonymousUsers field, so the copy cannot clear the '
+                        'price gate for signed-out visitors. Run the generator from a Distribution clone, or set channel b2b.' % self.AREA_DOC)
+            raise Refused(self.reasons)
+        if len(found) > 1:
+            self.warnings.append('%s: layers %s all ship it; the copy carries the document of %s' % (self.AREA_DOC, ', '.join(l for l, _, _ in found), found[0][0]))
+        layer, version, path = found[0]
+        data = path.read_bytes()
+        text = data.decode('utf-8-sig')
+        before = json.loads(rx.search(text).group(2))
+        text = rx.sub(lambda m: m.group(1) + '""' + m.group(3), text, count=1)
+        self.files[self.AREA_DOC] = (BOM if data.startswith(BOM) else b'') + text.encode('utf-8')
+        self.report['channel']['areaOverride'] = {'file': self.AREA_DOC, 'layer': layer, 'layerVersion': version,
+                                                  'field': 'AnonymousUsers', 'from': before, 'to': ''}
 
     # ----------------------------------------------------------------- inventories
     def build_files(self):
@@ -2365,6 +2421,7 @@ class Generator:
             raise Refused(self.reasons)
         self.build_content()
         self.build_facets()
+        self.build_channel()
         self.build_files()
         self.build_inventories()
         for t in sorted(self.tables):
@@ -2460,6 +2517,12 @@ def print_report(report, out=None):
         w('Figures on %s: %s\n' % (page.capitalize(), ', '.join('%d %s' % (t['figure'], t['label']) for t in tiles)))
     for r in report.get('facetNames', []):
         w('Facet %s (%s): "%s" -> "%s", in %s (from %s %s)\n' % (r['field'], r['category'], r['from'], r['to'], r['file'], r['layer'], r['layerVersion']))
+    ch = report.get('channel') or {}
+    if ch.get('areaOverride'):
+        o = ch['areaOverride']
+        w('Channel %s: %s %s "%s" -> "%s" (from %s %s)\n' % (ch['channel'], o['file'], o['field'], o['from'], o['to'], o['layer'], o['layerVersion']))
+    elif ch:
+        w('Channel %s: the storefront area keeps its price gate for signed-out visitors\n' % ch['channel'])
     cr = report['configRows']
     w('configRows: %d kept, %d rewritten, %d dropped\n' % (cr['kept'], len(cr['rewritten']), len(cr['dropped'])))
     for d in cr['dropped']:
