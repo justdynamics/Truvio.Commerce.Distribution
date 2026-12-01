@@ -16,8 +16,8 @@ The customer data file is one object (`schema: 1`, one key per section); its sha
 customer-data.schema.json beside this script. This script reads catalogue, prices, users.accounts,
 history, brandCopy and build.pimShop. The other sections and members belong to build recipes: scripts
 outside this repository that write other parts of a demo from the same file. They are accepted,
-ignored and listed in the report as owned by a recipe, so one file can feed both. Three members are read
-by the generator alone: the buyer's actsFor, channel and a product without images. REWRITE.md beside the layer is the by-hand reference for every table it writes.
+ignored and listed in the report as owned by a recipe, so one file can feed both. Four members are read
+by the generator alone: the buyer's actsFor, channel, catalogue.listOrder and a product without images. REWRITE.md beside the layer is the by-hand reference for every table it writes.
 
     prices.listPrices    the product's own price, restated for the recipes. catalogue.products[]
                          listPrice is what the copy writes; a product named in both carries one
@@ -70,6 +70,11 @@ ships (surface-swift replace/_content/Swift 2/area.yml) gates prices and the car
 (AnonymousUsers cart-price). For b2c the copy carries that document with AnonymousUsers cleared, every other byte as
 the Distribution ships it, as a declared override of the surface's path, and the storefront copy words its price
 statements for every visitor instead of an account.
+
+LIST ORDER (Foundry #1763). The storefront product list (/shop, the surface's Products.query, 12 per page) sorts on
+the product name ascending. catalogue.listOrder nameDescending makes the copy carry that query with the direction
+Descending, declared in layer.json repositories[]; the report lists the products page one shows under the delivered
+order (shopList.pageOne), so a build can see whether its storyline product is there.
 
 KEYS AND IDS FOR ROWS BEYOND THE SAMPLE'S COUNT.
   products       TCPROD0002..TCPROD0061 in input order, skipping the ids a layer probe names in
@@ -2115,6 +2120,57 @@ class Generator:
         self.report['channel']['areaOverride'] = {'file': self.AREA_DOC, 'layer': layer, 'layerVersion': version,
                                                   'field': 'AnonymousUsers', 'from': before, 'to': ''}
 
+    # ----------------------------------------------------------------- storefront list order
+    SHOP_PARAGRAPH = 'replace/_content/Swift 2/Shop/grid-row-1/paragraph-c1-1.yml'
+    NAME_SORT = re.compile(r'(<Sort Field="NameForSort" Direction=")Ascending(" />)')
+
+    def build_list_order(self):
+        """The storefront product list order (Foundry #1763). The /shop paragraph a surface ships (surface-swift
+        Shop/grid-row-1/paragraph-c1-1, PageSize 12) binds the surface's Products.query, which sorts on NameForSort (the
+        product name) ascending: a catalogue named "<Brand> <model>" puts every unit behind its accessories and the
+        storyline product off page one. catalogue.listOrder nameDescending makes the copy carry that query with the
+        sort direction Descending, every other byte as the Distribution ships it, declared in layer.json
+        repositories[] like the facet file. Whatever the order, the report lists the products page one shows under it
+        (an ordinal name sort, as the index compares the stored name)."""
+        order = (self.inp['catalogue'] or {}).get('listOrder') or 'nameAscending'
+        info = {'order': order, 'queryOverride': None, 'pageSize': None, 'pageOne': []}
+        self.report['shopList'] = info
+        para = query = layer = None
+        if self.dist:
+            for p in sorted((self.dist / 'layers').glob('*/' + self.SHOP_PARAGRAPH)):
+                cand = p.relative_to(self.dist / 'layers').parts[0]
+                if cand == self.src.name:
+                    continue
+                text = p.read_text(encoding='utf-8-sig')
+                m = re.search(r'<IndexQuery>/Files/System/Repositories/([^<]+)</IndexQuery>', text)
+                q = self.dist / 'layers' / cand / 'repositories' / m.group(1) if m else None
+                if q and q.is_file():
+                    para, query, layer = text, q, cand
+                    break
+        if para:
+            m = re.search(r'<PageSize>(\d+)</PageSize>', para)
+            info['pageSize'] = int(m.group(1)) if m else None
+        names = sorted((p['name'] for p in self.products), reverse=(order == 'nameDescending'))
+        info['pageOne'] = names[:info['pageSize']] if info['pageSize'] else []
+        if order == 'nameAscending':
+            return
+        if not query:
+            self.refuse('catalogue.listOrder %s: no surface layer beside the source ships %s with a product query, so the copy cannot carry the '
+                        'list order. Run the generator from a Distribution clone, or leave listOrder out.' % (order, self.SHOP_PARAGRAPH))
+            raise Refused(self.reasons)
+        data = query.read_bytes()
+        text = data.decode('utf-8-sig')
+        if len(self.NAME_SORT.findall(text)) != 1:
+            self.refuse('catalogue.listOrder %s: %s of %s no longer sorts on NameForSort Ascending (it changed upstream), so the copy cannot '
+                        'reverse it. Leave listOrder out.' % (order, query.name, layer))
+            raise Refused(self.reasons)
+        rel = 'repositories/%s/%s' % (query.parent.name, query.name)
+        self.files[rel] = (BOM if data.startswith(BOM) else b'') + self.NAME_SORT.sub(r'\1Descending\2', text).encode('utf-8')
+        self.repository_files.append('System/Repositories/%s/%s' % (query.parent.name, query.name))
+        lj = self.dist / 'layers' / layer / 'layer.json'
+        info['queryOverride'] = {'file': rel, 'layer': layer, 'layerVersion': load_json(lj).get('version') if lj.is_file() else None,
+                                 'sort': 'NameForSort Descending'}
+
     # ----------------------------------------------------------------- inventories
     def build_files(self):
         # everything of the source layer that is not regenerated below
@@ -2422,6 +2478,7 @@ class Generator:
         self.build_content()
         self.build_facets()
         self.build_channel()
+        self.build_list_order()
         self.build_files()
         self.build_inventories()
         for t in sorted(self.tables):
@@ -2523,6 +2580,11 @@ def print_report(report, out=None):
         w('Channel %s: %s %s "%s" -> "%s" (from %s %s)\n' % (ch['channel'], o['file'], o['field'], o['from'], o['to'], o['layer'], o['layerVersion']))
     elif ch:
         w('Channel %s: the storefront area keeps its price gate for signed-out visitors\n' % ch['channel'])
+    sl = report.get('shopList') or {}
+    if sl:
+        w('Shop list order %s%s; page one (%s per page): %s\n' % (
+            sl['order'], ' (%s from %s %s)' % (sl['queryOverride']['file'], sl['queryOverride']['layer'], sl['queryOverride']['layerVersion']) if sl.get('queryOverride') else '',
+            sl['pageSize'] or '?', '; '.join(sl['pageOne']) or 'not known (no surface shop paragraph beside the source)'))
     cr = report['configRows']
     w('configRows: %d kept, %d rewritten, %d dropped\n' % (cr['kept'], len(cr['rewritten']), len(cr['dropped'])))
     for d in cr['dropped']:

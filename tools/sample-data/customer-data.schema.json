@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Customer data as the sample-data rewrite generator reads it",
-  "description": "The shape of a customer data file: one object, schema 1, one key per section. tools/sample-data/rewrite-sample-data.py reads catalogue, prices, users.accounts, history, brandCopy and build.pimShop. The other sections and members belong to build recipes: scripts outside this repository that write other parts of a demo from the same file. This schema keeps their shape, so one file can feed both. Three things are read by the generator alone: users.accounts.groups[].users[].actsFor, channel, and a product without images. Sections and members the generator does not use are accepted and listed in the generator report as ignored, owned by a recipe. No credential belongs in this file: a secret is named by a reference key whose value the runner reads from DW_RECIPE_SECRETS. Paths of images and documents are relative to this file. daysAgo counts back from the day the data is applied.",
+  "description": "The shape of a customer data file: one object, schema 1, one key per section. tools/sample-data/rewrite-sample-data.py reads catalogue, prices, users.accounts, history, brandCopy and build.pimShop. The other sections and members belong to build recipes: scripts outside this repository that write other parts of a demo from the same file. This schema keeps their shape, so one file can feed both. Four things are read by the generator alone: users.accounts.groups[].users[].actsFor, channel, catalogue.listOrder, and a product without images. Sections and members the generator does not use are accepted and listed in the generator report as ignored, owned by a recipe. No credential belongs in this file: a secret is named by a reference key whose value the runner reads from DW_RECIPE_SECRETS. Paths of images and documents are relative to this file. daysAgo counts back from the day the data is applied.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -207,6 +207,13 @@
           "type": "string",
           "minLength": 1,
           "description": "Name of the data-model folder under the PIM shop that holds one data model per top group. Default: brandCopy.companyName."
+        },
+        "listOrder": {
+          "enum": [
+            "nameAscending",
+            "nameDescending"
+          ],
+          "description": "Generator only. The order of the storefront product list (/shop, 12 per page): the surface query sorts on the product name. nameAscending (default) keeps the query as the surface ships it. nameDescending makes the copy carry the surface's Products.query with the sort direction Descending, for a catalogue whose main products sort behind its accessories (\"<Brand> <model>\" after \"Entry step ...\"). The generator report lists the products page one shows under the order it delivers (shopList.pageOne), so a build can check its storyline product is there before a request."
         },
         "shop": {
           "type": "string",

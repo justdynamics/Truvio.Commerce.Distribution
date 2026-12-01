@@ -908,6 +908,16 @@ class NoGuaranteedProfile(unittest.TestCase):
             gen.generate(inp, self.tmp / 'out3' / NAME, source=str(self.src), dry_run=True, acts_for=ACTS_FOR)
         self.assertTrue(any('channel b2c' in r for r in cm.exception.reasons), cm.exception.reasons)
 
+    def test_list_order_without_a_surface_is_refused(self):
+        """Foundry #1763: outside a Distribution no surface query is in reach to reverse."""
+        data = absolutise(fixture())
+        data['catalogue']['listOrder'] = 'nameDescending'
+        inp = self.tmp / 'order-input.json'
+        inp.write_text(json.dumps(data), encoding='utf-8')
+        with self.assertRaises(gen.Refused) as cm:
+            gen.generate(inp, self.tmp / 'out4' / NAME, source=str(self.src), dry_run=True, acts_for=ACTS_FOR)
+        self.assertTrue(any('catalogue.listOrder nameDescending' in r for r in cm.exception.reasons), cm.exception.reasons)
+
     def test_acts_for_still_writes_it(self):
         report, files = gen.generate(FIXTURE, self.tmp / 'out2' / NAME, source=str(self.src), dry_run=True, acts_for=ACTS_FOR)
         self.assertEqual(report['ids']['buyerSecondProfile']['id'], 100105)
@@ -1005,6 +1015,60 @@ class B2cChannel(TreeChecks, unittest.TestCase):
         self.assertIn('Every product shows its price before you sign in.', values[(pdp + 'grid-row-10/paragraph-c1-20.yml', 'Text')])
         self.assertNotIn('prices on your account', values[('merge/_content/Swift 2/Home/grid-row-8/paragraph-c1-10.yml', 'Subtitle')])
         self.assertEqual(self.report['residualSampleClaims'], [])
+
+
+QUERY = 'repositories/TruvioCommerce/Products.query'
+
+
+class ListOrder(unittest.TestCase):
+    """Foundry #1763: a catalogue named "<Brand> <model>" sorts its units behind the accessories on /shop (name A to Z,
+    12 per page). listOrder nameDescending reverses the surface query in the copy; the report lists page one."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix='sdrw-order-'))
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def run_with(self, order):
+        data = absolutise(fixture())
+        products = data['catalogue']['products']
+        for i in range(3):
+            p = copy.deepcopy(products[9])
+            p.update(number='VF-ZX-%d' % i, name='Zephyr X%d impact unit' % i)
+            p.pop('related', None)
+            products.append(p)
+        if order:
+            data['catalogue']['listOrder'] = order
+        d = self.tmp / (order or 'default')
+        d.mkdir()
+        (d / 'customer-data.json').write_text(json.dumps(data), encoding='utf-8')
+        report, files = gen.generate(d / 'customer-data.json', d / 'out' / NAME, dry_run=True, acts_for=ACTS_FOR)
+        return data, report, files
+
+    def test_default_keeps_the_surface_query_and_reports_page_one(self):
+        data, report, files = self.run_with(None)
+        self.assertNotIn(QUERY, files)
+        sl = report['shopList']
+        self.assertEqual((sl['order'], sl['pageSize'], sl['queryOverride']), ('nameAscending', 12, None))
+        self.assertEqual(sl['pageOne'], sorted(p['name'] for p in data['catalogue']['products'])[:12])
+        self.assertFalse(any(n.startswith('Zephyr') for n in sl['pageOne']), 'the units sort behind the accessories')
+
+    def test_name_descending_reverses_the_query_in_the_copy(self):
+        data, report, files = self.run_with('nameDescending')
+        ours = files[QUERY]
+        theirs = (DIST / 'layers' / 'surface-swift' / QUERY).read_bytes()
+        self.assertIn(b'<Sort Field="NameForSort" Direction="Descending" />', ours)
+        self.assertIn(b'<Sort Field="NameForSort" Direction="Ascending" />', theirs)
+        self.assertEqual(ours.replace(b'Direction="Descending"', b'Direction="Ascending"'), theirs, 'every other byte as surface-swift ships it')
+        lj = json.loads(files['layer.json'].decode('utf-8'))
+        self.assertIn('System/Repositories/TruvioCommerce/Products.query', lj['repositories'])
+        sl = report['shopList']
+        self.assertEqual(sl['queryOverride']['layer'], 'surface-swift')
+        self.assertEqual(sl['pageOne'][:3], ['Zephyr X2 impact unit', 'Zephyr X1 impact unit', 'Zephyr X0 impact unit'])
+        self.assertEqual(len(sl['pageOne']), 12)
 
 
 class CommandLine(unittest.TestCase):
