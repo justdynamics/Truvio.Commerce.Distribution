@@ -2781,6 +2781,21 @@
     },
     {
       "providerType": "SqlTable",
+      "table": "EcomRmaComments",
+      "nameColumn": null,
+      "compareColumns": null,
+      "xmlColumns": [],
+      "resolveLinksInColumns": [],
+      "serviceCaches": [],
+      "schemaSync": null,
+      "entryId": "sql/EcomRmaComments",
+      "files": [
+        "_sql/EcomRmaComments/100301.yml",
+        "_sql/EcomRmaComments/_meta.yml"
+      ]
+    },
+    {
+      "providerType": "SqlTable",
       "table": "EcomCustomerFavoriteLists",
       "nameColumn": null,
       "compareColumns": null,

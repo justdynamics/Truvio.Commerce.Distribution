@@ -39,7 +39,7 @@ HOW. Every catalogue, price, order and favourite row is rebuilt from the data fi
 sample row of the same table so each column the platform needs keeps the shape the serializer
 captured. The rows that carry a key in REWRITE.md "What must stay stable" keep that key and are
 rewritten in place: the personas 100100-100103, 100105 and 100106, TCO-0001 with its first line,
-PACK-RMA-0001 and its link 100301, the asset categories, tc_specs, the TCFIELD-* settings, the PIM
+PACK-RMA-0001 with its link 100301 and its comment 100301, the asset categories, tc_specs, the TCFIELD-* settings, the PIM
 shop TCSHOP-PIM and its workspace, the data models TCDM-* and the four product categories. Every
 sample row the customer does not use is ABSENT from the copy, not inactive: unused products,
 every variant row and axis, the bundle slots, both assortments, the sample price matrix, the
@@ -1601,6 +1601,7 @@ class Generator:
         plan += [('TCO-Q%03d' % (i + 1), 'quote', q) for i, q in enumerate(h.get('quotes') or [])]
         plan += [('TCO-C%03d' % (i + 1), 'cart', c) for i, c in enumerate(h.get('carts') or [])]
         self.report['ids']['orders'] = [k for k, _, _ in plan]
+        delivered = self.harvest   # the completed day of TCO-0001, set in the loop
         for n, (oid, kind, o) in enumerate(plan):
             owner = by_name[o.get('user', buyer_name)]
             acct = owner['group']
@@ -1644,6 +1645,8 @@ class Generator:
             if kind == 'order' and o['state'] == 'completed':
                 done = min(day + timedelta(days=2), self.harvest)
                 vals.append(('OrderCompletedDate', dt(done, 17 if done != day else 18)))
+                if oid == 'TCO-0001':
+                    delivered = done
             if kind == 'quote':
                 vals.append(('OrderCustomerComment', o.get('comment')))
             if kind == 'cart':
@@ -1666,6 +1669,17 @@ class Generator:
                 RM.set(r, c, v)
         self.out.setdefault('EcomRmas', {})['PACK-RMA-0001.yml'] = r
         self.keep('EcomRmaOrderLines', self.tables['EcomRmaOrderLines'].by_file('100301'))
+        # its comment (Foundry #1820): the storefront returns list inner-joins EcomRmaComments, so a return without one is
+        # never listed. Dated three days after TCO-0001 was completed, never after the harvest day.
+        RC = self.tables.get('EcomRmaComments')
+        comments = RC.find(RmaCommentRmaId='PACK-RMA-0001') if RC else []
+        for row in comments:
+            c = row.clone()
+            RC.set(c, 'RmaCommentCreated', dt(min(delivered + timedelta(days=3), self.harvest), 10))
+            self.add('EcomRmaComments', c)
+        if not comments:
+            self.warnings.append('The source layer ships no EcomRmaComments row for PACK-RMA-0001: the storefront returns list inner-joins the '
+                                 'comments, so My returns will not list the return. Use sample-data 6.6.4 or later as the source.')
         # favourites
         FL = self.tables['EcomCustomerFavoriteLists']
         FP = self.tables['EcomCustomerFavoriteProducts']

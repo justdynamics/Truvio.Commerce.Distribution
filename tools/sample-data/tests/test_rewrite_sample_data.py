@@ -382,6 +382,11 @@ class GeneratedCopy(TreeChecks, unittest.TestCase):
         self.assertIn('TCO-0001-1.yml', self.rows('EcomOrderLines'))
         self.assertIn('PACK-RMA-0001.yml', self.rows('EcomRmas'))
         self.assertEqual(self.rows('EcomRmaOrderLines')['100301.yml'].get('RmaOrderLineOrderLineId'), 'TCO-0001-1')
+        # Foundry #1820: the storefront returns list inner-joins the comments, so the return carries its comment
+        comment = self.rows('EcomRmaComments')['100301.yml']
+        self.assertEqual((comment.get('RmaCommentRmaId'), comment.get('RmaCommentEvent')), ('PACK-RMA-0001', 'Created'))
+        self.assertGreater(str(comment.get('RmaCommentCreated')), str(o1.get('OrderCompletedDate')))
+        self.assertNotRegex(comment.get('RmaCommentText'), r'(?i)truvio')
         quotes = [r for r in orders.values() if r.get('OrderIsQuote')]
         self.assertTrue(quotes and all(q.get('OrderStateId') in ('QuotePending', 'QuoteSent', 'QuoteAccepted', 'QuoteRejected') for q in quotes))
         self.assertEqual(self.rows('EcomDetailsGroup')['100111.yml'].get('EcomDetailsGroupSystemName'), 'Manuals')
@@ -437,6 +442,17 @@ class GeneratedCopy(TreeChecks, unittest.TestCase):
             for col in m.identity:
                 vals = [r.get(col) for r in self.rows(table).values()]
                 self.assertEqual(len(vals), len(set(vals)), '%s.%s repeats an identity' % (table, col))
+
+    def test_every_sample_return_has_a_comment(self):
+        """Foundry #1820: ReturnMerchandiseAuthorization.GetRmas inner-joins EcomRmaComments; the Distribution's own
+        layer gives every return it ships a comment, and its manifest, predicate and expectedRows name the table."""
+        returns = {r.get('RmaId') for r in read_rows(SOURCE, 'EcomRmas').values()}
+        commented = {r.get('RmaCommentRmaId') for r in read_rows(SOURCE, 'EcomRmaComments').values()}
+        self.assertTrue(returns)
+        self.assertEqual(returns - commented, set())
+        lj = json.loads((SOURCE / 'layer.json').read_text(encoding='utf-8'))
+        self.assertEqual(lj['costHints']['expectedRows']['EcomRmaComments'], len(read_rows(SOURCE, 'EcomRmaComments')))
+        self.assertIn('EcomRmaComments', lj['fragmentTables'])
 
     def test_sample_rows_pass_the_fence_evaluator(self):
         cfg = json.loads((SOURCE / 'config' / 'sample-data-2.4.json').read_text(encoding='utf-8'))

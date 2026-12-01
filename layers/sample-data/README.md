@@ -79,13 +79,13 @@ the layer exactly as a local one does.
 | Prices, BOM, stock | `EcomPrices`, `EcomProductItems`, `EcomStockUnit` | 292 |
 | Category fields and specs | `EcomProductCategory`, `EcomProductCategoryTranslation`, `EcomProductCategoryField`, `EcomProductCategoryFieldTranslation`, `EcomProductCategoryFieldValue`, `EcomFieldDisplayGroups`, `EcomFieldDisplayGroupTranslation`, `EcomFieldDisplayGroupFields` | 577 |
 | Imagery, documents, relations | `EcomDetailsGroup`, `EcomDetailsGroupTranslation`, `EcomDetails`, `EcomProductsRelatedGroups`, `EcomProductsRelated` | 710 |
-| Identities, orders, quotes, carts, returns | `AccessUser`, `AccessUserGroupRelation`, `AccessUserSecondaryRelation`, `EcomOrders`, `EcomOrderLines`, `EcomRmas`, `EcomRmaOrderLines` | 115 |
+| Identities, orders, quotes, carts, returns | `AccessUser`, `AccessUserGroupRelation`, `AccessUserSecondaryRelation`, `EcomOrders`, `EcomOrderLines`, `EcomRmas`, `EcomRmaOrderLines`, `EcomRmaComments` | 116 |
 | Favourite lists | `EcomCustomerFavoriteLists`, `EcomCustomerFavoriteProducts` | 11 |
 | Product field settings | `EcomProductField` | 6 |
 | PIM structure | `EcomShops`, `EcomShopLanguageRelation`, `EcomCompletionRules`, `DynamicStructures`, `DynamicStructureLevels` | 9 |
 | Assortments | `EcomAssortments`, `EcomAssortmentGroupRelations`, `EcomAssortmentPermissions`, `EcomAssortmentItems` | 115 |
 
-2,228 rows in 44 tables. The per-table figures are `layer.json` `costHints.expectedRows`; the
+2,229 rows in 45 tables. The per-table figures are `layer.json` `costHints.expectedRows`; the
 counts an edition asserts are `EcomProducts` **97** and `EcomGroups` **21**.
 
 `EcomGroups` 21 is **16 browsable storefront groups + 5 PIM groups**, and the two trees sit in
@@ -285,7 +285,9 @@ id to its parent's `BomOrderLines`, so the order total is the parent line alone,
 
 `TCO-0001` is the completed order the RMA flow returns against: the layer ships the return
 request `PACK-RMA-0001` and its `EcomRmaOrderLines` link (id `100301`) pointing at its first line.
-Both rows came from the retired `feature-rma` layer in 6.0.0 with their keys unchanged; the
+Since 6.6.4 the return also carries its `Created` comment (`EcomRmaComments` `100301`): the
+storefront returns list inner-joins the comments and sorts on the newest one, so a return without
+a comment row is never listed (Foundry #1820). The first two rows came from the retired `feature-rma` layer in 6.0.0 with their keys unchanged; the
 `PACK-` prefix predates the move and stays, because a re-key would leave the old row on every
 host already delivered.
 
@@ -563,7 +565,7 @@ structure `EcomShops` `100130`, `EcomShopLanguageRelation` `100131`, `EcomGroups
 `DynamicStructureLevels` `100171`-`100172`, `EcomGroupRelations` `100178`-`100181`,
 `EcomGroupProductRelation` `100200`-`100260`, `EcomProductCategoryFieldTranslation`
 `100300`-`100327`, and for the customer-center data `EcomCustomerFavoriteLists` `100401`-`100402`
-and `EcomRmaOrderLines` `100301` (with `EcomRmas` `PACK-RMA-0001`), for Swift 2.5.0 `AccessUserSecondaryRelation` `100106`,
+and `EcomRmaOrderLines` `100301` and `EcomRmaComments` `100301` (with `EcomRmas` `PACK-RMA-0001`), for Swift 2.5.0 `AccessUserSecondaryRelation` `100106`,
 `EcomOrders` `OrderAutoId` `100027` and `EcomOrderLines` `OrderLineAutoId` `100271`-`100273` (`TCO-0027`; both auto ids sit under a unique
 index), `EcomAssortments` `100500`-`100501`, `EcomAssortmentGroupRelations` `100502` and `100620`-`100630`, `EcomAssortmentPermissions`
 `100503`-`100506` and `EcomAssortmentItems` `100510`-`100514` and `100700`-`100791`. **The ranges are per TABLE**, so `EcomProductField` `100130`-`100135` and
