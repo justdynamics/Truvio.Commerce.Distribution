@@ -1,5 +1,29 @@
 # Changelog — sample-data
 
+## 6.6.7 (2026-12-02)
+
+**PATCH. Every storefront role group holds the public assortment (Foundry #1834).**
+
+With `UseAssortments` on, `AssortmentService.GetAssortmentIdsByUser` gives a signed-in user only
+the assortments granted to the user or one of its groups. `TCASRT-PUBLIC` was granted to the two
+account groups and `Customers` 1325. A sales representative in the `CSR` group 1292 and in no
+account group held no assortment: the shop listed no product and the header showed no product
+menu until he impersonated a customer. The layer's own CSR `100102` and account admin `100103` sit
+in `100100` too, so they were not affected; a customer demo's CSR (in 1292 only) was.
+
+- Two new `EcomAssortmentPermissions` merge rows: `TCASRT-PUBLIC` to `1270` Account Admin
+  (`100507`) and to `1292` CSR (`100508`), the same shape as the `1325` grant. The dealer assortment
+  `TCASRT-DEALER` keeps its one grant to `100100`.
+- A configRow on the `1292` grant, the merge manifest entry, the predicate rationale, README
+  (Assortments) and REWRITE.md.
+- 2,231 rows in 45 tables. No id change, no other row change.
+- `base.contract.json` `sampleData.guaranteedRows.assortment.publicAssortment.permissionAccessUserIds`
+  still names the three grants it guarantees (`100100`, `100106`, `1325`); the two role-group grants
+  are this layer's addition beside them.
+- A copy written by `tools/sample-data/rewrite-sample-data.py` carries no assortment, so it is
+  unchanged.
+- Not gate-proven yet: an edition with sample data needs a re-prove on this version.
+
 ## 6.6.6 (2026-12-01)
 
 **PATCH. The demo return is listed on My returns (Foundry #1820).**

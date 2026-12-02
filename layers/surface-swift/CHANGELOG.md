@@ -1,5 +1,24 @@
 ﻿# Changelog — surface-swift
 
+## 1.19.8 (2026-12-02)
+
+**PATCH. A user created in the guest checkout joins the Customers group** (Foundry #1704). The
+Checkout anonymous paragraph (`eCom_CartV2`) has "Create user in checkout" on
+(`DoCreateUserInCheckout` 1) but named no group for the new user, so the guest who ticked Create an
+account got a login in no group: the customer center, which grants `Customers` 1325, refused it,
+and with assortments on it held no assortment.
+
+- `Shopping cart/Cart/Checkout anonymous`: `CreateNewUserGroupsHidden` `1325` (the cart app setting
+  "Groups for new users"), the base-owned `Customers` group.
+- `CreateNewUserGroupsHidden` leaves the `eCom_CartV2` list of `excludeXmlElementsByType` in
+  `config/swift-content-2.4.json` and both manifests, so a later harvest keeps the value instead of
+  dropping it. The content deserialize does not read that list, so delivery is unchanged by it.
+- Measured on a standing host with the same setting written through the module settings: a guest
+  order with Create an account placed the order, created the user, and the new user signed in and
+  found the order under My orders. Not measured on a gate run.
+
+Editions base-swift, cpq-demo and swift-demo re-pinned.
+
 ## 1.19.7 (2026-11-23)
 
 **PATCH. The price gate holds in the analytics data layer too** (Foundry #1773). The area's

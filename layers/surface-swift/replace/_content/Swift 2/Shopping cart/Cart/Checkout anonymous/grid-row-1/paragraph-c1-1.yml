@@ -20,6 +20,7 @@
     <EmptyCartTemplate_path></EmptyCartTemplate_path>
     <SetUserDetailsRadio>SetUserDetailsRadioTrue</SetUserDetailsRadio>
     <DoCreateUserInCheckout>1</DoCreateUserInCheckout>
+    <CreateNewUserGroupsHidden>1325</CreateNewUserGroupsHidden>
     <DoUpdateUsersByEmail>0</DoUpdateUsersByEmail>
     <SelectAllPayments>1</SelectAllPayments>
     <SelectAllDeliveries>1</SelectAllDeliveries>
