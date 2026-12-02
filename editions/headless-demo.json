@@ -15,7 +15,7 @@
   },
   "ledger": {
     "repo": "dynamicweb/skills",
-    "commit": "ac3571b7ab00755b65e7e60c071b146ef014d146",
+    "commit": "1a4e0fea3bd7dc701562cea16b82a3da50d7b36a",
     "manifest": "skills/dw-demo-ledger/assets/releases/10.30.6/manifest.json",
     "digest": "sha256:4cb789daa0f0690b528f7d623e0f6d3871dc03d0a109b135c71568c25a6d782b",
     "checkIds": [
