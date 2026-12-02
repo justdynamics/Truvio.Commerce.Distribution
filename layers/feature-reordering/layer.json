@@ -1,6 +1,6 @@
 {
   "name": "feature-reordering",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "kind": "feature",
   "swiftVersion": "2.5.0",
   "repositoryName": "ProductsFrontend",

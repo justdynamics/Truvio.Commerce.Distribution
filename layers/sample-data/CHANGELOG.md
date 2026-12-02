@@ -1,5 +1,23 @@
 # Changelog — sample-data
 
+## 6.6.6 (2026-12-01)
+
+**PATCH. The demo return is listed on My returns (Foundry #1820).**
+
+The storefront returns list (`ReturnMerchandiseAuthorization.GetRmas`, DW 10.30.8) inner-joins
+`EcomRmaComments` and sorts on the newest comment date. `PACK-RMA-0001` shipped without a comment,
+so a signed-in buyer read "No Requests found" while the return existed in the backend.
+
+- New merge table `EcomRmaComments`, one row: `100301`, the `Created` comment of `PACK-RMA-0001`
+  (`RmaCommentNewRmaState` 1, the return's state), dated three days after `TCO-0001` was completed.
+  The id is reserved per table, like `EcomRmaOrderLines` `100301`, and written with `IDENTITY_INSERT`.
+- Column shape from the `EcomRmaComments` create script in `Dynamicweb.Ecommerce` 10.30.8 (six
+  columns); not harvested from a host.
+- Predicate `sample-data EcomRmaComments` in `config/sample-data-2.4.json` (45 predicates), a
+  configRow on the row, and the merge manifest entry.
+- 2,229 rows in 45 tables. No id change, no other row change.
+- Not gate-proven yet: an edition with sample data needs a re-prove on this version.
+
 ## 6.6.5 (2026-12-01)
 
 **PATCH. The demo clock moves nothing into the future (Foundry #1762).**
