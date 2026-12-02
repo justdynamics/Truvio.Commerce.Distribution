@@ -1,6 +1,6 @@
 # Changelog — sample-data
 
-## 6.6.4 (2026-12-01)
+## 6.6.6 (2026-12-01)
 
 **PATCH. The demo return is listed on My returns (Foundry #1820).**
 

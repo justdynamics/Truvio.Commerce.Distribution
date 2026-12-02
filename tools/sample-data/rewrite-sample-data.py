@@ -1682,7 +1682,7 @@ class Generator:
             self.add('EcomRmaComments', c)
         if not comments:
             self.warnings.append('The source layer ships no EcomRmaComments row for PACK-RMA-0001: the storefront returns list inner-joins the '
-                                 'comments, so My returns will not list the return. Use sample-data 6.6.4 or later as the source.')
+                                 'comments, so My returns will not list the return. Use sample-data 6.6.6 or later as the source.')
         # favourites
         FL = self.tables['EcomCustomerFavoriteLists']
         FP = self.tables['EcomCustomerFavoriteProducts']

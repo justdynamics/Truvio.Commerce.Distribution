@@ -285,7 +285,7 @@ id to its parent's `BomOrderLines`, so the order total is the parent line alone,
 
 `TCO-0001` is the completed order the RMA flow returns against: the layer ships the return
 request `PACK-RMA-0001` and its `EcomRmaOrderLines` link (id `100301`) pointing at its first line.
-Since 6.6.4 the return also carries its `Created` comment (`EcomRmaComments` `100301`): the
+Since 6.6.6 the return also carries its `Created` comment (`EcomRmaComments` `100301`): the
 storefront returns list inner-joins the comments and sorts on the newest one, so a return without
 a comment row is never listed (Foundry #1820). The first two rows came from the retired `feature-rma` layer in 6.0.0 with their keys unchanged; the
 `PACK-` prefix predates the move and stays, because a re-key would leave the old row on every
