@@ -1,5 +1,36 @@
 ﻿# Changelog — surface-swift
 
+## 1.20.0 (2026-12-02)
+
+**MINOR. The Swift system emails have a body again** (Foundry #1690). The five system email pages
+under `System emails` shipped as `page.yml` with no rows, so every mail rendered from them was
+empty. The checkout steps `Checkout user` and `Checkout anonymous` send their order confirmation
+from `Order Confirmation Email` (`Mail1RedirectPage` `Default.aspx?Id=68`), so `swift-demo`,
+`base-swift` and `cpq-demo` sent a blank order confirmation.
+
+Each page now carries the rows of the stock Swift 2 page with the same `pageUniqueId`, read from
+the stock Swift 2 content tree (`1ColumnEmail` rows, `Swift-v2_Email*` paragraphs):
+
+| Page | Rows |
+|---|---|
+| `Checkout Emails/Order Confirmation Email` | 30, with the `Swift-v2_EmailOrderlines` order lines |
+| `Form Emails/Form email - Contact Receipt - Website Owner` | 14 |
+| `Form Emails/Form email - Contact Receipt - Visitor` | 14 |
+| `User Management Emails/Existing Accounts - Welcome email - set new Password` | 17, the button links `Sign in/Forgot password` (source page 64) |
+| `Stock notification Email/Back in stock` | 16, with the back in stock product list |
+
+The stock text is kept, template tags included (`{{Ecom:Order.ID}}`, `{{UserManagement:User.Name}}`).
+The stock company address, phone numbers and email address read in the layer's marker form
+(`Placeholder - company address`, `Placeholder - support phone number`,
+`Placeholder - support email address`). Row and paragraph item ids are in the 100800 to 100981
+band; the stock row and paragraph GUIDs are kept. The `MobileBehaviour` value of the email rows is
+left out: the 2.5.0 `Swift-v2_EmailRow` item type has no such field.
+
+The page settings are unchanged (`Order Confirmation Email`, `Back in stock` and the welcome email
+stay inactive as in stock: a mail renders from an inactive page). Content only: no item type,
+template or file changes. `tools/ci/tests/SurfaceSwiftSystemEmails.Tests.ps1` keeps the five
+bodies, their manifest registration and the checkout's mail page. Editions base-swift, cpq-demo and
+swift-demo re-pinned.
 ## 1.19.8 (2026-12-02)
 
 **PATCH. A user created in the guest checkout joins the Customers group** (Foundry #1704). The

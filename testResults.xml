@@ -1,0 +1,972 @@
+﻿<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<test-results xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="nunit_schema_2.5.xsd" name="Pester" total="337" errors="0" failures="56" not-run="0" inconclusive="0" ignored="0" skipped="0" invalid="0" date="2026-12-02" time="16:11:52">
+  <environment user="jsj" nunit-version="2.5.8.0" machine-name="DWSALESWEB" cwd="F:\code\_worktrees\dist-system-email-bodies" os-version="10.0.26100" user-domain="AADDSDWUSA" clr-version="10.0.14" platform="Microsoft Windows Server 2025 Datacenter Azure Edition|C:\Windows|\Device\Harddisk0\Partition3" />
+  <culture-info current-culture="en-US" current-uiculture="en-US" />
+  <test-suite type="TestFixture" name="Pester" executed="True" result="Failure" success="False" time="815.014" asserts="0" description="Pester">
+    <results>
+      <test-suite type="TestFixture" name="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\Bacpac.Tests.ps1" executed="True" result="Success" success="True" time="3.8396" asserts="0" description="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\Bacpac.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Test-BacpacRegister" executed="True" result="Success" success="True" time="0.6272" asserts="0" description="Test-BacpacRegister">
+            <results>
+              <test-case description="passes an entry bound to the current edition version, gateProven run and DW pin" name="Test-BacpacRegister.passes an entry bound to the current edition version, gateProven run and DW pin" time="0.3557" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="is silent when INDEX.json registers no bacpac" name="Test-BacpacRegister.is silent when INDEX.json registers no bacpac" time="0.0806" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs when the edition changes version and the bacpac entry does not" name="Test-BacpacRegister.FAILs when the edition changes version and the bacpac entry does not" time="0.0252" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs when gateProven moves to a new run and the bacpac run ids do not follow" name="Test-BacpacRegister.FAILs when gateProven moves to a new run and the bacpac run ids do not follow" time="0.0185" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs a blank entry left behind by a DW pin move" name="Test-BacpacRegister.FAILs a blank entry left behind by a DW pin move" time="0.0147" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs a tag or asset name that does not follow from the entry" name="Test-BacpacRegister.FAILs a tag or asset name that does not follow from the entry" time="0.0156" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs an entry for an edition that has no edition file" name="Test-BacpacRegister.FAILs an entry for an edition that has no edition file" time="0.0204" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="layers/bacpacs.schema.json" executed="True" result="Success" success="True" time="1.5538" asserts="0" description="layers/bacpacs.schema.json">
+            <results>
+              <test-case description="accepts the fixture" name="layers/bacpacs.schema.json.accepts the fixture" time="0.7423" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects a scrub check that is not CLEAN and an entry without a sha256" name="layers/bacpacs.schema.json.rejects a scrub check that is not CLEAN and an entry without a sha256" time="0.1599" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="Get-BacpacReleasePlan" executed="True" result="Success" success="True" time="1.6143" asserts="0" description="Get-BacpacReleasePlan">
+            <results>
+              <test-case description="plans one release per registered bacpac, carrying tag, asset and sha256" name="Get-BacpacReleasePlan.plans one release per registered bacpac, carrying tag, asset and sha256" time="0.0392" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\Cpq.Candidate.Tests.ps1" executed="True" result="Failure" success="False" time="24.1731" asserts="0" description="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\Cpq.Candidate.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Non-deliverable CPQ candidate carriage" executed="True" result="Failure" success="False" time="23.6591" asserts="0" description="Non-deliverable CPQ candidate carriage">
+            <results>
+              <test-case description="validates the real evidence, compiler output, cases and content intent as a candidate" name="Non-deliverable CPQ candidate carriage.validates the real evidence, compiler output, cases and content intent as a candidate" time="6.5732" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="preserves ISO strings and array shape across a canonical receipt read" name="Non-deliverable CPQ candidate carriage.preserves ISO strings and array shape across a canonical receipt read" time="0.2696" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="refuses delivery and names all five blockers" name="Non-deliverable CPQ candidate carriage.refuses delivery and names all five blockers" time="3.0224" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="cannot promote partial evidence by changing only status or version" name="Non-deliverable CPQ candidate carriage.cannot promote partial evidence by changing only status or version" time="0.9584" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects missing blockers and duplicate blocker identities" name="Non-deliverable CPQ candidate carriage.rejects missing blockers and duplicate blocker identities" time="1.4513" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects changed generated row bytes and changed fixtures" name="Non-deliverable CPQ candidate carriage.rejects changed generated row bytes and changed fixtures" time="2.4762" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="requires render proof and never permits sampleData fixture skipping" name="Non-deliverable CPQ candidate carriage.requires render proof and never permits sampleData fixture skipping" time="3.8747" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="locks all core and prerequisite checks at the exact CPQ skills revision" name="Non-deliverable CPQ candidate carriage.locks all core and prerequisite checks at the exact CPQ skills revision" time="0.5275" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>RuntimeException: No skills checkout: pass -SkillsRoot or set TRUVIO_SKILLS_PATH.</message>
+                  <stack-trace>at Resolve-LedgerSkillsRoot, F:\code\_worktrees\dist-system-email-bodies\tools\ci\Ledger.ps1:19
+at Get-EditionLedgerPlan, F:\code\_worktrees\dist-system-email-bodies\tools\ci\Ledger.ps1:121
+at &lt;ScriptBlock&gt;, F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\Cpq.Candidate.Tests.ps1:60</stack-trace>
+                </failure>
+              </test-case>
+              <test-case description="rejects a candidate edition that drops a blocker or prerequisite check" name="Non-deliverable CPQ candidate carriage.rejects a candidate edition that drops a blocker or prerequisite check" time="0.3304" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>Expected an exception with message like '*omits*' to be thrown, but the message was 'No skills checkout: pass -SkillsRoot or set TRUVIO_SKILLS_PATH.'. from F:\code\_worktrees\dist-system-email-bodies\tools\ci\Ledger.ps1:19 char:91
+    + … Container)){throw 'No skills checkout: pass -SkillsRoot or set TRUVIO …
+    +               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~</message>
+                  <stack-trace>at {Get-EditionLedgerPlan $script:dist $e $skills}|Should -Throw '*omits*', F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\Cpq.Candidate.Tests.ps1:69</stack-trace>
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: layer and edition blocker sets must be equal in both directions (Distribution #132 item 4)" name="Non-deliverable CPQ candidate carriage.RED CONTROL: layer and edition blocker sets must be equal in both directions (Distribution #132 item 4)" time="0.2324" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>Expected an exception with message like '*blocker no candidate layer declares*' to be thrown, but the message was 'No skills checkout: pass -SkillsRoot or set TRUVIO_SKILLS_PATH.'. from F:\code\_worktrees\dist-system-email-bodies\tools\ci\Ledger.ps1:19 char:91
+    + … Container)){throw 'No skills checkout: pass -SkillsRoot or set TRUVIO …
+    +               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~</message>
+                  <stack-trace>at {Get-EditionLedgerPlan $script:dist $e $skills}|Should -Throw '*blocker no candidate layer declares*', F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\Cpq.Candidate.Tests.ps1:77</stack-trace>
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: the layer copy of the candidate package lock may not differ from contracts/cpq (Distribution #132 item 4)" name="Non-deliverable CPQ candidate carriage.RED CONTROL: the layer copy of the candidate package lock may not differ from contracts/cpq (Distribution #132 item 4)" time="1.9006" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="RED CONTROL: candidate package evidence keeps its profile, floor, entry and digest rules (Distribution #132 item 4)" name="Non-deliverable CPQ candidate carriage.RED CONTROL: candidate package evidence keeps its profile, floor, entry and digest rules (Distribution #132 item 4)" time="1.3146" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="RED CONTROL: composition refuses a layer.json with a duplicate key, as the contract reader does" name="Non-deliverable CPQ candidate carriage.RED CONTROL: composition refuses a layer.json with a duplicate key, as the contract reader does" time="0.262" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\Cpq.Compiler.Tests.ps1" executed="True" result="Success" success="True" time="10.0217" asserts="0" description="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\Cpq.Compiler.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Offline CPQ compiler and refusal boundary" executed="True" result="Success" success="True" time="9.1667" asserts="0" description="Offline CPQ compiler and refusal boundary">
+            <results>
+              <test-case description="matches independently authored native golden structures" name="Offline CPQ compiler and refusal boundary.matches independently authored native golden structures" time="0.4781" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="compiles twice to identical bytes with or without its identity map" name="Offline CPQ compiler and refusal boundary.compiles twice to identical bytes with or without its identity map" time="1.1988" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="compiles to the same rows and digest under en-US and da-DK (ordinal order at equal `order`)" name="Offline CPQ compiler and refusal boundary.compiles to the same rows and digest under en-US and da-DK (ordinal order at equal `order`)" time="0.8926" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="keeps unimplemented semantics explicit and cannot produce an apply-ready plan" name="Offline CPQ compiler and refusal boundary.keeps unimplemented semantics explicit and cannot produce an apply-ready plan" time="0.6224" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="produces a zero-operation second plan after an independently observed delivery" name="Offline CPQ compiler and refusal boundary.produces a zero-operation second plan after an independently observed delivery" time="1.5801" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="refuses authoring drift even with a freshly trusted read digest" name="Offline CPQ compiler and refusal boundary.refuses authoring drift even with a freshly trusted read digest" time="1.179" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="refuses partial reads, false digests and unowned identity collisions" name="Offline CPQ compiler and refusal boundary.refuses partial reads, false digests and unowned identity collisions" time="0.2641" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="refuses semantic overwrite but preserves old version rows on a new version" name="Offline CPQ compiler and refusal boundary.refuses semantic overwrite but preserves old version rows on a new version" time="1.765" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="refuses duplicated and foreign identity maps" name="Offline CPQ compiler and refusal boundary.refuses duplicated and foreign identity maps" time="0.5342" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="refuses unknown fields, operators, unresolved references and unsupported native constructs" name="Offline CPQ compiler and refusal boundary.refuses unknown fields, operators, unresolved references and unsupported native constructs" time="0.3665" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="does not activate a version or hide engine requirements in vendor settings" name="Offline CPQ compiler and refusal boundary.does not activate a version or hide engine requirements in vendor settings" time="0.1787" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="refuses the real candidate evidence as an installable package lock" name="Offline CPQ compiler and refusal boundary.refuses the real candidate evidence as an installable package lock" time="0.0945" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\Cpq.Reader.Tests.ps1" executed="True" result="Success" success="True" time="25.4002" asserts="0" description="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\Cpq.Reader.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Skills reader against actual Distribution receipt contracts" executed="True" result="Success" success="True" time="24.9485" asserts="0" description="Skills reader against actual Distribution receipt contracts">
+            <results>
+              <test-case description="reads all 21 behavioral envelopes in the producer payload shape; a proven row is PASS only until the binding status gates it" name="Skills reader against actual Distribution receipt contracts.reads all 21 behavioral envelopes in the producer payload shape; a proven row is PASS only until the binding status gates it" time="17.0075" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="RED CONTROL: a wrong price in the producer shape under a PASS label is refused, never read as UNVERIFIED" name="Skills reader against actual Distribution receipt contracts.RED CONTROL: a wrong price in the producer shape under a PASS label is refused, never read as UNVERIFIED" time="1.6352" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="RED CONTROL: refuses the payload shapes the producer never writes" name="Skills reader against actual Distribution receipt contracts.RED CONTROL: refuses the payload shapes the producer never writes" time="1.0113" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="refuses a wrong BOM quantity under a PASS label and keeps the producer failure for it" name="Skills reader against actual Distribution receipt contracts.refuses a wrong BOM quantity under a PASS label and keeps the producer failure for it" time="1.3724" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="does not reinterpret producer failures as an empty success" name="Skills reader against actual Distribution receipt contracts.does not reinterpret producer failures as an empty success" time="0.7197" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects altered bytes, wrong trusted context, partial scope and stale evidence" name="Skills reader against actual Distribution receipt contracts.rejects altered bytes, wrong trusted context, partial scope and stale evidence" time="2.424" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="binds every receipt check of the pinned snapshot as planned, so none of them can yield PASS" name="Skills reader against actual Distribution receipt contracts.binds every receipt check of the pinned snapshot as planned, so none of them can yield PASS" time="0.1883" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\Cpq.Tests.ps1" executed="True" result="Success" success="True" time="34.7237" asserts="0" description="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\Cpq.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="CPQ typed declaration and reference rules" executed="True" result="Success" success="True" time="2.7561" asserts="0" description="CPQ typed declaration and reference rules">
+            <results>
+              <test-case description="accepts the neutral business spec without claiming to execute it" name="CPQ typed declaration and reference rules.accepts the neutral business spec without claiming to execute it" time="0.1748" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects unknown root and nested fields" name="CPQ typed declaration and reference rules.rejects unknown root and nested fields" time="0.1429" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects unknown operators and the vendor object-test trap" name="CPQ typed declaration and reference rules.rejects unknown operators and the vendor object-test trap" time="0.2203" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects an uncharacterized engine profile" name="CPQ typed declaration and reference rules.rejects an uncharacterized engine profile" time="0.191" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects duplicate and unresolved identities" name="CPQ typed declaration and reference rules.rejects duplicate and unresolved identities" time="0.3508" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects unknown products, groups and action options" name="CPQ typed declaration and reference rules.rejects unknown products, groups and action options" time="0.5508" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects ambiguous rule order and invalid declared defaults" name="CPQ typed declaration and reference rules.rejects ambiguous rule order and invalid declared defaults" time="0.3374" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects a text input or literal variable used as a numeric quantity" name="CPQ typed declaration and reference rules.rejects a text input or literal variable used as a numeric quantity" time="0.2896" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="validates lookup references without accepting arbitrary SQL" name="CPQ typed declaration and reference rules.validates lookup references without accepting arbitrary SQL" time="0.1794" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects duplicate JSON keys before conversion can erase them" name="CPQ typed declaration and reference rules.rejects duplicate JSON keys before conversion can erase them" time="0.1478" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="canonicalizes object order while preserving arrays" name="CPQ typed declaration and reference rules.canonicalizes object order while preserving arrays" time="0.1596" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="CPQ package and behavior binding" executed="True" result="Success" success="True" time="8.9535" asserts="0" description="CPQ package and behavior binding">
+            <results>
+              <test-case description="accepts a structurally complete synthetic lock and behavior declaration" name="CPQ package and behavior binding.accepts a structurally complete synthetic lock and behavior declaration" time="0.3362" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects package/entry assembly mismatch and duplicate loaded identities" name="CPQ package and behavior binding.rejects package/entry assembly mismatch and duplicate loaded identities" time="1.04" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects missing package identity or digest" name="CPQ package and behavior binding.rejects missing package identity or digest" time="0.2637" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects drift from the declared app profile" name="CPQ package and behavior binding.rejects drift from the declared app profile" time="0.1874" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects unlocked dependencies and cycles" name="CPQ package and behavior binding.rejects unlocked dependencies and cycles" time="0.2054" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects absent MCP and DOCX dependencies and an MCP release below the Studio floor" name="CPQ package and behavior binding.rejects absent MCP and DOCX dependencies and an MCP release below the Studio floor" time="0.7091" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="accepts a bundled Host and empty NuGet dependencies while preserving site prerequisites" name="CPQ package and behavior binding.accepts a bundled Host and empty NuGet dependencies while preserving site prerequisites" time="0.1777" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects an older separate Host and an unlocked declared NuGet dependency" name="CPQ package and behavior binding.rejects an older separate Host and an unlocked declared NuGet dependency" time="0.4859" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects a mismatched bundled entry path and duplicate Host carriers" name="CPQ package and behavior binding.rejects a mismatched bundled entry path and duplicate Host carriers" time="0.1614" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects secret-shaped source locators and an unpinned source build" name="CPQ package and behavior binding.rejects secret-shaped source locators and an unpinned source build" time="0.3835" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects wrong content digests and unowned checks" name="CPQ package and behavior binding.rejects wrong content digests and unowned checks" time="0.4185" asserts="0" success="True" result="Success" executed="True" />
+              <test-suite type="ParameterizedTest" name="CPQ package and behavior binding.accepts MCP &lt;version&gt; at or above the beta floor" executed="True" result="Success" success="True" time="1.172" asserts="0" description="accepts MCP &lt;version&gt; at or above the beta floor">
+                <results>
+                  <test-case description="accepts MCP 0.6.5-beta at or above the beta floor" name="CPQ package and behavior binding.accepts MCP 0.6.5-beta at or above the beta floor" time="0.2548" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="accepts MCP 0.6.5-BETA at or above the beta floor" name="CPQ package and behavior binding.accepts MCP 0.6.5-BETA at or above the beta floor" time="0.1995" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="accepts MCP 0.6.5-beta.1 at or above the beta floor" name="CPQ package and behavior binding.accepts MCP 0.6.5-beta.1 at or above the beta floor" time="0.1866" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="accepts MCP 0.6.5-rc.1 at or above the beta floor" name="CPQ package and behavior binding.accepts MCP 0.6.5-rc.1 at or above the beta floor" time="0.1908" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="accepts MCP 0.6.5 at or above the beta floor" name="CPQ package and behavior binding.accepts MCP 0.6.5 at or above the beta floor" time="0.1685" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="accepts MCP 0.6.6-alpha at or above the beta floor" name="CPQ package and behavior binding.accepts MCP 0.6.6-alpha at or above the beta floor" time="0.1717" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="ParameterizedTest" name="CPQ package and behavior binding.rejects MCP &lt;version&gt; below the beta floor" executed="True" result="Success" success="True" time="0.644" asserts="0" description="rejects MCP &lt;version&gt; below the beta floor">
+                <results>
+                  <test-case description="rejects MCP 0.6.4 below the beta floor" name="CPQ package and behavior binding.rejects MCP 0.6.4 below the beta floor" time="0.3013" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="rejects MCP 0.6.5-alpha.99 below the beta floor" name="CPQ package and behavior binding.rejects MCP 0.6.5-alpha.99 below the beta floor" time="0.1752" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="rejects MCP 0.6.5-123 below the beta floor" name="CPQ package and behavior binding.rejects MCP 0.6.5-123 below the beta floor" time="0.1676" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="CPQ receipts are bound evidence, not a readiness verdict" executed="True" result="Success" success="True" time="17.589" asserts="0" description="CPQ receipts are bound evidence, not a readiness verdict">
+            <results>
+              <test-case description="accepts the complete matching envelope and returns no PASS verdict" name="CPQ receipts are bound evidence, not a readiness verdict.accepts the complete matching envelope and returns no PASS verdict" time="0.5438" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="preserves a valid FAIL outcome without calling it ready" name="CPQ receipts are bound evidence, not a readiness verdict.preserves a valid FAIL outcome without calling it ready" time="0.6306" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects an altered observation against the trusted receipt digest" name="CPQ receipts are bound evidence, not a readiness verdict.rejects an altered observation against the trusted receipt digest" time="0.4157" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects foreign hosts and runtime drift even with a rehashed envelope" name="CPQ receipts are bound evidence, not a readiness verdict.rejects foreign hosts and runtime drift even with a rehashed envelope" time="0.8549" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects stale, future and pre-delivery timestamps" name="CPQ receipts are bound evidence, not a readiness verdict.rejects stale, future and pre-delivery timestamps" time="1.2114" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects incomplete reads, continuations and dishonest counts" name="CPQ receipts are bound evidence, not a readiness verdict.rejects incomplete reads, continuations and dishonest counts" time="1.473" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects missing, duplicate and unknown check/case rows" name="CPQ receipts are bound evidence, not a readiness verdict.rejects missing, duplicate and unknown check/case rows" time="1.7295" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects absent identities and a receipt outside the exact ledger lock" name="CPQ receipts are bound evidence, not a readiness verdict.rejects absent identities and a receipt outside the exact ledger lock" time="0.9381" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects a changed golden expectation and SQL without localOnly" name="CPQ receipts are bound evidence, not a readiness verdict.rejects a changed golden expectation and SQL without localOnly" time="0.8314" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="CPQ row payload contract (observation.schema.json)" executed="True" result="Success" success="True" time="31.7784" asserts="0" description="CPQ row payload contract (observation.schema.json)">
+            <results>
+              <test-case description="accepts the producer step journal for every operation a check can be judged on" name="CPQ row payload contract (observation.schema.json).accepts the producer step journal for every operation a check can be judged on" time="0.2697" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="RED CONTROL: refuses the free-form payloads the envelope alone used to accept" name="CPQ row payload contract (observation.schema.json).RED CONTROL: refuses the free-form payloads the envelope alone used to accept" time="1.2735" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="refuses unknown fields, an unknown step, a null price and ERP calls" name="CPQ row payload contract (observation.schema.json).refuses unknown fields, an unknown step, a null price and ERP calls" time="2.5939" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="refuses a payload judged on another operation than its check" name="CPQ row payload contract (observation.schema.json).refuses a payload judged on another operation than its check" time="0.5666" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="refuses a broken journal and a journal that continues after a failed step" name="CPQ row payload contract (observation.schema.json).refuses a broken journal and a journal that continues after a failed step" time="1.0512" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="refuses a step from another host, case or model version, and a partial step read" name="CPQ row payload contract (observation.schema.json).refuses a step from another host, case or model version, and a partial step read" time="2.2639" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="RED CONTROL: a PASS label over a wrong price, discount basis or BOM is refused" name="CPQ row payload contract (observation.schema.json).RED CONTROL: a PASS label over a wrong price, discount basis or BOM is refused" time="2.6886" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="RED CONTROL: a failed or errored step cannot hide under UNVERIFIED" name="CPQ row payload contract (observation.schema.json).RED CONTROL: a failed or errored step cannot hide under UNVERIFIED" time="2.2647" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="reads a journal that stopped before the judged step, and a missing readback, as UNVERIFIED" name="CPQ row payload contract (observation.schema.json).reads a journal that stopped before the judged step, and a missing readback, as UNVERIFIED" time="1.0486" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="fails an invalid configuration that left a destination behind" name="CPQ row payload contract (observation.schema.json).fails an invalid configuration that left a destination behind" time="0.1615" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="A PASS needs an implemented receipt binding in the locked snapshot" executed="True" result="Success" success="True" time="31.8359" asserts="0" description="A PASS needs an implemented receipt binding in the locked snapshot">
+            <results>
+              <test-case description="RED CONTROL: a complete reader PASS on a planned binding is UNVERIFIED" name="A PASS needs an implemented receipt binding in the locked snapshot.RED CONTROL: a complete reader PASS on a planned binding is UNVERIFIED" time="0.0089" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="RED CONTROL: a complete reader PASS without a receipt binding is UNVERIFIED" name="A PASS needs an implemented receipt binding in the locked snapshot.RED CONTROL: a complete reader PASS without a receipt binding is UNVERIFIED" time="0.0153" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="lets a complete reader PASS stand once the snapshot promotes the binding" name="A PASS needs an implemented receipt binding in the locked snapshot.lets a complete reader PASS stand once the snapshot promotes the binding" time="0.0041" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="does not let an implemented binding complete an incomplete reader result" name="A PASS needs an implemented receipt binding in the locked snapshot.does not let an implemented binding complete an incomplete reader result" time="0.0033" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="keeps FAIL and ERROR under any binding and reads an unknown result as ERROR" name="A PASS needs an implemented receipt binding in the locked snapshot.keeps FAIL and ERROR under any binding and reads an unknown result as ERROR" time="0.0175" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="CPQ layer declarations fail closed" executed="True" result="Success" success="True" time="33.8899" asserts="0" description="CPQ layer declarations fail closed">
+            <results>
+              <test-case description="validates a declared fixture layer without installing it" name="CPQ layer declarations fail closed.validates a declared fixture layer without installing it" time="0.4139" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects unregistered kinds, absent carriage and missing providers" name="CPQ layer declarations fail closed.rejects unregistered kinds, absent carriage and missing providers" time="0.3378" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects a missing provider and disabled render proof" name="CPQ layer declarations fail closed.rejects a missing provider and disabled render proof" time="0.5274" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects a path escape and an absent file" name="CPQ layer declarations fail closed.rejects a path escape and an absent file" time="0.2653" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects fixture-skipping behavior and unknown declaration fields" name="CPQ layer declarations fail closed.rejects fixture-skipping behavior and unknown declaration fields" time="0.4927" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\GateProvenProjection.Tests.ps1" executed="True" result="Success" success="True" time="42.2353" asserts="0" description="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\GateProvenProjection.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="ConvertTo-GateProvenProjection on real console output" executed="True" result="Success" success="True" time="0.1745" asserts="0" description="ConvertTo-GateProvenProjection on real console output">
+            <results>
+              <test-case description="takes the newest proven release per edition; legacy only where the proven run is the legacy-proof run" name="ConvertTo-GateProvenProjection on real console output.takes the newest proven release per edition; legacy only where the proven run is the legacy-proof run" time="0.083" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="leaves out an edition with no proven line (base-swift) and a release that is only built (5.5.0)" name="ConvertTo-GateProvenProjection on real console output.leaves out an edition with no proven line (base-swift) and a release that is only built (5.5.0)" time="0.0155" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="the extract projects exactly like the full status" name="ConvertTo-GateProvenProjection on real console output.the extract projects exactly like the full status" time="0.0476" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="the extract is deterministic: no state, dwell or counters, the same bytes twice" name="ConvertTo-GateProvenProjection on real console output.the extract is deterministic: no state, dwell or counters, the same bytes twice" time="0.0099" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="Test-GateProvenProjection" executed="True" result="Success" success="True" time="0.5819" asserts="0" description="Test-GateProvenProjection">
+            <results>
+              <test-case description="passes a gateProven written from the projection of the extract" name="Test-GateProvenProjection.passes a gateProven written from the projection of the extract" time="0.1013" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="fails a hand-edited run id" name="Test-GateProvenProjection.fails a hand-edited run id" time="0.0315" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="fails an edition added by hand that the record does not prove" name="Test-GateProvenProjection.fails an edition added by hand that the record does not prove" time="0.0352" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="fails a full status committed in place of the extract" name="Test-GateProvenProjection.fails a full status committed in place of the extract" time="0.0913" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="fails a null record and a record with no increments" name="Test-GateProvenProjection.fails a null record and a record with no increments" time="0.0472" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="fails a record with nothing proven" name="Test-GateProvenProjection.fails a record with nothing proven" time="0.0881" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="Validate-Distribution check 14: the record is required" executed="True" result="Success" success="True" time="14.9928" asserts="0" description="Validate-Distribution check 14: the record is required">
+            <results>
+              <test-case description="FAILs when gateProven names editions and layers/editions-record.json is missing" name="Validate-Distribution check 14: the record is required.FAILs when gateProven names editions and layers/editions-record.json is missing" time="5.6443" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs a null extract" name="Validate-Distribution check 14: the record is required.FAILs a null extract" time="3.5814" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="PASSes the projection of a committed extract" name="Validate-Distribution check 14: the record is required.PASSes the projection of a committed extract" time="5.1443" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="Validate-Distribution check 18: a candidate edition cannot be gateProven (Distribution #131)" executed="True" result="Success" success="True" time="30.3662" asserts="0" description="Validate-Distribution check 18: a candidate edition cannot be gateProven (Distribution #131)">
+            <results>
+              <test-case description="does not raise the guard for a candidate edition gateProven does not name" name="Validate-Distribution check 18: a candidate edition cannot be gateProven (Distribution #131).does not raise the guard for a candidate edition gateProven does not name" time="3.8217" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="reads the edition names of all three maps, from either JSON reader" name="Validate-Distribution check 18: a candidate edition cannot be gateProven (Distribution #131).reads the edition names of all three maps, from either JSON reader" time="0.0324" asserts="0" success="True" result="Success" executed="True" />
+              <test-suite type="ParameterizedTest" name="Validate-Distribution check 18: a candidate edition cannot be gateProven (Distribution #131).RED CONTROL: FAILs a candidate edition named under gateProven.&lt;Key&gt;" executed="True" result="Success" success="True" time="11.354" asserts="0" description="RED CONTROL: FAILs a candidate edition named under gateProven.&lt;Key&gt;">
+                <results>
+                  <test-case description="RED CONTROL: FAILs a candidate edition named under gateProven.editions" name="Validate-Distribution check 18: a candidate edition cannot be gateProven (Distribution #131).RED CONTROL: FAILs a candidate edition named under gateProven.editions" time="3.3395" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="RED CONTROL: FAILs a candidate edition named under gateProven.releases" name="Validate-Distribution check 18: a candidate edition cannot be gateProven (Distribution #131).RED CONTROL: FAILs a candidate edition named under gateProven.releases" time="3.3419" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="RED CONTROL: FAILs a candidate edition named under gateProven.proofs" name="Validate-Distribution check 18: a candidate edition cannot be gateProven (Distribution #131).RED CONTROL: FAILs a candidate edition named under gateProven.proofs" time="4.6726" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="print-release-tags: edition tags come from gateProven.releases" executed="True" result="Success" success="True" time="41.6541" asserts="0" description="print-release-tags: edition tags come from gateProven.releases">
+            <results>
+              <test-case description="tags the release the record proved" name="print-release-tags: edition tags come from gateProven.releases.tags the release the record proved" time="5.0551" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="refuses when the release version map disagrees with the proven release" name="print-release-tags: edition tags come from gateProven.releases.refuses when the release version map disagrees with the proven release" time="6.1397" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\LayerTreeHash.Tests.ps1" executed="True" result="Success" success="True" time="3.7765" asserts="0" description="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\LayerTreeHash.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Get-LayerTreeHash - layer-tree/v1 golden" executed="True" result="Success" success="True" time="2.2079" asserts="0" description="Get-LayerTreeHash - layer-tree/v1 golden">
+            <results>
+              <test-case description="hashes the fixture to the pinned golden value" name="Get-LayerTreeHash - layer-tree/v1 golden.hashes the fixture to the pinned golden value" time="0.1026" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="writes the pinned canonical manifest: ordinal path order, sha256sum lines, / separators, root Markdown excluded" name="Get-LayerTreeHash - layer-tree/v1 golden.writes the pinned canonical manifest: ordinal path order, sha256sum lines, / separators, root Markdown excluded" time="0.0427" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="names the algorithm layer-tree/v1" name="Get-LayerTreeHash - layer-tree/v1 golden.names the algorithm layer-tree/v1" time="0.0155" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="prints the same hash when executed as a script (the CLI the Foundry and CI can call)" name="Get-LayerTreeHash - layer-tree/v1 golden.prints the same hash when executed as a script (the CLI the Foundry and CI can call)" time="1.9945" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="Get-LayerTreeHash - OS independence" executed="True" result="Success" success="True" time="2.4674" asserts="0" description="Get-LayerTreeHash - OS independence">
+            <results>
+              <test-case description="hashes a CRLF checkout of the text files to the same value as an LF one" name="Get-LayerTreeHash - OS independence.hashes a CRLF checkout of the text files to the same value as an LF one" time="0.0424" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="keeps a lone CR (only CR LF pairs are line endings)" name="Get-LayerTreeHash - OS independence.keeps a lone CR (only CR LF pairs are line endings)" time="0.0484" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="hashes a binary file (a NUL in its first 8000 bytes) as it is: CR LF inside it is content" name="Get-LayerTreeHash - OS independence.hashes a binary file (a NUL in its first 8000 bytes) as it is: CR LF inside it is content" time="0.0511" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="ignores an empty directory (git carries none)" name="Get-LayerTreeHash - OS independence.ignores an empty directory (git carries none)" time="0.0496" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="Get-LayerTreeHash - what the tree covers" executed="True" result="Success" success="True" time="3.3198" asserts="0" description="Get-LayerTreeHash - what the tree covers">
+            <results>
+              <test-case description="ignores the layer-root documentation (README.md, CHANGELOG.md, any $null/*.md)" name="Get-LayerTreeHash - what the tree covers.ignores the layer-root documentation (README.md, CHANGELOG.md, any $null/*.md)" time="0.0622" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="covers Markdown below the root (files/ ships whatever it holds)" name="Get-LayerTreeHash - what the tree covers.covers Markdown below the root (files/ ships whatever it holds)" time="0.0457" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="covers a version bump in layer.json" name="Get-LayerTreeHash - what the tree covers.covers a version bump in layer.json" time="0.0507" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="covers every delivered tree, not only replace/merge/files (config/, repositories/, templates/, itemtypes/, src/)" name="Get-LayerTreeHash - what the tree covers.covers every delivered tree, not only replace/merge/files (config/, repositories/, templates/, itemtypes/, src/)" time="0.3324" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="covers a rename (the path is part of the hash)" name="Get-LayerTreeHash - what the tree covers.covers a rename (the path is part of the hash)" time="0.0549" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="covers a one-byte content change" name="Get-LayerTreeHash - what the tree covers.covers a one-byte content change" time="0.0504" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="throws on a missing directory" name="Get-LayerTreeHash - what the tree covers.throws on a missing directory" time="0.0046" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\Ledger.Tests.ps1" executed="True" result="Failure" success="False" time="0.4055" asserts="0" description="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\Ledger.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Pinned edition ledger" executed="True" result="Failure" success="False" time="0" asserts="0" description="Pinned edition ledger">
+            <results>
+              <test-case description="validates every shipped edition against the canonical skills checkout" name="Pinned edition ledger.validates every shipped edition against the canonical skills checkout" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: rejects a changed snapshot digest" name="Pinned edition ledger.RED CONTROL: rejects a changed snapshot digest" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: rejects a different producer commit" name="Pinned edition ledger.RED CONTROL: rejects a different producer commit" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="Carriage and exact check selection" executed="True" result="Failure" success="False" time="0" asserts="0" description="Carriage and exact check selection">
+            <results>
+              <test-case description="requires do not add producer checks to the locked set" name="Carriage and exact check selection.requires do not add producer checks to the locked set" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: unknown provides fails" name="Carriage and exact check selection.RED CONTROL: unknown provides fails" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: unknown requires fails" name="Carriage and exact check selection.RED CONTROL: unknown requires fails" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: empty check set fails" name="Carriage and exact check selection.RED CONTROL: empty check set fails" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: missing, extra and duplicate checks fail" name="Carriage and exact check selection.RED CONTROL: missing, extra and duplicate checks fail" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: missing carriage fails" name="Carriage and exact check selection.RED CONTROL: missing carriage fails" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="Distribution #132 item 5: line endings of the pinned snapshot" executed="True" result="Failure" success="False" time="0" asserts="0" description="Distribution #132 item 5: line endings of the pinned snapshot">
+            <results>
+              <test-case description="finds no CRLF file in the pinned canonical checkout" name="Distribution #132 item 5: line endings of the pinned snapshot.finds no CRLF file in the pinned canonical checkout" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: a CRLF snapshot is refused by name, even when the lock digest was taken from it" name="Distribution #132 item 5: line endings of the pinned snapshot.RED CONTROL: a CRLF snapshot is refused by name, even when the lock digest was taken from it" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="Distribution #132 item 1: a locked check that can never pass" executed="True" result="Failure" success="False" time="0" asserts="0" description="Distribution #132 item 1: a locked check that can never pass">
+            <results>
+              <test-case description="accepts a check with one implemented, allowlisted binding and no requirement" name="Distribution #132 item 1: a locked check that can never pass.accepts a check with one implemented, allowlisted binding and no requirement" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="a runner that discovers feature flags establishes a flag by name, never an app, a capability or a settings path" name="Distribution #132 item 1: a locked check that can never pass.a runner that discovers feature flags establishes a flag by name, never an app, a capability or a settings path" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="a capability on a function the build measures, whose locked checks can all pass, is established by the run" name="Distribution #132 item 1: a locked check that can never pass.a capability on a function the build measures, whose locked checks can all pass, is established by the run" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: a circular capability requirement is never establishable" name="Distribution #132 item 1: a locked check that can never pass.RED CONTROL: a circular capability requirement is never establishable" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="an exact register entry turns the finding into a note" name="Distribution #132 item 1: a locked check that can never pass.an exact register entry turns the finding into a note" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: an entry for another edition, check or rule does not accept the finding" name="Distribution #132 item 1: a locked check that can never pass.RED CONTROL: an entry for another edition, check or rule does not accept the finding" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: a stale register entry fails" name="Distribution #132 item 1: a locked check that can never pass.RED CONTROL: a stale register entry fails" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="a candidate edition reports its unexecutable checks and takes no exception" name="Distribution #132 item 1: a locked check that can never pass.a candidate edition reports its unexecutable checks and takes no exception" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="every shipped non-candidate lock is clean or exactly accepted by the committed register" name="Distribution #132 item 1: a locked check that can never pass.every shipped non-candidate lock is clean or exactly accepted by the committed register" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="without the register every shipped lock is executable: skills 1ce57fa3 binds the six checks the register used to accept" name="Distribution #132 item 1: a locked check that can never pass.without the register every shipped lock is executable: skills 1ce57fa3 binds the six checks the register used to accept" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: the register refuses an unknown rule, a missing reference and an unknown key" name="Distribution #132 item 1: a locked check that can never pass.RED CONTROL: the register refuses an unknown rule, a missing reference and an unknown key" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-suite type="ParameterizedTest" name="Distribution #132 item 1: a locked check that can never pass.RED CONTROL: &lt;Check&gt; is &lt;Rule&gt;" executed="True" result="Failure" success="False" time="0" asserts="0" description="RED CONTROL: &lt;Check&gt; is &lt;Rule&gt;">
+                <results>
+                  <test-case description="RED CONTROL: &lt;Check&gt; is &lt;Rule&gt;" name="Distribution #132 item 1: a locked check that can never pass.RED CONTROL: &lt;Check&gt; is &lt;Rule&gt;(&quot;no-implemented-binding&quot;,&quot;f.plain.planned&quot;)" time="0" asserts="0" success="False" result="Failure" executed="True">
+                    <failure>
+                      <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                      <stack-trace />
+                    </failure>
+                  </test-case>
+                  <test-case description="RED CONTROL: &lt;Check&gt; is &lt;Rule&gt;" name="Distribution #132 item 1: a locked check that can never pass.RED CONTROL: &lt;Check&gt; is &lt;Rule&gt;(&quot;handler-not-allowlisted&quot;,&quot;f.plain.handler&quot;)" time="0" asserts="0" success="False" result="Failure" executed="True">
+                    <failure>
+                      <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                      <stack-trace />
+                    </failure>
+                  </test-case>
+                  <test-case description="RED CONTROL: &lt;Check&gt; is &lt;Rule&gt;" name="Distribution #132 item 1: a locked check that can never pass.RED CONTROL: &lt;Check&gt; is &lt;Rule&gt;(&quot;handler-not-allowlisted&quot;,&quot;f.plain.surface&quot;)" time="0" asserts="0" success="False" result="Failure" executed="True">
+                    <failure>
+                      <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                      <stack-trace />
+                    </failure>
+                  </test-case>
+                  <test-case description="RED CONTROL: &lt;Check&gt; is &lt;Rule&gt;" name="Distribution #132 item 1: a locked check that can never pass.RED CONTROL: &lt;Check&gt; is &lt;Rule&gt;(&quot;requirement-not-establishable&quot;,&quot;f.cap.ok&quot;)" time="0" asserts="0" success="False" result="Failure" executed="True">
+                    <failure>
+                      <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                      <stack-trace />
+                    </failure>
+                  </test-case>
+                  <test-case description="RED CONTROL: &lt;Check&gt; is &lt;Rule&gt;" name="Distribution #132 item 1: a locked check that can never pass.RED CONTROL: &lt;Check&gt; is &lt;Rule&gt;(&quot;requirement-not-establishable&quot;,&quot;f.app.ok&quot;)" time="0" asserts="0" success="False" result="Failure" executed="True">
+                    <failure>
+                      <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                      <stack-trace />
+                    </failure>
+                  </test-case>
+                  <test-case description="RED CONTROL: &lt;Check&gt; is &lt;Rule&gt;" name="Distribution #132 item 1: a locked check that can never pass.RED CONTROL: &lt;Check&gt; is &lt;Rule&gt;(&quot;requirement-not-establishable&quot;,&quot;f.flag.ok&quot;)" time="0" asserts="0" success="False" result="Failure" executed="True">
+                    <failure>
+                      <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                      <stack-trace />
+                    </failure>
+                  </test-case>
+                  <test-case description="RED CONTROL: &lt;Check&gt; is &lt;Rule&gt;" name="Distribution #132 item 1: a locked check that can never pass.RED CONTROL: &lt;Check&gt; is &lt;Rule&gt;(&quot;requirement-not-establishable&quot;,&quot;f.path.ok&quot;)" time="0" asserts="0" success="False" result="Failure" executed="True">
+                    <failure>
+                      <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                      <stack-trace />
+                    </failure>
+                  </test-case>
+                </results>
+              </test-suite>
+              <test-suite type="ParameterizedTest" name="Distribution #132 item 1: a locked check that can never pass.RED CONTROL: the capability stays not establishable when its function &lt;Case&gt;" executed="True" result="Failure" success="False" time="0" asserts="0" description="RED CONTROL: the capability stays not establishable when its function &lt;Case&gt;">
+                <results>
+                  <test-case description="RED CONTROL: the capability stays not establishable when its function &lt;Case&gt;" name="Distribution #132 item 1: a locked check that can never pass.RED CONTROL: the capability stays not establishable when its function &lt;Case&gt;(f.cap.ok,f.cap,&quot;function f.plain is not built&quot;,&quot;is not built&quot;)" time="0" asserts="0" success="False" result="Failure" executed="True">
+                    <failure>
+                      <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                      <stack-trace />
+                    </failure>
+                  </test-case>
+                  <test-case description="RED CONTROL: the capability stays not establishable when its function &lt;Case&gt;" name="Distribution #132 item 1: a locked check that can never pass.RED CONTROL: the capability stays not establishable when its function &lt;Case&gt;(f.cap.ok,f.cap f.plain,&quot;function f.plain has no locked check&quot;,&quot;has no locked check&quot;)" time="0" asserts="0" success="False" result="Failure" executed="True">
+                    <failure>
+                      <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                      <stack-trace />
+                    </failure>
+                  </test-case>
+                  <test-case description="RED CONTROL: the capability stays not establishable when its function &lt;Case&gt;" name="Distribution #132 item 1: a locked check that can never pass.RED CONTROL: the capability stays not establishable when its function &lt;Case&gt;(f.cap.ok f.plain.ok f.plain.planned,f.cap f.plain,&quot;its check f.plain.planned can never pass (no-implemented-binding)&quot;,&quot;has a locked check that can never pass&quot;)" time="0" asserts="0" success="False" result="Failure" executed="True">
+                    <failure>
+                      <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                      <stack-trace />
+                    </failure>
+                  </test-case>
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="Distribution #132 item 2: removing a lock, a locked check or carriage" executed="True" result="Failure" success="False" time="0" asserts="0" description="Distribution #132 item 2: removing a lock, a locked check or carriage">
+            <results>
+              <test-case description="passes an unchanged record, an added lock, an added check and an added provides" name="Distribution #132 item 2: removing a lock, a locked check or carriage.passes an unchanged record, an added lock, an added check and an added provides" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: a removed lock fails" name="Distribution #132 item 2: removing a lock, a locked check or carriage.RED CONTROL: a removed lock fails" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: a deleted edition that carried a lock fails; one that carried none does not" name="Distribution #132 item 2: removing a lock, a locked check or carriage.RED CONTROL: a deleted edition that carried a lock fails; one that carried none does not" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: a check dropped from a lock fails" name="Distribution #132 item 2: removing a lock, a locked check or carriage.RED CONTROL: a check dropped from a lock fails" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: removed carriage and a dropped provides fail; a dropped requires and a removed layer do not" name="Distribution #132 item 2: removing a lock, a locked check or carriage.RED CONTROL: removed carriage and a dropped provides fail; a dropped requires and a removed layer do not" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="a removal entry added by the same change allows exactly that removal" name="Distribution #132 item 2: removing a lock, a locked check or carriage.a removal entry added by the same change allows exactly that removal" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: a removal entry already in the base register is spent" name="Distribution #132 item 2: removing a lock, a locked check or carriage.RED CONTROL: a removal entry already in the base register is spent" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: a removal entry for another check, or one that matches nothing removed, fails" name="Distribution #132 item 2: removing a lock, a locked check or carriage.RED CONTROL: a removal entry for another check, or one that matches nothing removed, fails" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: a gateProven edition without a lock fails, with or without a base" name="Distribution #132 item 2: removing a lock, a locked check or carriage.RED CONTROL: a gateProven edition without a lock fails, with or without a base" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: an unreadable base fails closed" name="Distribution #132 item 2: removing a lock, a locked check or carriage.RED CONTROL: an unreadable base fails closed" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: the validator fails a lock deleted against the base branch of a real repository" name="Distribution #132 item 2: removing a lock, a locked check or carriage.RED CONTROL: the validator fails a lock deleted against the base branch of a real repository" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="Foundry #1641: edition build inputs for the {lang} and {pimShop} tokens" executed="True" result="Failure" success="False" time="0" asserts="0" description="Foundry #1641: edition build inputs for the {lang} and {pimShop} tokens">
+            <results>
+              <test-case description="an edition whose locked checks use neither token needs no inputs" name="Foundry #1641: edition build inputs for the {lang} and {pimShop} tokens.an edition whose locked checks use neither token needs no inputs" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: an edition whose locked checks use the tokens fails without inputs" name="Foundry #1641: edition build inputs for the {lang} and {pimShop} tokens.RED CONTROL: an edition whose locked checks use the tokens fails without inputs" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: families that are malformed, duplicated, unused or not shipped by the edition fail" name="Foundry #1641: edition build inputs for the {lang} and {pimShop} tokens.RED CONTROL: families that are malformed, duplicated, unused or not shipped by the edition fail" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: a declared input that no locked check uses fails" name="Foundry #1641: edition build inputs for the {lang} and {pimShop} tokens.RED CONTROL: a declared input that no locked check uses fails" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: an id that no composed layer ships fails" name="Foundry #1641: edition build inputs for the {lang} and {pimShop} tokens.RED CONTROL: an id that no composed layer ships fails" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: a non-plain id, an unsupported field and a non-object fail" name="Foundry #1641: edition build inputs for the {lang} and {pimShop} tokens.RED CONTROL: a non-plain id, an unsupported field and a non-object fail" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-case description="RED CONTROL: the edition schema refuses an unknown input field and a non-plain id" name="Foundry #1641: edition build inputs for the {lang} and {pimShop} tokens.RED CONTROL: the edition schema refuses an unknown input field and a non-plain id" time="0" asserts="0" success="False" result="Failure" executed="True">
+                <failure>
+                  <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                  <stack-trace />
+                </failure>
+              </test-case>
+              <test-suite type="ParameterizedTest" name="Foundry #1641: edition build inputs for the {lang} and {pimShop} tokens.&lt;Name&gt; declares ENU and TCSHOP-PIM, shipped by its own layers, for 10 {lang} and 1 {pimShop} checks" executed="True" result="Failure" success="False" time="0" asserts="0" description="&lt;Name&gt; declares ENU and TCSHOP-PIM, shipped by its own layers, for 10 {lang} and 1 {pimShop} checks">
+                <results>
+                  <test-case description="&lt;Name&gt; declares ENU and TCSHOP-PIM, shipped by its own layers, for 10 {lang} and 1 {pimShop} checks" name="Foundry #1641: edition build inputs for the {lang} and {pimShop} tokens.&lt;Name&gt; declares ENU and TCSHOP-PIM, shipped by its own layers, for 10 {lang} and 1 {pimShop} checks(&quot;swift-demo&quot;)" time="0" asserts="0" success="False" result="Failure" executed="True">
+                    <failure>
+                      <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                      <stack-trace />
+                    </failure>
+                  </test-case>
+                  <test-case description="&lt;Name&gt; declares ENU and TCSHOP-PIM, shipped by its own layers, for 10 {lang} and 1 {pimShop} checks" name="Foundry #1641: edition build inputs for the {lang} and {pimShop} tokens.&lt;Name&gt; declares ENU and TCSHOP-PIM, shipped by its own layers, for 10 {lang} and 1 {pimShop} checks(&quot;headless-demo&quot;)" time="0" asserts="0" success="False" result="Failure" executed="True">
+                    <failure>
+                      <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                      <stack-trace />
+                    </failure>
+                  </test-case>
+                  <test-case description="&lt;Name&gt; declares ENU and TCSHOP-PIM, shipped by its own layers, for 10 {lang} and 1 {pimShop} checks" name="Foundry #1641: edition build inputs for the {lang} and {pimShop} tokens.&lt;Name&gt; declares ENU and TCSHOP-PIM, shipped by its own layers, for 10 {lang} and 1 {pimShop} checks(&quot;dap-portal&quot;)" time="0" asserts="0" success="False" result="Failure" executed="True">
+                    <failure>
+                      <message>This test should run but it did not. Most likely a setup in some parent block failed.</message>
+                      <stack-trace />
+                    </failure>
+                  </test-case>
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\LedgerHandlers.Tests.ps1" executed="True" result="Success" success="True" time="0.3917" asserts="0" description="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\LedgerHandlers.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="ConvertTo-LedgerHandlerSurfaceMap" executed="True" result="Success" success="True" time="0.0211" asserts="0" description="ConvertTo-LedgerHandlerSurfaceMap">
+            <results>
+              <test-case description="reads the flat allowlist of skills 6.8.5 and earlier" name="ConvertTo-LedgerHandlerSurfaceMap.reads the flat allowlist of skills 6.8.5 and earlier" time="0.0082" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="reads the handlers block of skills 6.8.6 (dynamicweb/skills #240) to the same map" name="ConvertTo-LedgerHandlerSurfaceMap.reads the handlers block of skills 6.8.6 (dynamicweb/skills #240) to the same map" time="0.0039" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="gives an empty map for an unreadable registry, so no check is passed as executable" name="ConvertTo-LedgerHandlerSurfaceMap.gives an empty map for an unreadable registry, so no check is passed as executable" time="0.003" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\ManifestFiles.Tests.ps1" executed="True" result="Success" success="True" time="1.5973" asserts="0" description="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\ManifestFiles.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Test-SqlTableManifestFiles - SqlTable files[] vs disk" executed="True" result="Success" success="True" time="0.445" asserts="0" description="Test-SqlTableManifestFiles - SqlTable files[] vs disk">
+            <results>
+              <test-case description="passes a SqlTable entry whose files[] matches its directory, and ignores Content entries" name="Test-SqlTableManifestFiles - SqlTable files[] vs disk.passes a SqlTable entry whose files[] matches its directory, and ignores Content entries" time="0.0926" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="fails a declared row file that is missing on disk, and names it" name="Test-SqlTableManifestFiles - SqlTable files[] vs disk.fails a declared row file that is missing on disk, and names it" time="0.0486" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="fails a row file on disk that files[] does not declare, and names it" name="Test-SqlTableManifestFiles - SqlTable files[] vs disk.fails a row file on disk that files[] does not declare, and names it" time="0.0625" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="fails a renamed row file in both directions (the PR #88 case)" name="Test-SqlTableManifestFiles - SqlTable files[] vs disk.fails a renamed row file in both directions (the PR #88 case)" time="0.0512" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="fails an undeclared _meta.yml like any other file" name="Test-SqlTableManifestFiles - SqlTable files[] vs disk.fails an undeclared _meta.yml like any other file" time="0.0375" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="returns nothing for a manifest with no SqlTable entry" name="Test-SqlTableManifestFiles - SqlTable files[] vs disk.returns nothing for a manifest with no SqlTable entry" time="0.0403" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="Test-ContentManifestFiles - Content files[] vs disk (#89 part 2)" executed="True" result="Success" success="True" time="1.1594" asserts="0" description="Test-ContentManifestFiles - Content files[] vs disk (#89 part 2)">
+            <results>
+              <test-case description="passes a subtree entry that lists its frame while the owning layer ships it (the feature-layer shape)" name="Test-ContentManifestFiles - Content files[] vs disk (#89 part 2).passes a subtree entry that lists its frame while the owning layer ships it (the feature-layer shape)" time="0.1562" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="fails a listed page.yml of a sibling that is not an ancestor of the subtree root" name="Test-ContentManifestFiles - Content files[] vs disk (#89 part 2).fails a listed page.yml of a sibling that is not an ancestor of the subtree root" time="0.0848" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="fails a moved paragraph in both directions (the surface-swift Mobile Header case)" name="Test-ContentManifestFiles - Content files[] vs disk (#89 part 2).fails a moved paragraph in both directions (the surface-swift Mobile Header case)" time="0.0571" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="resolves a whole-area entry and a folder carrying the sibling de-dup suffix" name="Test-ContentManifestFiles - Content files[] vs disk (#89 part 2).resolves a whole-area entry and a folder carrying the sibling de-dup suffix" time="0.1235" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="fails an entry whose path resolves to no folder" name="Test-ContentManifestFiles - Content files[] vs disk (#89 part 2).fails an entry whose path resolves to no folder" time="0.0455" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="fails a _content tree with no manifest, and passes it when every file is a declared override" name="Test-ContentManifestFiles - Content files[] vs disk (#89 part 2).fails a _content tree with no manifest, and passes it when every file is a declared override" time="0.1028" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="returns nothing for a mode with no Content entry and no _content tree" name="Test-ContentManifestFiles - Content files[] vs disk (#89 part 2).returns nothing for a mode with no Content entry and no _content tree" time="0.0221" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="maps page names onto the Serializer folder names" name="Test-ContentManifestFiles - Content files[] vs disk (#89 part 2).maps page names onto the Serializer folder names" time="0.0037" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\ProvenTree.Tests.ps1" executed="True" result="Success" success="True" time="12.7186" asserts="0" description="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\ProvenTree.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="provenTree: match" executed="True" result="Success" success="True" time="3.9506" asserts="0" description="provenTree: match">
+            <results>
+              <test-case description="the validator passes every proven layer" name="provenTree: match.the validator passes every proven layer" time="0.0826" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="release-tags tags each layer with its run and tree, and the edition with the verified provenTree" name="provenTree: match.release-tags tags each layer with its run and tree, and the edition with the verified provenTree" time="3.7155" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="provenTree: mismatch without a version bump" executed="True" result="Success" success="True" time="5.9018" asserts="0" description="provenTree: mismatch without a version bump">
+            <results>
+              <test-case description="the validator FAILs: layer X changed since proving run Y without a version bump" name="provenTree: mismatch without a version bump.the validator FAILs: layer X changed since proving run Y without a version bump" time="0.0545" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="release-tags does not tag the layer or the edition: tree differs from proving run" name="provenTree: mismatch without a version bump.release-tags does not tag the layer or the edition: tree differs from proving run" time="1.748" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="provenTree: mismatch with a version bump" executed="True" result="Success" success="True" time="8.6669" asserts="0" description="provenTree: mismatch with a version bump">
+            <results>
+              <test-case description="the validator passes with a NOTE: the layer is unproven and will not be tagged" name="provenTree: mismatch with a version bump.the validator passes with a NOTE: the layer is unproven and will not be tagged" time="0.0375" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="release-tags lists it under Not tagged here: tree differs from proving run" name="provenTree: mismatch with a version bump.release-tags lists it under Not tagged here: tree differs from proving run" time="2.5893" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="provenTree: legacy gateProven (no proofs yet)" executed="True" result="Success" success="True" time="11.6699" asserts="0" description="provenTree: legacy gateProven (no proofs yet)">
+            <results>
+              <test-case description="the validator passes with a legacy NOTE and no hash is computed" name="provenTree: legacy gateProven (no proofs yet).the validator passes with a legacy NOTE and no hash is computed" time="0.014" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="release-tags keeps the pre-key rule (every composed layer tagged, no tree in the message) and prints a notice" name="provenTree: legacy gateProven (no proofs yet).release-tags keeps the pre-key rule (every composed layer tagged, no tree in the message) and prints a notice" time="2.9217" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="provenTree: shape" executed="True" result="Success" success="True" time="12.1405" asserts="0" description="provenTree: shape">
+            <results>
+              <test-case description="rejects a proof whose runId is not the attested run, a bad hash, a bad commit and an unknown algorithm" name="provenTree: shape.rejects a proof whose runId is not the attested run, a bad hash, a bad commit and an unknown algorithm" time="0.1229" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects a proof for an edition gateProven does not attest" name="provenTree: shape.rejects a proof for an edition gateProven does not attest" time="0.1225" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="reports a proven layer that is gone from the tree as missing, never as a failure" name="provenTree: shape.reports a proven layer that is gone from the tree as missing, never as a failure" time="0.1568" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\ReleaseNotes.Tests.ps1" executed="True" result="Failure" success="False" time="246.7" asserts="0" description="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\ReleaseNotes.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Find-PreviousBacpacRelease: the previous release of the same line, from the history of INDEX.json" executed="True" result="Success" success="True" time="31.2167" asserts="0" description="Find-PreviousBacpacRelease: the previous release of the same line, from the history of INDEX.json">
+            <results>
+              <test-case description="names the tag the edition entry carried before the current one replaced it" name="Find-PreviousBacpacRelease: the previous release of the same line, from the history of INDEX.json.names the tag the edition entry carried before the current one replaced it" time="6.7458" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="names the previous blank database for a blank" name="Find-PreviousBacpacRelease: the previous release of the same line, from the history of INDEX.json.names the previous blank database for a blank" time="4.3394" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="answers nothing for the first release of a line" name="Find-PreviousBacpacRelease: the previous release of the same line, from the history of INDEX.json.answers nothing for the first release of a line" time="8.2702" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="answers before the new entry is committed: the entry at HEAD is the previous release" name="Find-PreviousBacpacRelease: the previous release of the same line, from the history of INDEX.json.answers before the new entry is committed: the entry at HEAD is the previous release" time="5.8765" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="refuses a shallow checkout, which would call every release the first of its line" name="Find-PreviousBacpacRelease: the previous release of the same line, from the history of INDEX.json.refuses a shallow checkout, which would call every release the first of its line" time="5.7801" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="New-ReleaseNotesRecord: what the Foundry writes into the register entry" executed="True" result="Success" success="True" time="38.2034" asserts="0" description="New-ReleaseNotesRecord: what the Foundry writes into the register entry">
+            <results>
+              <test-case description="names the previous release of the line" name="New-ReleaseNotesRecord: what the Foundry writes into the register entry.names the previous release of the line" time="3.5444" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="records null for the first release of a line" name="New-ReleaseNotesRecord: what the Foundry writes into the register entry.records null for the first release of a line" time="3.3793" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="Get-LayerChangelogEntry: the entries between two versions" executed="True" result="Success" success="True" time="38.3309" asserts="0" description="Get-LayerChangelogEntry: the entries between two versions">
+            <results>
+              <test-case description="takes the entries above the previous version up to the new one, newest first" name="Get-LayerChangelogEntry: the entries between two versions.takes the entries above the previous version up to the new one, newest first" time="0.0079" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="summarises an entry as its first paragraph on one line, without heading marks" name="Get-LayerChangelogEntry: the entries between two versions.summarises an entry as its first paragraph on one line, without heading marks" time="0.0073" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="is empty without a changelog or without an entry in the range" name="Get-LayerChangelogEntry: the entries between two versions.is empty without a changelog or without an entry in the range" time="0.0088" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="New-BacpacReleaseNotes: an edition release against the previous release of that edition" executed="True" result="Success" success="True" time="53.8605" asserts="0" description="New-BacpacReleaseNotes: an edition release against the previous release of that edition">
+            <results>
+              <test-case description="compares the records at the two distributionCommits" name="New-BacpacReleaseNotes: an edition release against the previous release of that edition.compares the records at the two distributionCommits" time="0.0067" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="states the DW and Swift deltas" name="New-BacpacReleaseNotes: an edition release against the previous release of that edition.states the DW and Swift deltas" time="0.0052" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="states every layer pin: changed, unchanged, added and removed" name="New-BacpacReleaseNotes: an edition release against the previous release of that edition.states every layer pin: changed, unchanged, added and removed" time="0.0135" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="carries a changed layer's CHANGELOG entries between the two versions, and none when it has no changelog" name="New-BacpacReleaseNotes: an edition release against the previous release of that edition.carries a changed layer's CHANGELOG entries between the two versions, and none when it has no changelog" time="0.0077" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="states the spine component deltas, with dw and swift left to their own fields" name="New-BacpacReleaseNotes: an edition release against the previous release of that edition.states the spine component deltas, with dw and swift left to their own fields" time="0.0057" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="lists the pull requests merged between the two commits" name="New-BacpacReleaseNotes: an edition release against the previous release of that edition.lists the pull requests merged between the two commits" time="0.0099" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="tells the consumer what to do, derived from the deltas" name="New-BacpacReleaseNotes: an edition release against the previous release of that edition.tells the consumer what to do, derived from the deltas" time="0.0109" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="carries the provenance of the register entry" name="New-BacpacReleaseNotes: an edition release against the previous release of that edition.carries the provenance of the register entry" time="0.0059" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="renders two sections in a fixed order after the lead: What changed, then Provenance" name="New-BacpacReleaseNotes: an edition release against the previous release of that edition.renders two sections in a fixed order after the lead: What changed, then Provenance" time="0.0106" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="is the same document as JSON, valid against layers/release-notes.schema.json" name="New-BacpacReleaseNotes: an edition release against the previous release of that edition.is the same document as JSON, valid against layers/release-notes.schema.json" time="0.01" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="is deterministic: the same records give the same bytes" name="New-BacpacReleaseNotes: an edition release against the previous release of that edition.is deterministic: the same records give the same bytes" time="15.3646" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="New-BacpacReleaseNotes: the first release of a line says so plainly" executed="True" result="Success" success="True" time="53.936" asserts="0" description="New-BacpacReleaseNotes: the first release of a line says so plainly">
+            <results>
+              <test-case description="has no previous release, no from value and no pull request list" name="New-BacpacReleaseNotes: the first release of a line says so plainly.has no previous release, no from value and no pull request list" time="0.008" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="states it in the body and still validates" name="New-BacpacReleaseNotes: the first release of a line says so plainly.states it in the body and still validates" time="0.0053" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="New-BacpacReleaseNotes: a blank database against the previous blank database" executed="True" result="Success" success="True" time="54.0028" asserts="0" description="New-BacpacReleaseNotes: a blank database against the previous blank database">
+            <results>
+              <test-case description="states the DW version delta and carries no layer" name="New-BacpacReleaseNotes: a blank database against the previous blank database.states the DW version delta and carries no layer" time="0.0106" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="renders the blank body without a layer section" name="New-BacpacReleaseNotes: a blank database against the previous blank database.renders the blank body without a layer section" time="0.003" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="Red controls on the generator" executed="True" result="Success" success="True" time="60.6129" asserts="0" description="Red controls on the generator">
+            <results>
+              <test-case description="stops when the entry record names another previous release than the history does" name="Red controls on the generator.stops when the entry record names another previous release than the history does" time="3.6412" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="stops when the record claims a first release that has a predecessor" name="Red controls on the generator.stops when the record claims a first release that has a predecessor" time="2.8921" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="stops on a tag that is not of the line" name="Red controls on the generator.stops on a tag that is not of the line" time="0.0049" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="the schema rejects a document without consumer actions, with another schema name or with an unknown field" name="Red controls on the generator.the schema rejects a document without consumer actions, with another schema name or with an unknown field" time="0.025" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="Test-ReleaseNotesRecord: a recorded bacpac release has its release-notes record (validator check 17)" executed="True" result="Success" success="True" time="60.76" asserts="0" description="Test-ReleaseNotesRecord: a recorded bacpac release has its release-notes record (validator check 17)">
+            <results>
+              <test-case description="passes entries registered after the rule that carry their record" name="Test-ReleaseNotesRecord: a recorded bacpac release has its release-notes record (validator check 17).passes entries registered after the rule that carry their record" time="0.0228" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs an entry registered after the rule without a record" name="Test-ReleaseNotesRecord: a recorded bacpac release has its release-notes record (validator check 17).FAILs an entry registered after the rule without a record" time="0.0092" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="exempts no release: the four published before the rule were backfilled (owner decision 2026-11-12)" name="Test-ReleaseNotesRecord: a recorded bacpac release has its release-notes record (validator check 17).exempts no release: the four published before the rule were backfilled (owner decision 2026-11-12)" time="0.0098" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="the register in layers/INDEX.json carries a record on every entry" name="Test-ReleaseNotesRecord: a recorded bacpac release has its release-notes record (validator check 17).the register in layers/INDEX.json carries a record on every entry" time="0.0084" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="an empty register (a restamp onto a new DW version) yields no row and no finding" name="Test-ReleaseNotesRecord: a recorded bacpac release has its release-notes record (validator check 17).an empty register (a restamp onto a new DW version) yields no row and no finding" time="0.0037" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs a record with another schema name" name="Test-ReleaseNotesRecord: a recorded bacpac release has its release-notes record (validator check 17).FAILs a record with another schema name" time="0.0054" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs a record that names no previousTag at all (null is a statement, absence is not)" name="Test-ReleaseNotesRecord: a recorded bacpac release has its release-notes record (validator check 17).FAILs a record that names no previousTag at all (null is a statement, absence is not)" time="0.0038" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs a previousTag of another line or equal to the entry tag" name="Test-ReleaseNotesRecord: a recorded bacpac release has its release-notes record (validator check 17).FAILs a previousTag of another line or equal to the entry tag" time="0.0078" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="is silent when INDEX.json registers no bacpac" name="Test-ReleaseNotesRecord: a recorded bacpac release has its release-notes record (validator check 17).is silent when INDEX.json registers no bacpac" time="0.0034" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="keeps the live register valid: every entry in layers/INDEX.json passes" name="Test-ReleaseNotesRecord: a recorded bacpac release has its release-notes record (validator check 17).keeps the live register valid: every entry in layers/INDEX.json passes" time="0.0218" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="layers/bacpacs.schema.json carries the record" executed="True" result="Success" success="True" time="61.0046" asserts="0" description="layers/bacpacs.schema.json carries the record">
+            <results>
+              <test-case description="accepts entries with and without a releaseNotes record" name="layers/bacpacs.schema.json carries the record.accepts entries with and without a releaseNotes record" time="0.0703" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="rejects a record with another schema name, an unknown field or a previousTag that is no release tag" name="layers/bacpacs.schema.json carries the record.rejects a record with another schema name, an unknown field or a previousTag that is no release tag" time="0.1194" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="Publish-BacpacRelease attaches the notes when it publishes (gh and the network faked)" executed="True" result="Success" success="True" time="164.8216" asserts="0" description="Publish-BacpacRelease attaches the notes when it publishes (gh and the network faked)">
+            <results>
+              <test-case description="the plan rows carry what the generator needs" name="Publish-BacpacRelease attaches the notes when it publishes (gh and the network faked).the plan rows carry what the generator needs" time="0.2858" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="publishes a draft with the notes: release-notes.json uploaded first, then the body written with the draft flag cleared" name="Publish-BacpacRelease attaches the notes when it publishes (gh and the network faked).publishes a draft with the notes: release-notes.json uploaded first, then the body written with the draft flag cleared" time="11.0295" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="replaces a release-notes.json an earlier run left on the draft" name="Publish-BacpacRelease attaches the notes when it publishes (gh and the network faked).replaces a release-notes.json an earlier run left on the draft" time="22.1656" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="leaves the draft unpublished when the notes cannot be generated" name="Publish-BacpacRelease attaches the notes when it publishes (gh and the network faked).leaves the draft unpublished when the notes cannot be generated" time="14.049" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="leaves the draft unpublished without a checkout to generate from" name="Publish-BacpacRelease attaches the notes when it publishes (gh and the network faked).leaves the draft unpublished without a checkout to generate from" time="0.0282" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="leaves the draft unpublished when release-notes.json cannot be attached" name="Publish-BacpacRelease attaches the notes when it publishes (gh and the network faked).leaves the draft unpublished when release-notes.json cannot be attached" time="19.4512" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="-VerifyOnly (the dry run) writes nothing and names the notes" name="Publish-BacpacRelease attaches the notes when it publishes (gh and the network faked).-VerifyOnly (the dry run) writes nothing and names the notes" time="22.3191" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="gives a published release that lacks release-notes.json its notes, and touches no bacpac asset" name="Publish-BacpacRelease attaches the notes when it publishes (gh and the network faked).gives a published release that lacks release-notes.json its notes, and touches no bacpac asset" time="8.5411" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="leaves a published release that carries its notes alone" name="Publish-BacpacRelease attaches the notes when it publishes (gh and the network faked).leaves a published release that carries its notes alone" time="0.0245" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="backfills a release published before the rule: one asset added and the body written, nothing else" name="Publish-BacpacRelease attaches the notes when it publishes (gh and the network faked).backfills a release published before the rule: one asset added and the body written, nothing else" time="5.8567" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="Wiring: print-release-tags.ps1 and the validator" executed="True" result="Success" success="True" time="191.7797" asserts="0" description="Wiring: print-release-tags.ps1 and the validator">
+            <results>
+              <test-case description="the dry run prints the notes the generator makes, and -Execute hands the checkout to the publisher" name="Wiring: print-release-tags.ps1 and the validator.the dry run prints the notes the generator makes, and -Execute hands the checkout to the publisher" time="0.0068" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="check 17 runs the record rule" name="Wiring: print-release-tags.ps1 and the validator.check 17 runs the record rule" time="0.0039" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="the dry run, run for real on a small Distribution tree, prints the body and the asset it would publish" name="Wiring: print-release-tags.ps1 and the validator.the dry run, run for real on a small Distribution tree, prints the body and the asset it would publish" time="22.5968" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="the dry run names a release whose notes cannot be generated, instead of printing none" name="Wiring: print-release-tags.ps1 and the validator.the dry run names a release whose notes cannot be generated, instead of printing none" time="3.9567" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\SampleDataRewrite.Tests.ps1" executed="True" result="Success" success="True" time="393.1396" asserts="0" description="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\SampleDataRewrite.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="sample-data: the rewrite generator" executed="True" result="Success" success="True" time="392.8818" asserts="0" description="sample-data: the rewrite generator">
+            <results>
+              <test-case description="passes its unit tests on the Vellmark fixture" name="sample-data: the rewrite generator.passes its unit tests on the Vellmark fixture" time="392.8742" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\SurfaceSwiftNullImage.Tests.ps1" executed="True" result="Success" success="True" time="0.3216" asserts="0" description="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\SurfaceSwiftNullImage.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="surface-swift: the search and favourite templates survive a product without an image" executed="True" result="Success" success="True" time="0.0661" asserts="0" description="surface-swift: the search and favourite templates survive a product without an image">
+            <results>
+              <test-case description="RED CONTROL: the guard pattern flags the stock Swift 2.5.0 lines it replaced" name="surface-swift: the search and favourite templates survive a product without an image.RED CONTROL: the guard pattern flags the stock Swift 2.5.0 lines it replaced" time="0.0132" asserts="0" success="True" result="Success" executed="True" />
+              <test-suite type="ParameterizedTest" name="surface-swift: the search and favourite templates survive a product without an image.&lt;_&gt; ships in files/ and is registered in layer.json files[] and placeholders[] with a why" executed="True" result="Success" success="True" time="0.0266" asserts="0" description="&lt;_&gt; ships in files/ and is registered in layer.json files[] and placeholders[] with a why">
+                <results>
+                  <test-case description="Templates/Designs/Swift-v2/eCom/ProductCatalog/ExpressBuySearchResponse.cshtml ships in files/ and is registered in layer.json files[] and placeholders[] with a why" name="surface-swift: the search and favourite templates survive a product without an image.Templates/Designs/Swift-v2/eCom/ProductCatalog/ExpressBuySearchResponse.cshtml ships in files/ and is registered in layer.json files[] and placeholders[] with a why" time="0.0177" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Templates/Designs/Swift-v2/eCom/ProductCatalog/ProductSearchDropdownResponse.cshtml ships in files/ and is registered in layer.json files[] and placeholders[] with a why" name="surface-swift: the search and favourite templates survive a product without an image.Templates/Designs/Swift-v2/eCom/ProductCatalog/ProductSearchDropdownResponse.cshtml ships in files/ and is registered in layer.json files[] and placeholders[] with a why" time="0.005" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Templates/Designs/Swift-v2/eCom/ProductCatalog/Favorites.cshtml ships in files/ and is registered in layer.json files[] and placeholders[] with a why" name="surface-swift: the search and favourite templates survive a product without an image.Templates/Designs/Swift-v2/eCom/ProductCatalog/Favorites.cshtml ships in files/ and is registered in layer.json files[] and placeholders[] with a why" time="0.0039" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="ParameterizedTest" name="surface-swift: the search and favourite templates survive a product without an image.&lt;_&gt; dereferences DefaultImage and PrimaryOrDefaultGroup only null-safely" executed="True" result="Success" success="True" time="0.0205" asserts="0" description="&lt;_&gt; dereferences DefaultImage and PrimaryOrDefaultGroup only null-safely">
+                <results>
+                  <test-case description="Templates/Designs/Swift-v2/eCom/ProductCatalog/ExpressBuySearchResponse.cshtml dereferences DefaultImage and PrimaryOrDefaultGroup only null-safely" name="surface-swift: the search and favourite templates survive a product without an image.Templates/Designs/Swift-v2/eCom/ProductCatalog/ExpressBuySearchResponse.cshtml dereferences DefaultImage and PrimaryOrDefaultGroup only null-safely" time="0.0112" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Templates/Designs/Swift-v2/eCom/ProductCatalog/ProductSearchDropdownResponse.cshtml dereferences DefaultImage and PrimaryOrDefaultGroup only null-safely" name="surface-swift: the search and favourite templates survive a product without an image.Templates/Designs/Swift-v2/eCom/ProductCatalog/ProductSearchDropdownResponse.cshtml dereferences DefaultImage and PrimaryOrDefaultGroup only null-safely" time="0.0054" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Templates/Designs/Swift-v2/eCom/ProductCatalog/Favorites.cshtml dereferences DefaultImage and PrimaryOrDefaultGroup only null-safely" name="surface-swift: the search and favourite templates survive a product without an image.Templates/Designs/Swift-v2/eCom/ProductCatalog/Favorites.cshtml dereferences DefaultImage and PrimaryOrDefaultGroup only null-safely" time="0.0039" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\SurfaceSwiftPriceGate.Tests.ps1" executed="True" result="Success" success="True" time="0.1439" asserts="0" description="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\SurfaceSwiftPriceGate.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="surface-swift: the price gate holds in the data layer (1.19.7)" executed="True" result="Success" success="True" time="0.0381" asserts="0" description="surface-swift: the price gate holds in the data layer (1.19.7)">
+            <results>
+              <test-case description="both overrides ship in files/ and are registered in files[] and placeholders[]" name="surface-swift: the price gate holds in the data layer (1.19.7).both overrides ship in files/ and are registered in files[] and placeholders[]" time="0.0078" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="both read the gate the way the price template does" name="surface-swift: the price gate holds in the data layer (1.19.7).both read the gate the way the price template does" time="0.0054" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="every price in a push sits inside the gate" name="surface-swift: the price gate holds in the data layer (1.19.7).every price in a push sits inside the gate" time="0.0112" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="the repeater's onclick passes no price when the gate is on" name="surface-swift: the price gate holds in the data layer (1.19.7).the repeater's onclick passes no price when the gate is on" time="0.0044" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="RED CONTROL: the stock lines are flagged" name="surface-swift: the price gate holds in the data layer (1.19.7).RED CONTROL: the stock lines are flagged" time="0.0027" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\SurfaceSwiftRelatedProducts.Tests.ps1" executed="True" result="Success" success="True" time="0.258" asserts="0" description="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\SurfaceSwiftRelatedProducts.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="surface-swift: the related-products row fixes stay in place" executed="True" result="Success" success="True" time="0.0399" asserts="0" description="surface-swift: the related-products row fixes stay in place">
+            <results>
+              <test-case description="the override ships in files/ and is registered in files[] and placeholders[]" name="surface-swift: the related-products row fixes stay in place.the override ships in files/ and is registered in files[] and placeholders[]" time="0.0056" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="an SVG default image bypasses GetImage.ashx; raster images keep it" name="surface-swift: the related-products row fixes stay in place.an SVG default image bypasses GetImage.ashx; raster images keep it" time="0.0105" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="the image helper is not used on the product thumbnail either" name="surface-swift: the related-products row fixes stay in place.the image helper is not used on the product thumbnail either" time="0.0022" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="every &quot;Out of stock&quot; condition on StockLevel also reads NeverOutOfstock" name="surface-swift: the related-products row fixes stay in place.every &quot;Out of stock&quot; condition on StockLevel also reads NeverOutOfstock" time="0.0129" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="RED CONTROL: the checks flag the stock Swift 2.5.0 lines" name="surface-swift: the related-products row fixes stay in place.RED CONTROL: the checks flag the stock Swift 2.5.0 lines" time="0.0037" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="surface-swift: the related row is a link, has no empty column and honours the price gate (1.19.6)" executed="True" result="Success" success="True" time="0.0582" asserts="0" description="surface-swift: the related row is a link, has no empty column and honours the price gate (1.19.6)">
+            <results>
+              <test-case description="the product name is a link to the product page" name="surface-swift: the related row is a link, has no empty column and honours the price gate (1.19.6).the product name is a link to the product page" time="0.0021" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="the Price and Qty headings and cells are emitted only when the gate lets them" name="surface-swift: the related row is a link, has no empty column and honours the price gate (1.19.6).the Price and Qty headings and cells are emitted only when the gate lets them" time="0.0036" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="a product without an image keeps its cell" name="surface-swift: the related row is a link, has no empty column and honours the price gate (1.19.6).a product without an image keeps its cell" time="0.002" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="the data layer push leaves the price out when the gate hides it" name="surface-swift: the related row is a link, has no empty column and honours the price gate (1.19.6).the data layer push leaves the price out when the gate hides it" time="0.0028" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="RED CONTROL: the stock push and the stock name cell are flagged" name="surface-swift: the related row is a link, has no empty column and honours the price gate (1.19.6).RED CONTROL: the stock push and the stock name cell are flagged" time="0.0024" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\SurfaceSwiftSystemEmails.Tests.ps1" executed="True" result="Success" success="True" time="2.4853" asserts="0" description="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\SurfaceSwiftSystemEmails.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="surface-swift: the system email pages carry a body (1.20.0)" executed="True" result="Success" success="True" time="2.3412" asserts="0" description="surface-swift: the system email pages carry a body (1.20.0)">
+            <results>
+              <test-case description="every system email page has rows, each row a paragraph, and its key paragraph type" name="surface-swift: the system email pages carry a body (1.20.0).every system email page has rows, each row a paragraph, and its key paragraph type" time="1.106" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="the page the checkout mails is the order confirmation page, and it has rows" name="surface-swift: the system email pages carry a body (1.20.0).the page the checkout mails is the order confirmation page, and it has rows" time="0.0052" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="every row and paragraph file is registered in the replace manifest" name="surface-swift: the system email pages carry a body (1.20.0).every row and paragraph file is registered in the replace manifest" time="0.5495" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="row and paragraph ids are unique and each paragraph names its own page" name="surface-swift: the system email pages carry a body (1.20.0).row and paragraph ids are unique and each paragraph names its own page" time="0.5281" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="no stock contact detail ships; the slots read in the layer's placeholder form" name="surface-swift: the system email pages carry a body (1.20.0).no stock contact detail ships; the slots read in the layer's placeholder form" time="0.1227" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="RED CONTROL: a page folder with only page.yml is flagged" name="surface-swift: the system email pages carry a body (1.20.0).RED CONTROL: a page folder with only page.yml is flagged" time="0.0236" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\VersionSpine.Tests.ps1" executed="True" result="Success" success="True" time="12.6823" asserts="0" description="F:\code\_worktrees\dist-system-email-bodies\tools\ci\tests\VersionSpine.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Compare-SpineVersion - SemVer 2.0 with NuGet prerelease labels" executed="True" result="Success" success="True" time="0.0697" asserts="0" description="Compare-SpineVersion - SemVer 2.0 with NuGet prerelease labels">
+            <results>
+              <test-case description="compares core segments numerically, never as strings (10.8.4 &lt; 10.28.12)" name="Compare-SpineVersion - SemVer 2.0 with NuGet prerelease labels.compares core segments numerically, never as strings (10.8.4 &lt; 10.28.12)" time="0.0136" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="ranks a prerelease BELOW its release" name="Compare-SpineVersion - SemVer 2.0 with NuGet prerelease labels.ranks a prerelease BELOW its release" time="0.0058" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="reads prerelease labels case-insensitively, as NuGet does (0.6.0-BETA == 0.6.0-beta)" name="Compare-SpineVersion - SemVer 2.0 with NuGet prerelease labels.reads prerelease labels case-insensitively, as NuGet does (0.6.0-BETA == 0.6.0-beta)" time="0.0122" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="compares numeric identifiers numerically and ranks them below alphanumerics" name="Compare-SpineVersion - SemVer 2.0 with NuGet prerelease labels.compares numeric identifiers numerically and ranks them below alphanumerics" time="0.0224" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="ignores build metadata and a leading v" name="Compare-SpineVersion - SemVer 2.0 with NuGet prerelease labels.ignores build metadata and a leading v" time="0.004" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="the shipped spine" executed="True" result="Success" success="True" time="0.2207" asserts="0" description="the shipped spine">
+            <results>
+              <test-case description="passes every check against the shipped contract and gateProven" name="the shipped spine.passes every check against the shipped contract and gateProven" time="0.1152" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="names Dynamicweb.MCP as the retired PREDECESSOR of the MCP add-in, never as an alias" name="the shipped spine.names Dynamicweb.MCP as the retired PREDECESSOR of the MCP add-in, never as an alias" time="0.0124" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="states the MCP layers floor 0.6.3-beta, with the Foundry #1666 consumer reason" name="the shipped spine.states the MCP layers floor 0.6.3-beta, with the Foundry #1666 consumer reason" time="0.007" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="states the MCP skills floor 0.6.0-beta, with the owner reason" name="the shipped spine.states the MCP skills floor 0.6.0-beta, with the owner reason" time="0.0035" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="gives every floor a reason ref" name="the shipped spine.gives every floor a reason ref" time="0.0081" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="S2 reasons and S1 ids" executed="True" result="Success" success="True" time="0.3021" asserts="0" description="S2 reasons and S1 ids">
+            <results>
+              <test-case description="FAILs a floor with no reason ref" name="S2 reasons and S1 ids.FAILs a floor with no reason ref" time="0.0389" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs a reason ref that names neither an issue/PR nor a commit" name="S2 reasons and S1 ids.FAILs a reason ref that names neither an issue/PR nor a commit" time="0.0195" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs an alias claimed by two components, a predecessor included" name="S2 reasons and S1 ids.FAILs an alias claimed by two components, a predecessor included" time="0.0171" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="S3 a floor never exceeds current" executed="True" result="Success" success="True" time="0.4178" asserts="0" description="S3 a floor never exceeds current">
+            <results>
+              <test-case description="FAILs a floor above the proven version" name="S3 a floor never exceeds current.FAILs a floor above the proven version" time="0.0517" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs a ring floor newer than the current ring" name="S3 a floor never exceeds current.FAILs a ring floor newer than the current ring" time="0.0254" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs a floor on a component with no current version" name="S3 a floor never exceeds current.FAILs a floor on a component with no current version" time="0.033" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="S4 current never runs ahead of gateProven" executed="True" result="Success" success="True" time="0.4621" asserts="0" description="S4 current never runs ahead of gateProven">
+            <results>
+              <test-case description="FAILs a gateProven-sourced current above gateProven" name="S4 current never runs ahead of gateProven.FAILs a gateProven-sourced current above gateProven" time="0.0172" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="PASSes a current that lags gateProven, and says so (a lag is not a defect)" name="S4 current never runs ahead of gateProven.PASSes a current that lags gateProven, and says so (a lag is not a defect)" time="0.022" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="S5 the base contract copies the layers floors" executed="True" result="Success" success="True" time="0.5814" asserts="0" description="S5 the base contract copies the layers floors">
+            <results>
+              <test-case description="FAILs a contract floor that differs from the spine" name="S5 the base contract copies the layers floors.FAILs a contract floor that differs from the spine" time="0.0323" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs a contract that names an app by its alias, pointing at the canonical id" name="S5 the base contract copies the layers floors.FAILs a contract that names an app by its alias, pointing at the canonical id" time="0.0254" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs a contract that names the retired predecessor, naming the current package" name="S5 the base contract copies the layers floors.FAILs a contract that names the retired predecessor, naming the current package" time="0.0238" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs a contract app with no spine floor behind it" name="S5 the base contract copies the layers floors.FAILs a contract app with no spine floor behind it" time="0.0206" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs a dw floor the contract did not copy" name="S5 the base contract copies the layers floors.FAILs a dw floor the contract did not copy" time="0.0127" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="S6 the floor rule: a floor rises only when a consumer depends on the fix" executed="True" result="Success" success="True" time="0.7972" asserts="0" description="S6 the floor rule: a floor rises only when a consumer depends on the fix">
+            <results>
+              <test-case description="FAILs a raised floor that keeps the base reason ref" name="S6 the floor rule: a floor rises only when a consumer depends on the fix.FAILs a raised floor that keeps the base reason ref" time="0.0346" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="PASSes the same raise when it cites a new consumer reason" name="S6 the floor rule: a floor rises only when a consumer depends on the fix.PASSes the same raise when it cites a new consumer reason" time="0.026" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="PASSes the MCP layers floor raise 0.6.0-beta -&gt; 0.6.3-beta, which cites its consumer (Foundry #1666)" name="S6 the floor rule: a floor rises only when a consumer depends on the fix.PASSes the MCP layers floor raise 0.6.0-beta -&gt; 0.6.3-beta, which cites its consumer (Foundry #1666)" time="0.0253" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs the same MCP raise when it keeps the 0.6.0-beta reason ref" name="S6 the floor rule: a floor rises only when a consumer depends on the fix.FAILs the same MCP raise when it keeps the 0.6.0-beta reason ref" time="0.0238" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="PASSes a floor that is lowered or unchanged with the same ref" name="S6 the floor rule: a floor rises only when a consumer depends on the fix.PASSes a floor that is lowered or unchanged with the same ref" time="0.0261" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs a ring moved to a NEWER ring with the base reason ref" name="S6 the floor rule: a floor rises only when a consumer depends on the fix.FAILs a ring moved to a NEWER ring with the base reason ref" time="0.024" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="does not count a prerelease case change as a raise (0.6.3-BETA == 0.6.3-beta)" name="S6 the floor rule: a floor rises only when a consumer depends on the fix.does not count a prerelease case change as a raise (0.6.3-BETA == 0.6.3-beta)" time="0.0215" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs closed when the merge base could not be read" name="S6 the floor rule: a floor rises only when a consumer depends on the fix.FAILs closed when the merge base could not be read" time="0.0159" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="PASSes when the base carries no spine yet (every floor is new and carries its own reason)" name="S6 the floor rule: a floor rises only when a consumer depends on the fix.PASSes when the base carries no spine yet (every floor is new and carries its own reason)" time="0.0123" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="Get-BaseSpine - reading the spine at the merge base" executed="True" result="Success" success="True" time="12.2185" asserts="0" description="Get-BaseSpine - reading the spine at the merge base">
+            <results>
+              <test-case description="reads a present spine" name="Get-BaseSpine - reading the spine at the merge base.reads a present spine" time="3.3512" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="reports absent when the base predates the spine" name="Get-BaseSpine - reading the spine at the merge base.reports absent when the base predates the spine" time="1.7567" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="reports unresolved for a ref that does not exist" name="Get-BaseSpine - reading the spine at the merge base.reports unresolved for a ref that does not exist" time="0.5122" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+    </results>
+  </test-suite>
+</test-results>
