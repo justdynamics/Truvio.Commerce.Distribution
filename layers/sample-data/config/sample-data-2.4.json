@@ -136,7 +136,7 @@
       "providerType": "SqlTable",
       "table": "EcomAssortmentPermissions",
       "where": "AssortmentPermissionAssortmentID LIKE 'TCASRT-%'",
-      "_why": "Merge: TCASRT-DEALER to the account group 100100 (100503); TCASRT-PUBLIC to 100100, 100106 and 1325 (100504-100506). AssortmentService.GetAssortmentIdsByUser returns only assortments granted to the user or one of its groups, never the allow-anonymous ones, so a signed-in user without a public grant would lose every group and every assortment product."
+      "_why": "Merge: TCASRT-DEALER to the account group 100100 (100503); TCASRT-PUBLIC to 100100, 100106 and 1325 (100504-100506) and, since 6.6.7, to the role groups Account Admin 1270 and CSR 1292 (100507-100508), so a CSR or account admin in no account group still holds it. AssortmentService.GetAssortmentIdsByUser returns only assortments granted to the user or one of its groups, never the allow-anonymous ones, so a signed-in user without a public grant would lose every group and every assortment product."
     },
     {
       "name": "sample-data EcomAssortmentItems",

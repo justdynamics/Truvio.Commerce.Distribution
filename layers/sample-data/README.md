@@ -83,9 +83,9 @@ the layer exactly as a local one does.
 | Favourite lists | `EcomCustomerFavoriteLists`, `EcomCustomerFavoriteProducts` | 11 |
 | Product field settings | `EcomProductField` | 6 |
 | PIM structure | `EcomShops`, `EcomShopLanguageRelation`, `EcomCompletionRules`, `DynamicStructures`, `DynamicStructureLevels` | 9 |
-| Assortments | `EcomAssortments`, `EcomAssortmentGroupRelations`, `EcomAssortmentPermissions`, `EcomAssortmentItems` | 115 |
+| Assortments | `EcomAssortments`, `EcomAssortmentGroupRelations`, `EcomAssortmentPermissions`, `EcomAssortmentItems` | 117 |
 
-2,229 rows in 45 tables. The per-table figures are `layer.json` `costHints.expectedRows`; the
+2,231 rows in 45 tables. The per-table figures are `layer.json` `costHints.expectedRows`; the
 counts an edition asserts are `EcomProducts` **97** and `EcomGroups` **21**.
 
 `EcomGroups` 21 is **16 browsable storefront groups + 5 PIM groups**, and the two trees sit in
@@ -309,7 +309,7 @@ These are the rows a shipped probe addresses. They are stated machine-readably i
 | subscription plan | `TCPROD0061` / `TC-SUB-0061` | feature-subscription-orders `checkout-recurring` |
 | delivered order | `TCO-0001` (`OS2`, buyer `100101`) | surface-swift `authenticated-body-contains` on `/en-us/customer-center/my-returns` |
 | BOM order | `TCO-0027`, parent line `TCO-0027-1`, item lines `TCO-0027-2` / `TCO-0027-3` | none (Swift 2.5.0 BOM product overview, rendered); `configRows` |
-| assortment | `TCASRT-DEALER` over `TCGRP-ASSORTMENTS`, permission `100100`, items `TCPROD0021`-`TCPROD0025`; `TCASRT-PUBLIC` (anonymous, `100100`, `100106`, `1325`) over every other storefront product | none (Swift 2.5.0 assortment-based product lists, rendered); `configRows` |
+| assortment | `TCASRT-DEALER` over `TCGRP-ASSORTMENTS`, permission `100100`, items `TCPROD0021`-`TCPROD0025`; `TCASRT-PUBLIC` (anonymous, `100100`, `100106`, `1325`, `1292`, `1270`) over every other storefront product | none (Swift 2.5.0 assortment-based product lists, rendered); `configRows` |
 | RMA | `PACK-RMA-0001` + link `100301` | the same probe (the page lists it); `configRows` |
 | customer-center data | the buyer's orders, quotes, carts and favourite lists above (`customerCenter`) | surface-swift dashboard widgets (rendered, not probed) |
 
@@ -579,7 +579,7 @@ structure `EcomShops` `100130`, `EcomShopLanguageRelation` `100131`, `EcomGroups
 and `EcomRmaOrderLines` `100301` and `EcomRmaComments` `100301` (with `EcomRmas` `PACK-RMA-0001`), for Swift 2.5.0 `AccessUserSecondaryRelation` `100106`,
 `EcomOrders` `OrderAutoId` `100027` and `EcomOrderLines` `OrderLineAutoId` `100271`-`100273` (`TCO-0027`; both auto ids sit under a unique
 index), `EcomAssortments` `100500`-`100501`, `EcomAssortmentGroupRelations` `100502` and `100620`-`100630`, `EcomAssortmentPermissions`
-`100503`-`100506` and `EcomAssortmentItems` `100510`-`100514` and `100700`-`100791`. **The ranges are per TABLE**, so `EcomProductField` `100130`-`100135` and
+`100503`-`100508` and `EcomAssortmentItems` `100510`-`100514` and `100700`-`100791`. **The ranges are per TABLE**, so `EcomProductField` `100130`-`100135` and
 `EcomShops` `100130` are not a collision. The storefront binds the asset categories and the display
 group by system name, not by id. An addition writing its own rows into a base-owned table uses
 its `PACK-<NAME>-` prefix instead.
@@ -595,7 +595,7 @@ storefront so that navigation keeps working:
 |---|---|---|
 | `EcomAssortments` | `TCASRT-DEALER$$ENU` "Truvio Dealer Assortment"; `TCASRT-PUBLIC$$ENU` "Truvio Public Assortment" | both active and `RebuildRequired` false; `AllowAnonymousUsers` false on the dealer, true on the public |
 | `EcomAssortmentGroupRelations` | dealer over `TCGRP-ASSORTMENTS`; public over the eleven other storefront subgroups | the authoring relations an admin rebuild reads, `IncludeSubgroups` false |
-| `EcomAssortmentPermissions` | dealer to `100100`; public to `100100`, `100106` and `1325` | the grants |
+| `EcomAssortmentPermissions` | dealer to `100100`; public to `100100`, `100106`, `1325` and the role groups `1292` CSR and `1270` Account Admin | the grants |
 | `EcomAssortmentItems` | dealer: `TCPROD0021`-`TCPROD0025`; public: the other 92 product rows (masters and variant rows), all `ENU` | the materialised assortments the index, the product filters and the navigation read |
 
 **The behaviour.** A product in an active assortment is shown only to a visitor who holds one of
@@ -608,6 +608,7 @@ products are in the dealer assortment only, every other storefront product is in
 | buyer `100101` (in `100100`, `1325`) | dealer and public | all | all 16 |
 | CSR `100102`, account admin `100103` (in `100100`) | dealer and public | all | all 16 |
 | buyer profile `100105` (in `100106`, `1325`) | public | all except the five | 15 of 16 |
+| a CSR or account admin in no account group (in `1292` or `1270` only) | public | all except the five | 15 of 16 |
 
 Switch account therefore visibly changes the catalogue: the North profile loses the Assortments
 subgroup and its five products.
@@ -625,7 +626,8 @@ master carries) into its hierarchy.
 granted to the user or one of its groups; the allow-anonymous assortments go only to a visitor who
 is not signed in. A signed-in user without a public grant would lose every group and every product
 in the public assortment. `100100` and `100106` cover the four personas; `1325` covers any other
-signed-in customer.
+signed-in customer; `1292` and `1270` cover a sales representative or account admin who is in
+a role group and in no account group, the shape a customer demo gives its CSR (Foundry #1834).
 
 **Why the items ship.** The product index fills `AssortmentIDs` from
 `AssortmentService.GetAssortmentsByProductId`, and DW computes `GroupHierarchy`, both from
