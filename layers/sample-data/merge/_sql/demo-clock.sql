@@ -104,6 +104,13 @@ FROM (VALUES
     (N'EcomOrderDebuggingInfo',  N'Logging'),
     (N'Updates',                 N'Platform update history - a real installation record, not demo data'),
     (N'VersionData',             N'Content version history - a real authoring record'),
+    -- The content tree is written by the delivery on the build day, not on the
+    -- harvest day, so the first shift would push ParagraphValidFrom and its
+    -- siblings weeks into the future and every paragraph would render empty.
+    (N'Paragraph',               N'Content written by the delivery on the build day, not a harvest fixture; shifted it hides every paragraph'),
+    (N'GridRow',                 N'Content written by the delivery on the build day, not a harvest fixture; shifted it hides every grid row'),
+    (N'Page',                    N'Content written by the delivery on the build day, not a harvest fixture; shifted it hides pages'),
+    (N'Area',                    N'Content written by the delivery on the build day, not a harvest fixture'),
     (N'AccessUserPassword',      N'Security state, not demo-visible dates'),
     (N'AccessUserToken',         N'Security state - shifting token expiry resurrects expired tokens'),
     (N'NonBrowserSession',       N'Runtime session state'),
@@ -167,6 +174,22 @@ GO
 --    aborts the batch, and a 1900-01-01 placeholder is not a fixture date, so
 --    only values inside [1900-01-02, 2900-01-01) move.
 --
+--    A value never moves past NOW. The harvest rows carry a time of day (late
+--    evening), so a whole-day shift onto today puts ProductCreated,
+--    GroupProductRelationCreated and AccessUserValidFrom hours into the future:
+--    the product list is empty and no persona can sign in until that hour, and
+--    each nightly run repeats it. So a shifted value that lands after now is
+--    clamped to now when the value was in the PAST before the shift, meaning either
+--      - on or before the anchor day (a fixture dated in the past of the
+--        harvest), or
+--      - written today, before this run (a row the delivery or a demo user
+--        wrote since midnight).
+--    A value after the anchor day that is not from today (an expiry, an
+--    expected delivery, a campaign end) is meant to sit ahead of the fixtures
+--    and shifts unclamped. Clamped values lose their intra-day order on the
+--    last day only; every older gap is kept. A clamp is not undone by a
+--    reverse shift, so a +1 then -1 test nets zero only on unclamped values.
+--
 --    @WhatIf = 1 reports the delta and the plan and writes nothing. Use it to
 --    inspect; use the rewind-and-run below to PROVE.
 --
@@ -191,7 +214,8 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
-    DECLARE @today DATE = CAST(GETDATE() AS date);
+    DECLARE @now DATETIME = GETDATE();
+    DECLARE @today DATE = CAST(@now AS date);
     DECLARE @anchor DATE;
 
     SELECT @anchor = AnchoredTo FROM dbo._demoClock WHERE Id = @AnchorId;
@@ -203,6 +227,11 @@ BEGIN
     END
 
     DECLARE @d INT = DATEDIFF(day, @anchor, @today);
+
+    -- The clamp bounds (see the section header): the first instant after the
+    -- anchor day, and today's midnight.
+    DECLARE @afterAnchor DATETIME = DATEADD(day, 1, CAST(@anchor AS datetime));
+    DECLARE @todayStart  DATETIME = CAST(@today AS datetime);
 
     PRINT CONCAT(N'demo clock: anchor Id=', @AnchorId, N' anchored ', CONVERT(nvarchar(10), @anchor, 23),
                  N', today ', CONVERT(nvarchar(10), @today, 23), N', delta ', @d, N' day(s)');
@@ -247,7 +276,10 @@ BEGIN
                     QUOTENAME(dc.ColumnName) + N' = CASE WHEN ' + QUOTENAME(dc.ColumnName)
                     + N' > ''1900-01-01'' AND ' + QUOTENAME(dc.ColumnName) + N' < ''2900-01-01'''
                     + ISNULL(N' AND ' + g.GuardPredicate, N'')
-                    + N' THEN DATEADD(day, @d, ' + QUOTENAME(dc.ColumnName) + N') ELSE '
+                    + N' THEN CASE WHEN DATEADD(day, @d, ' + QUOTENAME(dc.ColumnName) + N') > @now'
+                    + N' AND (' + QUOTENAME(dc.ColumnName) + N' < @afterAnchor OR ('
+                    + QUOTENAME(dc.ColumnName) + N' >= @todayStart AND ' + QUOTENAME(dc.ColumnName) + N' <= @now))'
+                    + N' THEN @now ELSE DATEADD(day, @d, ' + QUOTENAME(dc.ColumnName) + N') END ELSE '
                     + QUOTENAME(dc.ColumnName) + N' END'
                 AS NVARCHAR(MAX)) AS SetExpr,
                 CAST(QUOTENAME(dc.ColumnName) + N' IS NOT NULL' AS NVARCHAR(MAX)) AS WhereExpr
@@ -298,7 +330,9 @@ BEGIN
 
     BEGIN TRAN;
 
-    EXEC sys.sp_executesql @sql, N'@d INT', @d = @d;
+    EXEC sys.sp_executesql @sql,
+         N'@d INT, @now DATETIME, @afterAnchor DATETIME, @todayStart DATETIME',
+         @d = @d, @now = @now, @afterAnchor = @afterAnchor, @todayStart = @todayStart;
 
     -- Re-anchor ONLY this shifter's row.
     UPDATE dbo._demoClock SET AnchoredTo = @today WHERE Id = @AnchorId;
@@ -368,7 +402,12 @@ GO
 --   SELECT OrderId, OrderDate FROM EcomOrders WHERE OrderId = 'TCO-0001';
 --   SELECT Id, AnchoredTo FROM dbo._demoClock;
 --
--- Idempotency check: rewind +1, run, rewind -1, run - the timestamps net zero.
+-- Idempotency check: rewind +1, run, rewind -1, run - the timestamps net zero
+-- (all but a value the forward run clamped to now; see section 4).
+--
+-- Nothing in the future: after any run, no shifted value in a column that
+-- holds past events (ParagraphValidFrom, AccessUserValidFrom, ProductCreated,
+-- GroupProductRelationCreated, OrderDate) is later than GETDATE().
 -- Confirm end to end from the rendered screen as well (the same order list
 -- captured a demo day apart shows every date moved by one day), not only from
 -- the task's lastRunState. A cancelled gift card must still read inactive after

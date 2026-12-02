@@ -611,6 +611,8 @@
         "_sql/EcomAssortmentPermissions/100100$$TCASRT-DEALER.yml",
         "_sql/EcomAssortmentPermissions/100100$$TCASRT-PUBLIC.yml",
         "_sql/EcomAssortmentPermissions/100106$$TCASRT-PUBLIC.yml",
+        "_sql/EcomAssortmentPermissions/1270$$TCASRT-PUBLIC.yml",
+        "_sql/EcomAssortmentPermissions/1292$$TCASRT-PUBLIC.yml",
         "_sql/EcomAssortmentPermissions/1325$$TCASRT-PUBLIC.yml",
         "_sql/EcomAssortmentPermissions/_meta.yml"
       ]
@@ -2777,6 +2779,21 @@
       "files": [
         "_sql/EcomRmaOrderLines/100301.yml",
         "_sql/EcomRmaOrderLines/_meta.yml"
+      ]
+    },
+    {
+      "providerType": "SqlTable",
+      "table": "EcomRmaComments",
+      "nameColumn": null,
+      "compareColumns": null,
+      "xmlColumns": [],
+      "resolveLinksInColumns": [],
+      "serviceCaches": [],
+      "schemaSync": null,
+      "entryId": "sql/EcomRmaComments",
+      "files": [
+        "_sql/EcomRmaComments/100301.yml",
+        "_sql/EcomRmaComments/_meta.yml"
       ]
     },
     {

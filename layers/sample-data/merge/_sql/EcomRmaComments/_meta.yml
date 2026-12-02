@@ -1,0 +1,59 @@
+﻿"ownership":
+  "mode": "merge"
+"tableName": "EcomRmaComments"
+"nameColumn": ""
+"compareColumns": ""
+"keyColumns":
+- "RmaCommentId"
+"identityColumns":
+- "RmaCommentId"
+"allColumns":
+- "RmaCommentId"
+- "RmaCommentRmaId"
+- "RmaCommentNewRmaState"
+- "RmaCommentText"
+- "RmaCommentCreated"
+- "RmaCommentEvent"
+"columnDefinitions":
+- "name": "RmaCommentId"
+  "dataType": "int"
+  "maxLength": 0
+  "precision": 10
+  "scale": 0
+  "isNullable": false
+  "isIdentity": true
+- "name": "RmaCommentRmaId"
+  "dataType": "nvarchar"
+  "maxLength": 50
+  "precision": 0
+  "scale": 0
+  "isNullable": false
+  "isIdentity": false
+- "name": "RmaCommentNewRmaState"
+  "dataType": "int"
+  "maxLength": 0
+  "precision": 10
+  "scale": 0
+  "isNullable": false
+  "isIdentity": false
+- "name": "RmaCommentText"
+  "dataType": "nvarchar"
+  "maxLength": -1
+  "precision": 0
+  "scale": 0
+  "isNullable": true
+  "isIdentity": false
+- "name": "RmaCommentCreated"
+  "dataType": "datetime"
+  "maxLength": 0
+  "precision": 0
+  "scale": 0
+  "isNullable": false
+  "isIdentity": false
+- "name": "RmaCommentEvent"
+  "dataType": "nvarchar"
+  "maxLength": 255
+  "precision": 0
+  "scale": 0
+  "isNullable": true
+  "isIdentity": false
