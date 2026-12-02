@@ -424,6 +424,9 @@ EcomShops  TCSHOP-PIM  "Truvio PIM"  ShopType 4 (DataStructure)   ShopAutoId 100
   one renders in the tree and resolves zero products — with a live 200, a right heading and no
   error anywhere.
 - **Each DataModel group needs `ProductCategoryId`**, or its seven fields reach no product.
+- **That category is `CategoryType` `0` (CategoryFields).** `1` (PropertyFields) makes its fields
+  available to every product, so the product screen of each data model listed all four categories,
+  each titled "(Product property category)", and its own category twice (until 6.6.4).
 - **The 61 master relations are `IsPrimary` false.** Each master relates to the data model of its
   band, derived from the top-group relation it already carried. Its primary home stays its
   catalogue subgroup, so no storefront URL, PLP or canonical moves.
