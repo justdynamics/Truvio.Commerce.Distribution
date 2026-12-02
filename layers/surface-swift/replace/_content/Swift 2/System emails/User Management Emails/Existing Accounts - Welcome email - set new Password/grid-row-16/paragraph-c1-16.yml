@@ -1,0 +1,22 @@
+"paragraphUniqueId": 5c2ba422-d5e3-46be-90b1-bb3100834c2e
+"sourceParagraphId": 0
+"sortOrder": 1
+"itemType": "Swift-v2_EmailText"
+"header": "Address"
+"template": ""
+"colorSchemeId": ""
+"moduleSystemName": ""
+"moduleSettings": ""
+"fields":
+  "Align": "center"
+  "Borders": "none"
+  "BorderThicknes": "1"
+  "GlobalRecordPageGuid": "7afd5939-fbe1-4d71-8b81-5f9db7e59cb3"
+  "Id": "100947"
+  "ItemInstanceType": ""
+  "LineHeight": "1"
+  "Padding": "0"
+  "Sort": 0
+  "Text": "<p>Placeholder - company address</p><p>Placeholder - support phone number | Placeholder - support email address</p>"
+  "Title": "Address"
+"columnId": 1

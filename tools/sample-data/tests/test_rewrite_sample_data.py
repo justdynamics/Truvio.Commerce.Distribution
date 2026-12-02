@@ -190,6 +190,11 @@ class TreeChecks:
         for r in self.rows('EcomGroups').values():
             if r.get('ProductCategoryId'):
                 self.assertIn(r.get('ProductCategoryId'), cats)
+        # a category bound to a data model is CategoryFields (0): PropertyFields (1) puts its fields on every product (Foundry #1798)
+        cat_type = {r.get('CategoryId'): r.get('CategoryType') for r in self.rows('EcomProductCategory').values()}
+        for r in self.rows('EcomGroups').values():
+            if r.get('GroupType') == 2 and r.get('ProductCategoryId'):
+                self.assertEqual(cat_type[r.get('ProductCategoryId')], 0, r.get('ProductCategoryId'))
         # every /Files/ path a row or a copy field points at is shipped by the copy (the logo and the icons come from Swift and the theme)
         shipped = {'/Files/' + p.relative_to(self.out / 'files').as_posix() for p in (self.out / 'files').rglob('*') if p.is_file()}
         for r in self.rows('EcomDetails').values():
@@ -303,6 +308,34 @@ class GeneratedCopy(TreeChecks, unittest.TestCase):
         self.assertIn('Browse Fasteners', hero)
         self.assertNotIn('TCGRP-PRODUCT-STRUCTURE', hero)
 
+    def test_every_page_title_and_description_is_written_from_the_file(self):
+        """Foundry #1822: a page meta title or description the layer ships is written from the customer data file, never
+        the sample's sentence with the name swapped (the sample's words name its own catalogue and pricing model)."""
+        company = self.data['brandCopy']['companyName']
+        rx = re.compile(r'^\s+"(metaTitle|description)": (".*")\r?$', re.M)
+        checked = 0
+        for mode in ('merge', 'replace'):
+            for p in sorted((SOURCE / mode / '_content').rglob('page.yml')):
+                rel = p.relative_to(SOURCE)
+                sample = dict((k, json.loads(v)) for k, v in rx.findall(p.read_text(encoding='utf-8-sig')))
+                ours = dict((k, json.loads(v)) for k, v in rx.findall((self.out / rel).read_text(encoding='utf-8-sig')))
+                for k, v in sample.items():
+                    checked += 1
+                    if v != 'Truvio Commerce':   # a title that is the name alone is the customer's name
+                        self.assertNotEqual(ours[k], v.replace('Truvio Commerce', company), '%s %s keeps the sample sentence' % (rel, k))
+                    self.assertNotIn('pricing model', ours[k], '%s %s' % (rel, k))
+        self.assertGreaterEqual(checked, 5)
+
+    def test_no_template_placeholder_names_a_sample_product(self):
+        """Foundry #1822: a copy replaces the sample catalogue, so a template placeholder in any layer that shows a
+        sample product number teaches the customer an item number they do not sell (the Quick Order paste box did)."""
+        numbers = {r.get('ProductNumber') for r in read_rows(SOURCE, 'EcomProducts').values()} - {None}
+        hits = []
+        for p in sorted((DIST / 'layers').rglob('*.cshtml')):
+            for m in re.finditer(r'placeholder="([^"]*)"', p.read_text(encoding='utf-8-sig', errors='replace')):
+                hits += ['%s: %s' % (p.relative_to(DIST).as_posix(), n) for n in numbers if n in m.group(1)]
+        self.assertEqual(hits, [])
+
     def test_storefront_copy_states_no_sample_claim(self):
         """Foundry #1753: the sample's figures and capability claims never reach a customer's copy."""
         self.assertEqual(content_hits(self.out, SAMPLE_CLAIMS), [])
@@ -330,6 +363,11 @@ class GeneratedCopy(TreeChecks, unittest.TestCase):
         lj = json.loads((self.out / 'layer.json').read_text(encoding='utf-8'))
         self.assertIn('System/Repositories/TruvioCommerce/Products.facets', lj['repositories'])
         self.assertEqual({r['to'] for r in self.report['facetNames']}, set(labels))
+
+    def test_b2b_keeps_the_price_gate(self):
+        """Foundry #1777: without channel (b2b) the copy carries no area document; the surface's gate stays."""
+        self.assertFalse((self.out / AREA_DOC).exists())
+        self.assertEqual(self.report['channel'], {'channel': 'b2b', 'areaOverride': None})
 
     def test_unused_sample_rows_are_absent_not_inactive(self):
         for table in ('EcomVariantGroups', 'EcomVariantsOptions', 'EcomVariantGroupProductRelation', 'EcomVariantOptionsProductRelation',
@@ -377,6 +415,11 @@ class GeneratedCopy(TreeChecks, unittest.TestCase):
         self.assertIn('TCO-0001-1.yml', self.rows('EcomOrderLines'))
         self.assertIn('PACK-RMA-0001.yml', self.rows('EcomRmas'))
         self.assertEqual(self.rows('EcomRmaOrderLines')['100301.yml'].get('RmaOrderLineOrderLineId'), 'TCO-0001-1')
+        # Foundry #1820: the storefront returns list inner-joins the comments, so the return carries its comment
+        comment = self.rows('EcomRmaComments')['100301.yml']
+        self.assertEqual((comment.get('RmaCommentRmaId'), comment.get('RmaCommentEvent')), ('PACK-RMA-0001', 'Created'))
+        self.assertGreater(str(comment.get('RmaCommentCreated')), str(o1.get('OrderCompletedDate')))
+        self.assertNotRegex(comment.get('RmaCommentText'), r'(?i)truvio')
         quotes = [r for r in orders.values() if r.get('OrderIsQuote')]
         self.assertTrue(quotes and all(q.get('OrderStateId') in ('QuotePending', 'QuoteSent', 'QuoteAccepted', 'QuoteRejected') for q in quotes))
         self.assertEqual(self.rows('EcomDetailsGroup')['100111.yml'].get('EcomDetailsGroupSystemName'), 'Manuals')
@@ -392,6 +435,32 @@ class GeneratedCopy(TreeChecks, unittest.TestCase):
                 self.assertTrue(n.startswith(('TC', 'tc')), '%s/%s is outside the TC* key family' % (table, n))
         self.assertEqual(self.report['outsidePredicateFence'], [])
 
+    def test_the_csr_is_not_a_user_of_an_account(self):
+        """Foundry #1788: the account admin's Users list showed the supplier's CSR as a user of the dealer. A staff user
+        carries the supplier's company, no account customer number and no account group relation; it keeps its CSR
+        group, and the CSR group keeps its impersonation grant on every account."""
+        users = self.rows('AccessUser')
+        csr = users['100102.yml']
+        self.assertIsNone(csr.get('AccessUserCustomerNumber'))
+        self.assertEqual(csr.get('AccessUserCompany'), self.data['brandCopy']['companyName'])
+        self.assertIsNone(csr.get('AccessUserAddress'), 'no account address on a staff user')
+        accounts = {r.get('AccessUserId') for r in users.values() if r.get('AccessUserUserAndGroupType') == 'SystemAccount'}
+        rel = self.rows('AccessUserGroupRelation')
+        self.assertEqual(sorted(r.get('AccessUserGroupRelationGroupId') for r in rel.values() if r.get('AccessUserGroupRelationUserId') == 100102), [1292])
+        numbers = {g['customerNumber'] for g in self.data['users.accounts']['groups'] if g['kind'] == 'account'}
+        staff = {u['userName'] for g in self.data['users.accounts']['groups'] if g['kind'] == 'staff' for u in g['users']}
+        for n, r in users.items():
+            if r.get('AccessUserUserName') in staff or n == '100102.yml':
+                self.assertNotIn(r.get('AccessUserCustomerNumber'), numbers, n)
+                self.assertEqual([x for x in rel.values() if x.get('AccessUserGroupRelationUserId') == r.get('AccessUserId')
+                                  and x.get('AccessUserGroupRelationGroupId') in accounts], [], n)
+        secondary = self.rows('AccessUserSecondaryRelation')
+        for aid in accounts:
+            self.assertIn('1292$$%d.yml' % aid, secondary)
+        # the base contract's CSR row in the Distribution's own layer is unchanged
+        self.assertEqual(read_rows(SOURCE, 'AccessUser')['100102.yml'].get('AccessUserCustomerNumber'), 'TC-100200')
+        self.assertIn('100100$$100102.yml', read_rows(SOURCE, 'AccessUserGroupRelation'))
+
     def test_kept_sample_rows_keep_their_identities(self):
         src = read_rows(SOURCE, 'EcomProducts')
         for n, r in self.rows('EcomProducts').items():
@@ -406,6 +475,17 @@ class GeneratedCopy(TreeChecks, unittest.TestCase):
             for col in m.identity:
                 vals = [r.get(col) for r in self.rows(table).values()]
                 self.assertEqual(len(vals), len(set(vals)), '%s.%s repeats an identity' % (table, col))
+
+    def test_every_sample_return_has_a_comment(self):
+        """Foundry #1820: ReturnMerchandiseAuthorization.GetRmas inner-joins EcomRmaComments; the Distribution's own
+        layer gives every return it ships a comment, and its manifest, predicate and expectedRows name the table."""
+        returns = {r.get('RmaId') for r in read_rows(SOURCE, 'EcomRmas').values()}
+        commented = {r.get('RmaCommentRmaId') for r in read_rows(SOURCE, 'EcomRmaComments').values()}
+        self.assertTrue(returns)
+        self.assertEqual(returns - commented, set())
+        lj = json.loads((SOURCE / 'layer.json').read_text(encoding='utf-8'))
+        self.assertEqual(lj['costHints']['expectedRows']['EcomRmaComments'], len(read_rows(SOURCE, 'EcomRmaComments')))
+        self.assertIn('EcomRmaComments', lj['fragmentTables'])
 
     def test_sample_rows_pass_the_fence_evaluator(self):
         cfg = json.loads((SOURCE / 'config' / 'sample-data-2.4.json').read_text(encoding='utf-8'))
@@ -568,6 +648,9 @@ class Refusals(unittest.TestCase):
     def test_schema_violation(self):
         self.assertRefused(lambda d: d['catalogue']['products'][0].pop('listPrice'), 'missing listPrice')
 
+    def test_unknown_channel_fails_the_schema(self):
+        self.assertRefused(lambda d: d.update(channel='retail'), 'must be one of b2b, b2c')
+
     def test_account_without_customer_number_fails_the_schema(self):
         self.assertRefused(lambda d: d['users.accounts']['groups'][1].pop('customerNumber'), 'missing customerNumber')
 
@@ -728,6 +811,15 @@ class MoreRowsThanTheSample(unittest.TestCase):
         self.assertEqual(self.report['outsidePredicateFence'], [])
         self.assertIn('1292$$100110.yml', read_rows(self.out, 'AccessUserSecondaryRelation'))
 
+    def test_every_staff_user_stays_out_of_the_accounts(self):
+        """Foundry #1788: a second representative is a staff user like the first."""
+        users = read_rows(self.out, 'AccessUser')
+        sam = next(r for r in users.values() if r.get('AccessUserUserName') == 'sam.reyes@vellmark.example')
+        self.assertIsNone(sam.get('AccessUserCustomerNumber'))
+        self.assertEqual(sam.get('AccessUserCompany'), 'Vellmark Fastening Supply')
+        rel = read_rows(self.out, 'AccessUserGroupRelation')
+        self.assertEqual([r.get('AccessUserGroupRelationGroupId') for r in rel.values() if r.get('AccessUserGroupRelationUserId') == sam.get('AccessUserId')], [1292])
+
     def test_logins_input_writes_the_customer_user_names(self):
         users = read_rows(self.out, 'AccessUser')
         self.assertEqual(users['100101.yml'].get('AccessUserUserName'), 'edda.marlowe@brannoch.example')
@@ -855,6 +947,26 @@ class NoGuaranteedProfile(unittest.TestCase):
         lj = json.loads(files['layer.json'].decode('utf-8'))
         self.assertEqual([c for c in lj['configRows'] if '100105' in c['where']], [])
 
+    def test_b2c_without_a_surface_is_refused(self):
+        """Foundry #1777: outside a Distribution no surface area document is in reach, so b2c cannot be honoured."""
+        data = absolutise(fixture())
+        data['channel'] = 'b2c'
+        inp = self.tmp / 'b2c-input.json'
+        inp.write_text(json.dumps(data), encoding='utf-8')
+        with self.assertRaises(gen.Refused) as cm:
+            gen.generate(inp, self.tmp / 'out3' / NAME, source=str(self.src), dry_run=True, acts_for=ACTS_FOR)
+        self.assertTrue(any('channel b2c' in r for r in cm.exception.reasons), cm.exception.reasons)
+
+    def test_list_order_without_a_surface_is_refused(self):
+        """Foundry #1763: outside a Distribution no surface query is in reach to reverse."""
+        data = absolutise(fixture())
+        data['catalogue']['listOrder'] = 'nameDescending'
+        inp = self.tmp / 'order-input.json'
+        inp.write_text(json.dumps(data), encoding='utf-8')
+        with self.assertRaises(gen.Refused) as cm:
+            gen.generate(inp, self.tmp / 'out4' / NAME, source=str(self.src), dry_run=True, acts_for=ACTS_FOR)
+        self.assertTrue(any('catalogue.listOrder nameDescending' in r for r in cm.exception.reasons), cm.exception.reasons)
+
     def test_acts_for_still_writes_it(self):
         report, files = gen.generate(FIXTURE, self.tmp / 'out2' / NAME, source=str(self.src), dry_run=True, acts_for=ACTS_FOR)
         self.assertEqual(report['ids']['buyerSecondProfile']['id'], 100105)
@@ -908,6 +1020,104 @@ class PlainCatalogue(unittest.TestCase):
         faq = values[('replace/_content/Swift 2/Shop/Product Details/grid-row-11/paragraph-c1-21.yml', 'Text')]
         self.assertGreaterEqual(features.count('<li>'), 3)
         self.assertGreaterEqual(faq.count('<p><strong>'), 2)
+
+
+AREA_DOC = 'replace/_content/Swift 2/area.yml'
+
+
+class B2cChannel(TreeChecks, unittest.TestCase):
+    """Foundry #1777: channel b2c clears the storefront price gate for signed-out visitors and words the price
+    statements for every visitor."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix='sdrw-b2c-'))
+        data = absolutise(fixture())
+        data['channel'] = 'b2c'
+        cls.data = data
+        inp = cls.tmp / 'customer-data.json'
+        inp.write_text(json.dumps(data), encoding='utf-8')
+        cls.out = cls.tmp / 'out' / NAME
+        cls.report, _ = gen.generate(inp, cls.out, acts_for=ACTS_FOR)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def test_the_area_document_clears_the_price_gate(self):
+        ours = (self.out / AREA_DOC).read_bytes()
+        theirs = (DIST / 'layers' / 'surface-swift' / AREA_DOC).read_bytes()
+        self.assertIn(b'  "AnonymousUsers": ""', ours)
+        self.assertIn(b'"AnonymousUsers": "cart-price"', theirs, 'the surface ships the B2B gate')
+        gate = re.compile(rb'"AnonymousUsers": "[^"]*"')
+        self.assertEqual(gate.sub(b'', ours), gate.sub(b'', theirs), 'every other byte as surface-swift ships it')
+        o = self.report['channel']['areaOverride']
+        self.assertEqual((o['layer'], o['field'], o['from'], o['to']), ('surface-swift', 'AnonymousUsers', 'cart-price', ''))
+
+    def test_price_statements_speak_to_every_visitor(self):
+        values = {(f, k): v for f, k, v in field_values(self.out)}
+        pdp = 'replace/_content/Swift 2/Shop/Product Details/'
+        for rel in ('grid-row-10/paragraph-c1-20.yml', 'grid-row-11/paragraph-c1-21.yml'):
+            text = values[(pdp + rel, 'Text')].lower()
+            self.assertNotIn('account', text, rel)
+            self.assertNotIn('signed in, the price', text, rel)
+        self.assertIn('Every product shows its price before you sign in.', values[(pdp + 'grid-row-10/paragraph-c1-20.yml', 'Text')])
+        self.assertNotIn('prices on your account', values[('merge/_content/Swift 2/Home/grid-row-8/paragraph-c1-10.yml', 'Subtitle')])
+        self.assertEqual(self.report['residualSampleClaims'], [])
+
+
+QUERY = 'repositories/TruvioCommerce/Products.query'
+
+
+class ListOrder(unittest.TestCase):
+    """Foundry #1763: a catalogue named "<Brand> <model>" sorts its units behind the accessories on /shop (name A to Z,
+    12 per page). listOrder nameDescending reverses the surface query in the copy; the report lists page one."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix='sdrw-order-'))
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def run_with(self, order):
+        data = absolutise(fixture())
+        products = data['catalogue']['products']
+        for i in range(3):
+            p = copy.deepcopy(products[9])
+            p.update(number='VF-ZX-%d' % i, name='Zephyr X%d impact unit' % i)
+            p.pop('related', None)
+            products.append(p)
+        if order:
+            data['catalogue']['listOrder'] = order
+        d = self.tmp / (order or 'default')
+        d.mkdir()
+        (d / 'customer-data.json').write_text(json.dumps(data), encoding='utf-8')
+        report, files = gen.generate(d / 'customer-data.json', d / 'out' / NAME, dry_run=True, acts_for=ACTS_FOR)
+        return data, report, files
+
+    def test_default_keeps_the_surface_query_and_reports_page_one(self):
+        data, report, files = self.run_with(None)
+        self.assertNotIn(QUERY, files)
+        sl = report['shopList']
+        self.assertEqual((sl['order'], sl['pageSize'], sl['queryOverride']), ('nameAscending', 12, None))
+        self.assertEqual(sl['pageOne'], sorted(p['name'] for p in data['catalogue']['products'])[:12])
+        self.assertFalse(any(n.startswith('Zephyr') for n in sl['pageOne']), 'the units sort behind the accessories')
+
+    def test_name_descending_reverses_the_query_in_the_copy(self):
+        data, report, files = self.run_with('nameDescending')
+        ours = files[QUERY]
+        theirs = (DIST / 'layers' / 'surface-swift' / QUERY).read_bytes()
+        self.assertIn(b'<Sort Field="NameForSort" Direction="Descending" />', ours)
+        self.assertIn(b'<Sort Field="NameForSort" Direction="Ascending" />', theirs)
+        self.assertEqual(ours.replace(b'Direction="Descending"', b'Direction="Ascending"'), theirs, 'every other byte as surface-swift ships it')
+        lj = json.loads(files['layer.json'].decode('utf-8'))
+        self.assertIn('System/Repositories/TruvioCommerce/Products.query', lj['repositories'])
+        sl = report['shopList']
+        self.assertEqual(sl['queryOverride']['layer'], 'surface-swift')
+        self.assertEqual(sl['pageOne'][:3], ['Zephyr X2 impact unit', 'Zephyr X1 impact unit', 'Zephyr X0 impact unit'])
+        self.assertEqual(len(sl['pageOne']), 12)
 
 
 class CommandLine(unittest.TestCase):

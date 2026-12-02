@@ -1,0 +1,17 @@
+"id": 81999b9b-8095-4faf-b116-da9c832ecd80
+"sortOrder": 29
+"definitionId": "1ColumnEmail"
+"itemType": "Swift-v2_EmailRow"
+"container": "Grid"
+"containerWidth": 1
+"topSpacing": 0
+"bottomSpacing": 0
+"verticalAlignment": "None"
+"colorSchemeId": "dark"
+"fields":
+  "Id": "100856"
+  "Sort": 0
+  "ItemInstanceType": ""
+"columns":
+- "id": 1
+  "width": 0

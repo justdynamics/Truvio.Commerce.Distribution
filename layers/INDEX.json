@@ -25,8 +25,8 @@
     "swift": {
       "tag": "v2.5.0"
     },
-    "skills": "v5.8.12",
-    "skillsCommit": "860c3372f68daae332aaecb88b400c47d63dea0d",
+    "skills": "v6.11.0",
+    "skillsCommit": "ac3571b7ab00755b65e7e60c071b146ef014d146",
     "swiftVersion": "2.5.0",
     "dwPlatformVersion": "10.30.9",
     "source": {
@@ -35,41 +35,41 @@
       "ruling": "std-q31-gateproven-from-record"
     },
     "editions": {
-      "dap-portal": "20261202-072414",
-      "headless-demo": "20261202-072836",
-      "swift-demo": "20261202-071919"
+      "dap-portal": "20261202-224040",
+      "headless-demo": "20261202-224910",
+      "swift-demo": "20261202-223212"
     },
     "releases": {
       "dap-portal": {
         "tag": "editions/dap-portal/2.5.0",
-        "runId": "20261202-072414",
+        "runId": "20261202-224040",
         "host": "foundry-dap.mydwsite4.com",
-        "ts": "2026-12-02T07:26:26Z",
-        "resultsDigest": "sha256:aeb16ab90cb66771520f4d6463414d9324c61b7aace602a17ab8adcffbebc597",
+        "ts": "2026-12-02T22:45:28Z",
+        "resultsDigest": "sha256:ea62f458398d0cf60dca704e0d96236167730fbe00e1c103300418ce3df47531",
         "legacy": false
       },
       "headless-demo": {
         "tag": "editions/headless-demo/3.4.0",
-        "runId": "20261202-072836",
+        "runId": "20261202-224910",
         "host": "foundry-blank-dw10-iteration",
-        "ts": "2026-12-02T07:30:20Z",
-        "resultsDigest": "sha256:84ab73f7702e4583c91d1c8185a444316aa3786911c90ca0925c725ac8e91a0e",
+        "ts": "2026-12-02T22:51:15Z",
+        "resultsDigest": "sha256:82c2129c6fced441fc0ef95fc543432d9f0d26d9482bcee6775fa4ea4123ac1b",
         "legacy": false
       },
       "swift-demo": {
         "tag": "editions/swift-demo/5.5.0",
-        "runId": "20261202-071919",
+        "runId": "20261202-223212",
         "host": "foundry.mydwsite4.com",
-        "ts": "2026-12-02T07:21:52Z",
-        "resultsDigest": "sha256:de79565b008a1eb32fa69697b9198bb228a858bd5ff744a09f91872d81c9ae44",
+        "ts": "2026-12-02T22:36:24Z",
+        "resultsDigest": "sha256:8de168b196cf8ecad292a0ca52f6990bbbf704ea94114fcad7e0a35cd8b2473e",
         "legacy": false
       }
     },
     "proofs": {
       "dap-portal": {
-        "runId": "20261202-072414",
+        "runId": "20261202-224040",
         "release": "editions/dap-portal/2.5.0",
-        "distributionCommit": "afc54b28543d638a22db9b83d7bea7d4e79d02d9",
+        "distributionCommit": "537ee657dd8a37d86b9b5c1847e09904766e5afa",
         "algorithm": "layer-tree/v1",
         "provenTree": {
           "base": {
@@ -77,23 +77,23 @@
             "hash": "sha256:c37d37f2e3e0d353e36b5440cbcfe0cf1a54bdfa5bf3cb768ec9879eea9fcd18"
           },
           "sample-data": {
-            "version": "6.6.3",
-            "hash": "sha256:a270e270d41820ef42f0e7873b511a6433334c31c30530e94f0792f2efe9185f"
+            "version": "6.6.7",
+            "hash": "sha256:634183df7df7e0099815e1205adcf3d1ee143a455b79726272976700ad7ed042"
           },
           "surface-dap-portal": {
             "version": "1.1.2",
             "hash": "sha256:f0dadf1e0cd55dbf13f116ac96f23299340f54701600559d58504da04ccfa837"
           },
           "theme-default": {
-            "version": "2.11.0",
-            "hash": "sha256:bb72b23e61b9b91d295cb6ad42a73868ed465f033b58b6cd581bed91cd7f2553"
+            "version": "2.11.1",
+            "hash": "sha256:35380c6398a85b6f79c9e4ea3ab68c86e00c395f29932d9b449346992d57e99c"
           }
         }
       },
       "headless-demo": {
-        "runId": "20261202-072836",
+        "runId": "20261202-224910",
         "release": "editions/headless-demo/3.4.0",
-        "distributionCommit": "afc54b28543d638a22db9b83d7bea7d4e79d02d9",
+        "distributionCommit": "537ee657dd8a37d86b9b5c1847e09904766e5afa",
         "algorithm": "layer-tree/v1",
         "provenTree": {
           "base": {
@@ -101,8 +101,8 @@
             "hash": "sha256:c37d37f2e3e0d353e36b5440cbcfe0cf1a54bdfa5bf3cb768ec9879eea9fcd18"
           },
           "sample-data": {
-            "version": "6.6.3",
-            "hash": "sha256:a270e270d41820ef42f0e7873b511a6433334c31c30530e94f0792f2efe9185f"
+            "version": "6.6.7",
+            "hash": "sha256:634183df7df7e0099815e1205adcf3d1ee143a455b79726272976700ad7ed042"
           },
           "surface-headless": {
             "version": "2.4.2",
@@ -111,9 +111,9 @@
         }
       },
       "swift-demo": {
-        "runId": "20261202-071919",
+        "runId": "20261202-223212",
         "release": "editions/swift-demo/5.5.0",
-        "distributionCommit": "afc54b28543d638a22db9b83d7bea7d4e79d02d9",
+        "distributionCommit": "537ee657dd8a37d86b9b5c1847e09904766e5afa",
         "algorithm": "layer-tree/v1",
         "provenTree": {
           "base": {
@@ -137,24 +137,24 @@
             "hash": "sha256:8444af22bacec40cb860bc7210db0c8bfd8c08bb8cb393241756216b475bd94e"
           },
           "feature-reordering": {
-            "version": "1.0.6",
-            "hash": "sha256:1cbddf1ec5ea2eee666875543a1e70113070454e66655ba7180a77e2179e12a9"
+            "version": "1.0.7",
+            "hash": "sha256:274b7a1ef527e2240abc196a6acaf775f0bdd4d6fc7f9c155837dd45d3ffdbb8"
           },
           "feature-subscription-orders": {
             "version": "1.2.4",
             "hash": "sha256:2610876e8994f5da87a2f368f3a73fc5685c95c80831ce234f0e9f1e6f5ad853"
           },
           "sample-data": {
-            "version": "6.6.3",
-            "hash": "sha256:a270e270d41820ef42f0e7873b511a6433334c31c30530e94f0792f2efe9185f"
+            "version": "6.6.7",
+            "hash": "sha256:634183df7df7e0099815e1205adcf3d1ee143a455b79726272976700ad7ed042"
           },
           "surface-swift": {
-            "version": "1.19.7",
-            "hash": "sha256:2fa14d2ce6f8d644d99ca8bd93b473b7fe2455200a97a9c169078fc4229e85a6"
+            "version": "1.20.0",
+            "hash": "sha256:4a08986df381caeae83ba250246ca2ca88d66c7a9689f53fd1d834b7f14d90be"
           },
           "theme-default": {
-            "version": "2.11.0",
-            "hash": "sha256:bb72b23e61b9b91d295cb6ad42a73868ed465f033b58b6cd581bed91cd7f2553"
+            "version": "2.11.1",
+            "hash": "sha256:35380c6398a85b6f79c9e4ea3ab68c86e00c395f29932d9b449346992d57e99c"
           }
         }
       }
@@ -200,7 +200,7 @@
     {
       "name": "feature-reordering",
       "kind": "feature",
-      "version": "1.0.6",
+      "version": "1.0.7",
       "status": "active"
     },
     {
@@ -212,7 +212,7 @@
     {
       "name": "sample-data",
       "kind": "sample-data",
-      "version": "6.6.3",
+      "version": "6.6.7",
       "status": "active"
     },
     {
@@ -230,13 +230,13 @@
     {
       "name": "surface-swift",
       "kind": "surface",
-      "version": "1.19.7",
+      "version": "1.20.0",
       "status": "active"
     },
     {
       "name": "theme-default",
       "kind": "theme",
-      "version": "2.11.0",
+      "version": "2.11.1",
       "status": "active"
     }
   ],

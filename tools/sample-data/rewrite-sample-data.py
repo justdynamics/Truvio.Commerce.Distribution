@@ -16,8 +16,8 @@ The customer data file is one object (`schema: 1`, one key per section); its sha
 customer-data.schema.json beside this script. This script reads catalogue, prices, users.accounts,
 history, brandCopy and build.pimShop. The other sections and members belong to build recipes: scripts
 outside this repository that write other parts of a demo from the same file. They are accepted,
-ignored and listed in the report as owned by a recipe, so one file can feed both. Two members are read
-by the generator alone: the buyer's actsFor and a product without images. REWRITE.md beside the layer is the by-hand reference for every table it writes.
+ignored and listed in the report as owned by a recipe, so one file can feed both. Four members are read
+by the generator alone: the buyer's actsFor, channel, catalogue.listOrder and a product without images. REWRITE.md beside the layer is the by-hand reference for every table it writes.
 
     prices.listPrices    the product's own price, restated for the recipes. catalogue.products[]
                          listPrice is what the copy writes; a product named in both carries one
@@ -39,7 +39,7 @@ HOW. Every catalogue, price, order and favourite row is rebuilt from the data fi
 sample row of the same table so each column the platform needs keeps the shape the serializer
 captured. The rows that carry a key in REWRITE.md "What must stay stable" keep that key and are
 rewritten in place: the personas 100100-100103, 100105 and 100106, TCO-0001 with its first line,
-PACK-RMA-0001 and its link 100301, the asset categories, tc_specs, the TCFIELD-* settings, the PIM
+PACK-RMA-0001 with its link 100301 and its comment 100301, the asset categories, tc_specs, the TCFIELD-* settings, the PIM
 shop TCSHOP-PIM and its workspace, the data models TCDM-* and the four product categories. Every
 sample row the customer does not use is ABSENT from the copy, not inactive: unused products,
 every variant row and axis, the bundle slots, both assortments, the sample price matrix, the
@@ -50,7 +50,10 @@ layer.json fragmentTables, files[], configRows and costHints.expectedRows, and t
 are printed for the demo's edition.
 
 STOREFRONT COPY. brandCopy fills the Home hero, About, the header and the footer; what it leaves out gets a
-plain default (the company name, the product count and the top groups). Every other copy field that states a
+plain default (the company name, the product count and the top groups). Every page meta title and description the
+layer ships (Home, About, Contact, About us) is written from the file, never the sample's sentence with the name
+swapped (Foundry #1822). Pages other layers ship (Terms, Privacy policy, Employees, FAQ: surface-swift) are not in
+the copy. Every other copy field that states a
 figure or a capability of the sample catalogue (Foundry #1753) is written from the file: the Home and About stat
 tiles count products, product groups, top groups, customer prices, relations or documents under a label that is
 true for the number; the Home feature tiles, the About tiles, the navigation promos and the product page Features
@@ -64,6 +67,17 @@ repositories/TruvioCommerce/Products.facets) names the four category facets the 
 file, declared in layer.json repositories[], with the Name of each facet a top group's spec field fills set to that
 field's label; Field, QueryParameter and every other byte stay as the Distribution ships them. A layer of kind
 sample-data composes after the surfaces, so its file is the one the host serves; the delivery reports the override.
+
+CHANNEL (Foundry #1777). channel (b2b | b2c, default b2b) says who the storefront sells to. The Swift 2 area a surface
+ships (surface-swift replace/_content/Swift 2/area.yml) gates prices and the cart for signed-out visitors
+(AnonymousUsers cart-price). For b2c the copy carries that document with AnonymousUsers cleared, every other byte as
+the Distribution ships it, as a declared override of the surface's path, and the storefront copy words its price
+statements for every visitor instead of an account.
+
+LIST ORDER (Foundry #1763). The storefront product list (/shop, the surface's Products.query, 12 per page) sorts on
+the product name ascending. catalogue.listOrder nameDescending makes the copy carry that query with the direction
+Descending, declared in layer.json repositories[]; the report lists the products page one shows under the delivered
+order (shopList.pageOne), so a build can see whether its storyline product is there.
 
 KEYS AND IDS FOR ROWS BEYOND THE SAMPLE'S COUNT.
   products       TCPROD0002..TCPROD0061 in input order, skipping the ids a layer probe names in
@@ -80,7 +94,10 @@ KEYS AND IDS FOR ROWS BEYOND THE SAMPLE'S COUNT.
   users          buyer 100101, CSR 100102, account admin 100103, the buyer's second profile 100105
                  (same user name, on the actsFor account; written only when the input names one),
                  every other user 100110 upward after the accounts. The AccessUser and
-                 AccessUserGroupRelation fences widen to the highest id.
+                 AccessUserGroupRelation fences widen to the highest id. A user of a staff group
+                 (the CSR) carries the company name, no customer number and no account group
+                 relation, so no account's Users list shows it (Foundry #1788); the sample
+                 layer's own CSR keeps the customer number the base contract states.
   prices         TC-PRICE-LIST-<n>, TC-PRICE-Q<qty>-<n>, TC-PRICE-GRP-<n>[-Q<qty>],
                  TC-PRICE-CTR-<n>-A<account>[-Q<qty>]: one key per (account,) product and quantity.
   orders         TCO-0001 is the buyer's first completed order, then TCO-0002 upward; quotes
@@ -605,6 +622,7 @@ class Generator:
                 self.refuse('input has no "%s" section; this generator needs catalogue, prices, users.accounts, history and brandCopy' % section)
         if self.reasons:
             raise Refused(self.reasons)
+        self.channel = self.inp.get('channel') or 'b2b'
         self._note_ignored()
         self._validate_shops()
         self._validate_catalogue()
@@ -1514,7 +1532,6 @@ class Generator:
         for u in self.users:
             uid = self.uid[u['user']['userName']]
             g = u['group']
-            acct = g if g['kind'] == 'account' else self.account1
             login = u['user']['userName']
             if uid in stable_logins and not self.logins_input():
                 login = stable_logins[uid]
@@ -1522,16 +1539,22 @@ class Generator:
                 buyer_login = login
             tkey = str(uid) if uid in (100101, 100102, 100103) else '100103'
             r = self.tmpl('AccessUser', tkey)
+            if g['kind'] == 'account':
+                company, number, contact = g['name'], g['customerNumber'], g
+            else:
+                # a representative of the supplier (Foundry #1788): the supplier's company, no account's customer number,
+                # the staff group's own phone and address. The account admin's Users list shows every user with the
+                # account's customer number or a relation to its group, so the CSR carries neither; the CSR reaches the
+                # accounts through the impersonation grants of its permission group 1292 (AccessUserSecondaryRelation).
+                company, number, contact = self.company, None, g
             for c, v in (('AccessUserId', uid), ('AccessUserUserName', login), ('AccessUserName', u['user'].get('name') or login),
-                         ('AccessUserEmail', u['user'].get('email')), ('AccessUserCompany', acct['name']),
-                         ('AccessUserCustomerNumber', acct['customerNumber']), ('AccessUserPhone', u['user'].get('phone') or acct.get('phone'))) + self.address_cols(acct):
+                         ('AccessUserEmail', u['user'].get('email')), ('AccessUserCompany', company),
+                         ('AccessUserCustomerNumber', number), ('AccessUserPhone', u['user'].get('phone') or contact.get('phone'))) + self.address_cols(contact):
                 AU.set(r, c, v)
             self.add('AccessUser', r)
             groups = []
             if g['kind'] == 'account':
                 groups.append(self.account_id[g['name']])
-            elif uid == 100102:
-                groups.append(self.account_id[self.account1['name']])
             groups.append(PERMISSION[u['role']])
             for gid in groups:
                 x = t_rel.clone()
@@ -1581,6 +1604,7 @@ class Generator:
         plan += [('TCO-Q%03d' % (i + 1), 'quote', q) for i, q in enumerate(h.get('quotes') or [])]
         plan += [('TCO-C%03d' % (i + 1), 'cart', c) for i, c in enumerate(h.get('carts') or [])]
         self.report['ids']['orders'] = [k for k, _, _ in plan]
+        delivered = self.harvest   # the completed day of TCO-0001, set in the loop
         for n, (oid, kind, o) in enumerate(plan):
             owner = by_name[o.get('user', buyer_name)]
             acct = owner['group']
@@ -1624,6 +1648,8 @@ class Generator:
             if kind == 'order' and o['state'] == 'completed':
                 done = min(day + timedelta(days=2), self.harvest)
                 vals.append(('OrderCompletedDate', dt(done, 17 if done != day else 18)))
+                if oid == 'TCO-0001':
+                    delivered = done
             if kind == 'quote':
                 vals.append(('OrderCustomerComment', o.get('comment')))
             if kind == 'cart':
@@ -1646,6 +1672,17 @@ class Generator:
                 RM.set(r, c, v)
         self.out.setdefault('EcomRmas', {})['PACK-RMA-0001.yml'] = r
         self.keep('EcomRmaOrderLines', self.tables['EcomRmaOrderLines'].by_file('100301'))
+        # its comment (Foundry #1820): the storefront returns list inner-joins EcomRmaComments, so a return without one is
+        # never listed. Dated three days after TCO-0001 was completed, never after the harvest day.
+        RC = self.tables.get('EcomRmaComments')
+        comments = RC.find(RmaCommentRmaId='PACK-RMA-0001') if RC else []
+        for row in comments:
+            c = row.clone()
+            RC.set(c, 'RmaCommentCreated', dt(min(delivered + timedelta(days=3), self.harvest), 10))
+            self.add('EcomRmaComments', c)
+        if not comments:
+            self.warnings.append('The source layer ships no EcomRmaComments row for PACK-RMA-0001: the storefront returns list inner-joins the '
+                                 'comments, so My returns will not list the return. Use sample-data 6.6.6 or later as the source.')
         # favourites
         FL = self.tables['EcomCustomerFavoriteLists']
         FP = self.tables['EcomCustomerFavoriteProducts']
@@ -1805,10 +1842,14 @@ class Generator:
         price_kinds = ['List'] + (['quantity'] if f['tiers'] else []) + (['customer-group'] if f['groupPrices'] else []) + \
                       (['contract'] if f['contracts'] else [])
         account_items = ['orders'] + (['quotes'] if f['quotes'] else []) + (['favourite lists'] if f['favourites'] else []) + ['returns']
-        account_price = 'Signed in, every product shows the price that applies to your account.'
+        b2c = self.channel == 'b2c'
+        account_price = 'Every product shows its price, signed in or not.' if b2c else \
+            'Signed in, every product shows the price that applies to your account.'
         data_parts = ['description'] + (['specifications'] if f['specs'] else [])
         data_text = "Each product page shows the product's %s%s." % (and_join(data_parts), ', and its documents where it has them' if f['documents'] else '')
-        if customer:
+        if b2c:
+            price_tile = ('Prices for every visitor', account_price)
+        elif customer:
             price_tile = ('Your prices on account', account_price)
         else:
             price_tile = ('List prices', 'Every product shows its list price.')
@@ -1820,8 +1861,11 @@ class Generator:
             promo_two = ('Quantity prices', 'Order more, pay less per unit: the price table shows every break before you add to cart.')
         else:
             promo_two = price_tile
-        features = [('Your price, not the list price.' if customer else 'The list price.',
-                     'Signed in, the price shown is the one that applies to your account.' if customer else "The price shown is the product's list price.")]
+        if b2c:
+            features = [('Prices for every visitor.', 'Every product shows its price before you sign in.')]
+        else:
+            features = [('Your price, not the list price.' if customer else 'The list price.',
+                         'Signed in, the price shown is the one that applies to your account.' if customer else "The price shown is the product's list price.")]
         if f['tiers']:
             features.append(('Quantity breaks that show their working.', 'Where a product has quantity prices, every step is on the page before the item reaches the cart.'))
         features.append(('Stock before you order.', "The product's stock shows on the page."))
@@ -1829,7 +1873,8 @@ class Generator:
             features.append(('Specifications in one table.', "The specification table lists the product's own fields."))
         if f['documents']:
             features.append(('Documents to download.', 'Where a product has documents, the documents table lists them.'))
-        faq = [('Which price do I see?', 'Signed in, the price that applies to your account%s.' % (', with quantity breaks where a product has them' if f['tiers'] else ''))]
+        breaks = ', with quantity breaks where a product has them' if f['tiers'] else ''
+        faq = [('Which price do I see?', ('The price on the product page, signed in or not%s.' if b2c else 'Signed in, the price that applies to your account%s.') % breaks)]
         faq.append(('Where do I find my earlier orders?', 'In the customer center, with your %s.' % and_join(account_items[1:]) if account_items[1:] else 'In the customer center.'))
         if f['documents']:
             faq.append(('What is in the documents table?', 'The documents attached to the product, ready to download.'))
@@ -1850,7 +1895,8 @@ class Generator:
             (H + 'grid-row-6/paragraph-c3-7.yml', 'Title', 'html', third_tile[0]),
             (H + 'grid-row-6/paragraph-c3-7.yml', 'Text', 'texts', [third_tile[1]]),
             (H + 'grid-row-7/paragraph-c1-8.yml', 'AltText', 'text', c),
-            (H + 'grid-row-8/paragraph-c1-10.yml', 'Subtitle', 'html', 'Sign in to see the prices on your account and your order history.'),
+            (H + 'grid-row-8/paragraph-c1-10.yml', 'Subtitle', 'html', 'Sign in to see your order history.' if b2c else
+             'Sign in to see the prices on your account and your order history.'),
         ]
         for para, (n, label) in zip(('paragraph-c1-11', 'paragraph-c2-12', 'paragraph-c3-13'), figures['home']):
             slots += [(H + 'grid-row-9/%s.yml' % para, 'Subtitle', 'html', str(n)), (H + 'grid-row-9/%s.yml' % para, 'Title', 'html', label)]
@@ -1860,7 +1906,8 @@ class Generator:
             (A + 'grid-row-2/paragraph-c2-62.yml', 'Text', 'html', '%s prices show on the product page.' % and_join(price_kinds)),
             (A + 'grid-row-2/paragraph-c3-63.yml', 'Title', 'html', stock_tile[0]),
             (A + 'grid-row-2/paragraph-c3-63.yml', 'Text', 'html', stock_tile[1]),
-            (A + 'grid-row-3/paragraph-c1-48.yml', 'Text', 'texts', ['Work with %s' % c, 'Open an account and your prices and order history follow you on every visit.']),
+            (A + 'grid-row-3/paragraph-c1-48.yml', 'Text', 'texts', ['Work with %s' % c, 'Open an account and your order history follows you on every visit.' if b2c else
+                                                                     'Open an account and your prices and order history follow you on every visit.']),
             (A + 'grid-row-8/paragraph-c1-75.yml', 'Text', 'texts', ['Talk to %s' % c, 'Questions about an order or a price? The contact page lists every route.']),
             (A + 'Contact/page.yml', 'description', 'text', 'Contact %s about orders, delivery and prices.' % c),
             (A + 'Contact/grid-row-1/paragraph-c1-9.yml', 'Subtitle', 'html', 'Ask about orders, delivery or prices.'),
@@ -1926,7 +1973,11 @@ class Generator:
             ('merge/_content/Swift 2/Home/grid-row-1/paragraph-c1-18.yml', 'Title', 'html', home.get('heroTitle') or 'The %s catalogue' % self.company),
             ('merge/_content/Swift 2/Home/grid-row-1/paragraph-c1-18.yml', 'Text', 'html', home.get('heroText') or hero_text),
             ('merge/_content/Swift 2/Home/grid-row-1/paragraph-c1-18.yml', 'AltText', 'text', home.get('heroAltText') or self.company),
-            ('merge/_content/Swift 2/About/page.yml', 'description', 'text', about.get('metaDescription')),
+            # every page description the layer ships is written from the file (Foundry #1822): the sample's words name its
+            # own catalogue and pricing model, so a name swap alone leaves a sample claim in the search snippet
+            ('merge/_content/Swift 2/About/page.yml', 'description', 'text', about.get('metaDescription') or 'About %s: %s' % (self.company, hero_text)),
+            ('merge/_content/Swift 2/Navigation/Footer Navigation/About the shop/About us/page.yml', 'description', 'text',
+             about.get('metaDescription') or 'About %s: %s' % (self.company, hero_text)),
             ('merge/_content/Swift 2/About/grid-row-1/paragraph-c1-59.yml', 'Title', 'html', about.get('title')),
             ('merge/_content/Swift 2/About/grid-row-1/paragraph-c1-59.yml', 'Text', 'html', about.get('text') or '%s: %s' % (self.company, hero_text)),
             ('merge/_content/Swift 2/Header _ Footer/Desktop Footer/grid-row-2/paragraph-c1-24.yml', 'Text', 'html', copyright_text),
@@ -2050,6 +2101,96 @@ class Generator:
             for r in renamed:
                 r.update(file=rel, layer=layer, layerVersion=version)
                 self.report['facetNames'].append(r)
+
+    # ----------------------------------------------------------------- channel
+    AREA_DOC = 'replace/_content/Swift 2/area.yml'
+
+    def build_channel(self):
+        """B2B or B2C (Foundry #1777). The storefront area document a surface layer ships (surface-swift
+        replace/_content/Swift 2/area.yml) sets the Swift master field AnonymousUsers to cart-price: a signed-out visitor
+        sees Sign in for price and no cart, which is right for B2B and wrong for B2C. For channel b2c the copy carries
+        that document with AnonymousUsers cleared and every other byte as the Distribution ships it. A layer of kind
+        sample-data composes after the surfaces, so its document is the one delivered; the path is one the surface's
+        replace manifest declares, so the validator counts it as a declared override."""
+        self.report['channel'] = {'channel': self.channel, 'areaOverride': None}
+        if self.channel != 'b2c':
+            return
+        rx = re.compile(r'^(\s+"AnonymousUsers": )(".*")(\r?)$', re.M)
+        found = []
+        if self.dist:
+            for p in sorted((self.dist / 'layers').glob('*/' + self.AREA_DOC)):
+                layer = p.relative_to(self.dist / 'layers').parts[0]
+                if layer == self.src.name:
+                    continue
+                lj = self.dist / 'layers' / layer / 'layer.json'
+                doc = load_json(lj) if lj.is_file() else {}
+                if doc.get('kind') == 'surface' and rx.search(p.read_bytes().decode('utf-8-sig')):
+                    found.append((layer, doc.get('version'), p))
+        if not found:
+            self.refuse('channel b2c: no surface layer beside the source ships %s with the AnonymousUsers field, so the copy cannot clear the '
+                        'price gate for signed-out visitors. Run the generator from a Distribution clone, or set channel b2b.' % self.AREA_DOC)
+            raise Refused(self.reasons)
+        if len(found) > 1:
+            self.warnings.append('%s: layers %s all ship it; the copy carries the document of %s' % (self.AREA_DOC, ', '.join(l for l, _, _ in found), found[0][0]))
+        layer, version, path = found[0]
+        data = path.read_bytes()
+        text = data.decode('utf-8-sig')
+        before = json.loads(rx.search(text).group(2))
+        text = rx.sub(lambda m: m.group(1) + '""' + m.group(3), text, count=1)
+        self.files[self.AREA_DOC] = (BOM if data.startswith(BOM) else b'') + text.encode('utf-8')
+        self.report['channel']['areaOverride'] = {'file': self.AREA_DOC, 'layer': layer, 'layerVersion': version,
+                                                  'field': 'AnonymousUsers', 'from': before, 'to': ''}
+
+    # ----------------------------------------------------------------- storefront list order
+    SHOP_PARAGRAPH = 'replace/_content/Swift 2/Shop/grid-row-1/paragraph-c1-1.yml'
+    NAME_SORT = re.compile(r'(<Sort Field="NameForSort" Direction=")Ascending(" />)')
+
+    def build_list_order(self):
+        """The storefront product list order (Foundry #1763). The /shop paragraph a surface ships (surface-swift
+        Shop/grid-row-1/paragraph-c1-1, PageSize 12) binds the surface's Products.query, which sorts on NameForSort (the
+        product name) ascending: a catalogue named "<Brand> <model>" puts every unit behind its accessories and the
+        storyline product off page one. catalogue.listOrder nameDescending makes the copy carry that query with the
+        sort direction Descending, every other byte as the Distribution ships it, declared in layer.json
+        repositories[] like the facet file. Whatever the order, the report lists the products page one shows under it
+        (an ordinal name sort, as the index compares the stored name)."""
+        order = (self.inp['catalogue'] or {}).get('listOrder') or 'nameAscending'
+        info = {'order': order, 'queryOverride': None, 'pageSize': None, 'pageOne': []}
+        self.report['shopList'] = info
+        para = query = layer = None
+        if self.dist:
+            for p in sorted((self.dist / 'layers').glob('*/' + self.SHOP_PARAGRAPH)):
+                cand = p.relative_to(self.dist / 'layers').parts[0]
+                if cand == self.src.name:
+                    continue
+                text = p.read_text(encoding='utf-8-sig')
+                m = re.search(r'<IndexQuery>/Files/System/Repositories/([^<]+)</IndexQuery>', text)
+                q = self.dist / 'layers' / cand / 'repositories' / m.group(1) if m else None
+                if q and q.is_file():
+                    para, query, layer = text, q, cand
+                    break
+        if para:
+            m = re.search(r'<PageSize>(\d+)</PageSize>', para)
+            info['pageSize'] = int(m.group(1)) if m else None
+        names = sorted((p['name'] for p in self.products), reverse=(order == 'nameDescending'))
+        info['pageOne'] = names[:info['pageSize']] if info['pageSize'] else []
+        if order == 'nameAscending':
+            return
+        if not query:
+            self.refuse('catalogue.listOrder %s: no surface layer beside the source ships %s with a product query, so the copy cannot carry the '
+                        'list order. Run the generator from a Distribution clone, or leave listOrder out.' % (order, self.SHOP_PARAGRAPH))
+            raise Refused(self.reasons)
+        data = query.read_bytes()
+        text = data.decode('utf-8-sig')
+        if len(self.NAME_SORT.findall(text)) != 1:
+            self.refuse('catalogue.listOrder %s: %s of %s no longer sorts on NameForSort Ascending (it changed upstream), so the copy cannot '
+                        'reverse it. Leave listOrder out.' % (order, query.name, layer))
+            raise Refused(self.reasons)
+        rel = 'repositories/%s/%s' % (query.parent.name, query.name)
+        self.files[rel] = (BOM if data.startswith(BOM) else b'') + self.NAME_SORT.sub(r'\1Descending\2', text).encode('utf-8')
+        self.repository_files.append('System/Repositories/%s/%s' % (query.parent.name, query.name))
+        lj = self.dist / 'layers' / layer / 'layer.json'
+        info['queryOverride'] = {'file': rel, 'layer': layer, 'layerVersion': load_json(lj).get('version') if lj.is_file() else None,
+                                 'sort': 'NameForSort Descending'}
 
     # ----------------------------------------------------------------- inventories
     def build_files(self):
@@ -2357,6 +2498,8 @@ class Generator:
             raise Refused(self.reasons)
         self.build_content()
         self.build_facets()
+        self.build_channel()
+        self.build_list_order()
         self.build_files()
         self.build_inventories()
         for t in sorted(self.tables):
@@ -2452,6 +2595,17 @@ def print_report(report, out=None):
         w('Figures on %s: %s\n' % (page.capitalize(), ', '.join('%d %s' % (t['figure'], t['label']) for t in tiles)))
     for r in report.get('facetNames', []):
         w('Facet %s (%s): "%s" -> "%s", in %s (from %s %s)\n' % (r['field'], r['category'], r['from'], r['to'], r['file'], r['layer'], r['layerVersion']))
+    ch = report.get('channel') or {}
+    if ch.get('areaOverride'):
+        o = ch['areaOverride']
+        w('Channel %s: %s %s "%s" -> "%s" (from %s %s)\n' % (ch['channel'], o['file'], o['field'], o['from'], o['to'], o['layer'], o['layerVersion']))
+    elif ch:
+        w('Channel %s: the storefront area keeps its price gate for signed-out visitors\n' % ch['channel'])
+    sl = report.get('shopList') or {}
+    if sl:
+        w('Shop list order %s%s; page one (%s per page): %s\n' % (
+            sl['order'], ' (%s from %s %s)' % (sl['queryOverride']['file'], sl['queryOverride']['layer'], sl['queryOverride']['layerVersion']) if sl.get('queryOverride') else '',
+            sl['pageSize'] or '?', '; '.join(sl['pageOne']) or 'not known (no surface shop paragraph beside the source)'))
     cr = report['configRows']
     w('configRows: %d kept, %d rewritten, %d dropped\n' % (cr['kept'], len(cr['rewritten']), len(cr['dropped'])))
     for d in cr['dropped']:

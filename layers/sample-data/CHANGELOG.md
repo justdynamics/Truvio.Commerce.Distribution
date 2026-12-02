@@ -1,5 +1,90 @@
 # Changelog — sample-data
 
+## 6.6.7 (2026-12-02)
+
+**PATCH. Every storefront role group holds the public assortment (Foundry #1834).**
+
+With `UseAssortments` on, `AssortmentService.GetAssortmentIdsByUser` gives a signed-in user only
+the assortments granted to the user or one of its groups. `TCASRT-PUBLIC` was granted to the two
+account groups and `Customers` 1325. A sales representative in the `CSR` group 1292 and in no
+account group held no assortment: the shop listed no product and the header showed no product
+menu until he impersonated a customer. The layer's own CSR `100102` and account admin `100103` sit
+in `100100` too, so they were not affected; a customer demo's CSR (in 1292 only) was.
+
+- Two new `EcomAssortmentPermissions` merge rows: `TCASRT-PUBLIC` to `1270` Account Admin
+  (`100507`) and to `1292` CSR (`100508`), the same shape as the `1325` grant. The dealer assortment
+  `TCASRT-DEALER` keeps its one grant to `100100`.
+- A configRow on the `1292` grant, the merge manifest entry, the predicate rationale, README
+  (Assortments) and REWRITE.md.
+- 2,231 rows in 45 tables. No id change, no other row change.
+- `base.contract.json` `sampleData.guaranteedRows.assortment.publicAssortment.permissionAccessUserIds`
+  still names the three grants it guarantees (`100100`, `100106`, `1325`); the two role-group grants
+  are this layer's addition beside them.
+- A copy written by `tools/sample-data/rewrite-sample-data.py` carries no assortment, so it is
+  unchanged.
+- Not gate-proven yet: an edition with sample data needs a re-prove on this version.
+
+## 6.6.6 (2026-12-01)
+
+**PATCH. The demo return is listed on My returns (Foundry #1820).**
+
+The storefront returns list (`ReturnMerchandiseAuthorization.GetRmas`, DW 10.30.8) inner-joins
+`EcomRmaComments` and sorts on the newest comment date. `PACK-RMA-0001` shipped without a comment,
+so a signed-in buyer read "No Requests found" while the return existed in the backend.
+
+- New merge table `EcomRmaComments`, one row: `100301`, the `Created` comment of `PACK-RMA-0001`
+  (`RmaCommentNewRmaState` 1, the return's state), dated three days after `TCO-0001` was completed.
+  The id is reserved per table, like `EcomRmaOrderLines` `100301`, and written with `IDENTITY_INSERT`.
+- Column shape from the `EcomRmaComments` create script in `Dynamicweb.Ecommerce` 10.30.8 (six
+  columns); not harvested from a host.
+- Predicate `sample-data EcomRmaComments` in `config/sample-data-2.4.json` (45 predicates), a
+  configRow on the row, and the merge manifest entry.
+- 2,229 rows in 45 tables. No id change, no other row change.
+- Not gate-proven yet: an edition with sample data needs a re-prove on this version.
+
+## 6.6.5 (2026-12-01)
+
+**PATCH. The demo clock moves nothing into the future (Foundry #1762).**
+
+On a site built today the first `usp_DemoClockShift` run (delta = today minus the harvest day)
+also shifted the rows the delivery wrote today, and the harvest rows kept their late time of
+day. Every paragraph rendered empty, the product list was empty and no persona could sign in
+until that hour; each nightly run repeated it.
+
+- `_demoClockExclusion` gains `Paragraph`, `GridRow`, `Page` and `Area`: the delivery writes the
+  content tree on the build day, not the harvest day. `VersionData` was already excluded.
+  Re-applying the script adds the four rows to an existing site.
+- `usp_DemoClockShift` clamps a shifted value to now when it would land after now and was in the
+  past before the shift: on or before the anchor day, or written today before the run. A value
+  after the anchor day that is not from today (an expiry, an expected delivery) shifts unclamped,
+  as before. The gift card guard is unchanged.
+- The anchor stays the harvest day 2026-09-13; the generator is unchanged.
+- Measured offline on a throwaway database with the same column shapes, anchor 2026-09-13 and
+  harvest time 23:58, run at 22:49: 6.6.3 left 17 values in the future after the first run and
+  18 after a nightly run; 6.6.5 left 0 and 0. Expected delivery still moved 79 days ahead, the
+  old order kept its gap, the cancelled gift card stayed frozen.
+- Not gate-proven yet: an edition with sample data needs a re-prove.
+
+## 6.6.4 (2026-12-01)
+
+**PATCH. The four data-model categories are CategoryFields (Foundry #1798).**
+
+- `EcomProductCategory` `tc_commerce`, `tc_content`, `tc_product_structure` and `tc_users`:
+  `CategoryType` 1 -> 0. `1` is PropertyFields, whose fields are available to every product; the
+  four categories are bound to data models (`EcomGroups.ProductCategoryId` on the `GroupType` 2
+  groups), which needs CategoryFields (`0`). With `1`, the product screen of every data model listed
+  all four categories, each titled "(Product property category)" and empty, plus its own category
+  twice. Measured on a host built on 6.6.3: setting the type to CategoryFields on the four
+  categories left their field rows (5 each) and value rows unchanged, and each product showed only
+  its own category, once.
+- `reference_category` (base-owned, `CategoryType` 2) is unchanged.
+- `rewrite-sample-data.py` copies these rows from the layer, so a customer copy generated from this
+  version carries `0` too. A generator test now holds every category a data model binds to `0`.
+- 2,228 rows in 44 tables; no id change, no other row change.
+- `merge` is destination-wins: a host already delivered with 6.6.3 keeps `1` on a re-deserialize.
+  Fix such a host in the admin (category type CategoryFields), which keeps fields and values.
+- Not gate-proven yet: an edition with sample data needs a re-prove on this version.
+
 ## 6.6.3 (2026-11-12)
 
 **PATCH. The `Images` name moves to the base (Foundry #1629).**
