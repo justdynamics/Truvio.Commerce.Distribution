@@ -190,6 +190,11 @@ class TreeChecks:
         for r in self.rows('EcomGroups').values():
             if r.get('ProductCategoryId'):
                 self.assertIn(r.get('ProductCategoryId'), cats)
+        # a category bound to a data model is CategoryFields (0): PropertyFields (1) puts its fields on every product (Foundry #1798)
+        cat_type = {r.get('CategoryId'): r.get('CategoryType') for r in self.rows('EcomProductCategory').values()}
+        for r in self.rows('EcomGroups').values():
+            if r.get('GroupType') == 2 and r.get('ProductCategoryId'):
+                self.assertEqual(cat_type[r.get('ProductCategoryId')], 0, r.get('ProductCategoryId'))
         # every /Files/ path a row or a copy field points at is shipped by the copy (the logo and the icons come from Swift and the theme)
         shipped = {'/Files/' + p.relative_to(self.out / 'files').as_posix() for p in (self.out / 'files').rglob('*') if p.is_file()}
         for r in self.rows('EcomDetails').values():

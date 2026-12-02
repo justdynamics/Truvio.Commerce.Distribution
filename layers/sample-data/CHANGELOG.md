@@ -18,6 +18,49 @@ so a signed-in buyer read "No Requests found" while the return existed in the ba
 - 2,229 rows in 45 tables. No id change, no other row change.
 - Not gate-proven yet: an edition with sample data needs a re-prove on this version.
 
+## 6.6.5 (2026-12-01)
+
+**PATCH. The demo clock moves nothing into the future (Foundry #1762).**
+
+On a site built today the first `usp_DemoClockShift` run (delta = today minus the harvest day)
+also shifted the rows the delivery wrote today, and the harvest rows kept their late time of
+day. Every paragraph rendered empty, the product list was empty and no persona could sign in
+until that hour; each nightly run repeated it.
+
+- `_demoClockExclusion` gains `Paragraph`, `GridRow`, `Page` and `Area`: the delivery writes the
+  content tree on the build day, not the harvest day. `VersionData` was already excluded.
+  Re-applying the script adds the four rows to an existing site.
+- `usp_DemoClockShift` clamps a shifted value to now when it would land after now and was in the
+  past before the shift: on or before the anchor day, or written today before the run. A value
+  after the anchor day that is not from today (an expiry, an expected delivery) shifts unclamped,
+  as before. The gift card guard is unchanged.
+- The anchor stays the harvest day 2026-09-13; the generator is unchanged.
+- Measured offline on a throwaway database with the same column shapes, anchor 2026-09-13 and
+  harvest time 23:58, run at 22:49: 6.6.3 left 17 values in the future after the first run and
+  18 after a nightly run; 6.6.5 left 0 and 0. Expected delivery still moved 79 days ahead, the
+  old order kept its gap, the cancelled gift card stayed frozen.
+- Not gate-proven yet: an edition with sample data needs a re-prove.
+
+## 6.6.4 (2026-12-01)
+
+**PATCH. The four data-model categories are CategoryFields (Foundry #1798).**
+
+- `EcomProductCategory` `tc_commerce`, `tc_content`, `tc_product_structure` and `tc_users`:
+  `CategoryType` 1 -> 0. `1` is PropertyFields, whose fields are available to every product; the
+  four categories are bound to data models (`EcomGroups.ProductCategoryId` on the `GroupType` 2
+  groups), which needs CategoryFields (`0`). With `1`, the product screen of every data model listed
+  all four categories, each titled "(Product property category)" and empty, plus its own category
+  twice. Measured on a host built on 6.6.3: setting the type to CategoryFields on the four
+  categories left their field rows (5 each) and value rows unchanged, and each product showed only
+  its own category, once.
+- `reference_category` (base-owned, `CategoryType` 2) is unchanged.
+- `rewrite-sample-data.py` copies these rows from the layer, so a customer copy generated from this
+  version carries `0` too. A generator test now holds every category a data model binds to `0`.
+- 2,228 rows in 44 tables; no id change, no other row change.
+- `merge` is destination-wins: a host already delivered with 6.6.3 keeps `1` on a re-deserialize.
+  Fix such a host in the admin (category type CategoryFields), which keeps fields and values.
+- Not gate-proven yet: an edition with sample data needs a re-prove on this version.
+
 ## 6.6.3 (2026-11-12)
 
 **PATCH. The `Images` name moves to the base (Foundry #1629).**
