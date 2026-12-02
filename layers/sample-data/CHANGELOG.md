@@ -1,6 +1,6 @@
 # Changelog — sample-data
 
-## 6.6.4 (2026-12-01)
+## 6.6.5 (2026-12-01)
 
 **PATCH. The demo clock moves nothing into the future (Foundry #1762).**
 
@@ -19,7 +19,7 @@ until that hour; each nightly run repeated it.
 - The anchor stays the harvest day 2026-09-13; the generator is unchanged.
 - Measured offline on a throwaway database with the same column shapes, anchor 2026-09-13 and
   harvest time 23:58, run at 22:49: 6.6.3 left 17 values in the future after the first run and
-  18 after a nightly run; 6.6.4 left 0 and 0. Expected delivery still moved 79 days ahead, the
+  18 after a nightly run; 6.6.5 left 0 and 0. Expected delivery still moved 79 days ahead, the
   old order kept its gap, the cancelled gift card stayed frozen.
 - Not gate-proven yet: an edition with sample data needs a re-prove.
 
