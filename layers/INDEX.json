@@ -1,12 +1,12 @@
 {
   "_comment": "Machine-readable layer index for Truvio.Commerce.Distribution (P3, RUN-VERSION-CURRENCY T3-01..T3-04). SOURCE OF TRUTH for what layers exist, their kind/version/status, and what a retired name was superseded by. Two consumers read it: (1) tools/ci/Validate-Distribution.ps1 regenerates the `layers` array from the live tree and diffs it clean (drift both directions FAILs), asserts `gateProven` is present, and rejects any edition ref or living-doc mention of a name absent from `layers` (a retired hit names its successor); (2) the DemoAgent currency preflight (Invoke-DemoGate.ps1 `currency` leg) asserts this file parses + carries `gateProven`, and that every layer the demo consumed is live here (a retired hit -> 'retired -> use <supersededBy>'). UPDATE MECHANICS: the `layers` array is regenerated from the tree by Validate-Distribution.ps1 -RegenerateIndex (deterministic); `retired` tombstones are authored on layer retirement (release checklist, FOLLOWUP.md T4-02); `gateProven` is a PROJECTION of the editions record (solution truvio-editions, ruling std-q31-gateproven-from-record), written by the Foundry (tools/harness/Write-IndexGateProven.ps1) with the record extract beside it in layers/editions-record.json and checked by Validate-Distribution.ps1 check 14 -- never hand-authored as trusted. Consumers 'pin origin/main + assert INDEX.gateProven present' (D-CONSUME a). EDITIONS APPEAR IN gateProven.editions ONLY WHEN PROVEN: the map is projected from the proven (or legacy-proof) release lines of the record, so a newly specified edition (base-swift, added in the v5 phase-2 baseline release) is absent from it until its first PASS. An absent edition means unproven, never missing; hand-writing a run id there would fabricate an attestation, which is the one thing this file exists to prevent.",
   "gateProven": {
-    "date": "2026-11-24",
+    "date": "2026-12-02",
     "dw": {
       "ring": "R1-NET10",
       "ringNumber": 1,
       "ringSource": "symlink",
-      "version": "10.30.8"
+      "version": "10.30.9"
     },
     "apps": [
       {
@@ -28,48 +28,48 @@
     "skills": "v5.8.12",
     "skillsCommit": "860c3372f68daae332aaecb88b400c47d63dea0d",
     "swiftVersion": "2.5.0",
-    "dwPlatformVersion": "10.30.8",
+    "dwPlatformVersion": "10.30.9",
     "source": {
       "solution": "truvio-editions",
       "record": "layers/editions-record.json",
       "ruling": "std-q31-gateproven-from-record"
     },
     "editions": {
-      "dap-portal": "20261124-160532",
-      "headless-demo": "20261124-160949",
-      "swift-demo": "20261124-160057"
+      "dap-portal": "20261202-072414",
+      "headless-demo": "20261202-072836",
+      "swift-demo": "20261202-071919"
     },
     "releases": {
       "dap-portal": {
         "tag": "editions/dap-portal/2.5.0",
-        "runId": "20261124-160532",
+        "runId": "20261202-072414",
         "host": "foundry-dap.mydwsite4.com",
-        "ts": "2026-11-24T16:07:55Z",
-        "resultsDigest": "sha256:eb32d6a5268153a23806a449fbf3253d61f4059850cca82ce5b9d3ba547d3331",
+        "ts": "2026-12-02T07:26:26Z",
+        "resultsDigest": "sha256:aeb16ab90cb66771520f4d6463414d9324c61b7aace602a17ab8adcffbebc597",
         "legacy": false
       },
       "headless-demo": {
         "tag": "editions/headless-demo/3.4.0",
-        "runId": "20261124-160949",
+        "runId": "20261202-072836",
         "host": "foundry-blank-dw10-iteration",
-        "ts": "2026-11-24T16:11:25Z",
-        "resultsDigest": "sha256:a718ea131b6022b04687af6f09f893479ea26a15d37175f7957b37d7bf81c291",
+        "ts": "2026-12-02T07:30:20Z",
+        "resultsDigest": "sha256:84ab73f7702e4583c91d1c8185a444316aa3786911c90ca0925c725ac8e91a0e",
         "legacy": false
       },
       "swift-demo": {
         "tag": "editions/swift-demo/5.5.0",
-        "runId": "20261124-160057",
+        "runId": "20261202-071919",
         "host": "foundry.mydwsite4.com",
-        "ts": "2026-11-24T16:03:30Z",
-        "resultsDigest": "sha256:8b282f9e4ecf19c95264bbe969b0e01786898aec72cf76da0d08576da57ccae1",
+        "ts": "2026-12-02T07:21:52Z",
+        "resultsDigest": "sha256:de79565b008a1eb32fa69697b9198bb228a858bd5ff744a09f91872d81c9ae44",
         "legacy": false
       }
     },
     "proofs": {
       "dap-portal": {
-        "runId": "20261124-160532",
+        "runId": "20261202-072414",
         "release": "editions/dap-portal/2.5.0",
-        "distributionCommit": "73aea882713ec584bc4af240d18478dcac1fa13f",
+        "distributionCommit": "afc54b28543d638a22db9b83d7bea7d4e79d02d9",
         "algorithm": "layer-tree/v1",
         "provenTree": {
           "base": {
@@ -91,9 +91,9 @@
         }
       },
       "headless-demo": {
-        "runId": "20261124-160949",
+        "runId": "20261202-072836",
         "release": "editions/headless-demo/3.4.0",
-        "distributionCommit": "73aea882713ec584bc4af240d18478dcac1fa13f",
+        "distributionCommit": "afc54b28543d638a22db9b83d7bea7d4e79d02d9",
         "algorithm": "layer-tree/v1",
         "provenTree": {
           "base": {
@@ -111,9 +111,9 @@
         }
       },
       "swift-demo": {
-        "runId": "20261124-160057",
+        "runId": "20261202-071919",
         "release": "editions/swift-demo/5.5.0",
-        "distributionCommit": "73aea882713ec584bc4af240d18478dcac1fa13f",
+        "distributionCommit": "afc54b28543d638a22db9b83d7bea7d4e79d02d9",
         "algorithm": "layer-tree/v1",
         "provenTree": {
           "base": {
@@ -362,28 +362,6 @@
   ],
   "bacpacs": {
     "_comment": "Databases published as GitHub Release assets (Foundry #1422, owner ruling vnext-bacpac-artifacts). Written by the Foundry from the proving runs; shape layers/bacpacs.schema.json, rules tools/ci/Bacpac.ps1, how to restore and the first-login state: CONTRIBUTING.md, 'Bacpac release assets'. No entry means the deserialize is the path.",
-    "blank": {
-      "dwVersion": "10.30.8",
-      "tag": "databases/blank/10.30.8",
-      "asset": "blank-dw-10.30.8.bacpac",
-      "sha256": "2bebf6848590f56f4fa48c5cc5c54ec7e8c507641e9432c8990cd253166a51dc",
-      "sizeBytes": 120391,
-      "tables": 392,
-      "gateRunId": "20261122-172205",
-      "deliveryRunId": "20261122-171729",
-      "provedWith": "swift-demo 5.5.0 delivered onto the database restored from this file, on scratch-blank-proof-10-30-8.mydwsite4.com (R1-NET10), nothing blocking",
-      "scrubCheck": {
-        "verdict": "CLEAN",
-        "tool": "Foundry tools/bacpac/Test-BacpacScrub.ps1 (Foundry #1431)",
-        "knownSecrets": 18,
-        "secretNamedTables": 15,
-        "secretNamedColumns": 83
-      },
-      "releaseNotes": {
-        "schema": "release-notes/v1",
-        "previousTag": "databases/blank/10.29.8"
-      }
-    },
     "editions": {}
   }
 }
