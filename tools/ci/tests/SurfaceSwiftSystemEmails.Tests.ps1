@@ -42,13 +42,13 @@ Describe 'surface-swift: the system email pages carry a body (1.20.0)' {
     }
 
     It 'every row and paragraph file is registered in the replace manifest' {
-        $files = @(Get-ChildItem -LiteralPath $script:emails -Recurse -Filter '*.yml' | Where-Object { $_.FullName -match '\\grid-row-\d+\\' })
+        $files = @(Get-ChildItem -LiteralPath $script:emails -Recurse -Filter '*.yml' | Where-Object { $_.FullName -match '[\\/]grid-row-\d+[\\/]' })
         $files.Count | Should -BeGreaterThan 0
         foreach ($f in $files) { $script:registered | Should -Contain (& $script:rel $f.FullName) }
     }
 
     It 'row and paragraph ids are unique and each paragraph names its own page' {
-        $all = @(Get-ChildItem -LiteralPath $script:emails -Recurse -Filter '*.yml' | Where-Object { $_.FullName -match '\\grid-row-\d+\\' })
+        $all = @(Get-ChildItem -LiteralPath $script:emails -Recurse -Filter '*.yml' | Where-Object { $_.FullName -match '[\\/]grid-row-\d+[\\/]' })
         $guids = @($all | ForEach-Object { ([regex]::Match((Get-Content -Raw $_.FullName), '^"(id|paragraphUniqueId)": ([0-9a-f-]{36})')).Groups[2].Value })
         ($guids | Sort-Object -Unique).Count | Should -Be $all.Count
         $itemIds = @($all | ForEach-Object { ([regex]::Match((Get-Content -Raw $_.FullName), '"Id": "(\d+)"')).Groups[1].Value })
