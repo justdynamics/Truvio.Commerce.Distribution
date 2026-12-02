@@ -23,6 +23,26 @@ until that hour; each nightly run repeated it.
   old order kept its gap, the cancelled gift card stayed frozen.
 - Not gate-proven yet: an edition with sample data needs a re-prove.
 
+## 6.6.4 (2026-12-01)
+
+**PATCH. The four data-model categories are CategoryFields (Foundry #1798).**
+
+- `EcomProductCategory` `tc_commerce`, `tc_content`, `tc_product_structure` and `tc_users`:
+  `CategoryType` 1 -> 0. `1` is PropertyFields, whose fields are available to every product; the
+  four categories are bound to data models (`EcomGroups.ProductCategoryId` on the `GroupType` 2
+  groups), which needs CategoryFields (`0`). With `1`, the product screen of every data model listed
+  all four categories, each titled "(Product property category)" and empty, plus its own category
+  twice. Measured on a host built on 6.6.3: setting the type to CategoryFields on the four
+  categories left their field rows (5 each) and value rows unchanged, and each product showed only
+  its own category, once.
+- `reference_category` (base-owned, `CategoryType` 2) is unchanged.
+- `rewrite-sample-data.py` copies these rows from the layer, so a customer copy generated from this
+  version carries `0` too. A generator test now holds every category a data model binds to `0`.
+- 2,228 rows in 44 tables; no id change, no other row change.
+- `merge` is destination-wins: a host already delivered with 6.6.3 keeps `1` on a re-deserialize.
+  Fix such a host in the admin (category type CategoryFields), which keeps fields and values.
+- Not gate-proven yet: an edition with sample data needs a re-prove on this version.
+
 ## 6.6.3 (2026-11-12)
 
 **PATCH. The `Images` name moves to the base (Foundry #1629).**
