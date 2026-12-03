@@ -288,6 +288,69 @@ class GeneratedCopy(TreeChecks, unittest.TestCase):
         self.assertEqual(hits, [])
         self.assertEqual(self.report['residualSampleTokens'], [])
 
+    def test_order_and_return_snapshots_name_the_file_s_accounts(self):
+        """Foundry #1822 (ruling sample-identity-neutral-2026-12-03): the identity an order, quote, cart or return
+        carries is its owner's account and user from the file, and every user carries its own account's company
+        (the junior buyer of a second account included), never the sample's."""
+        groups = self.data['users.accounts']['groups']
+        user_of = {u['userName']: (u, g) for g in groups for u in g['users']}
+        buyer = next(u['userName'] for g in groups for u in g['users'] if u.get('role') == 'buyer')
+        h = self.data['history']
+        owners = sorted((o.get('user', buyer)) for k in ('orders', 'quotes', 'carts') for o in h.get(k) or [])
+        orders = read_rows(self.out, 'EcomOrders')
+        self.assertEqual(len(orders), len(owners))
+        seen = []
+        for n, r in sorted(orders.items()):
+            name = r.get('OrderCustomerName')
+            match = [(u, g) for u, g in user_of.values() if (u.get('name') or u['userName']) == name]
+            self.assertEqual(len(match), 1, '%s OrderCustomerName %r names no user of the file' % (n, name))
+            u, g = match[0]
+            seen.append(u['userName'])
+            self.assertEqual((r.get('OrderCustomerCompany'), r.get('OrderCustomerNumber'), r.get('OrderCustomerEmail')),
+                             (g['name'], g['customerNumber'], u.get('email')), n)
+        self.assertEqual(sorted(seen), owners)
+        rmas = read_rows(self.out, 'EcomRmas')
+        self.assertEqual(sorted(rmas), ['PACK-RMA-0001.yml'])
+        bu, bg = user_of[buyer]
+        r = rmas['PACK-RMA-0001.yml']
+        self.assertEqual((r.get('RmaCustomerName'), r.get('RmaCustomerCompany'), r.get('RmaCustomerNumber'), r.get('RmaCustomerEmail'),
+                          r.get('RmaDeliveryName'), r.get('RmaDeliveryCompany')),
+                         (bu.get('name') or bu['userName'], bg['name'], bg['customerNumber'], bu.get('email'),
+                          bu.get('name') or bu['userName'], bg['name']))
+        users = read_rows(self.out, 'AccessUser')
+        for u, g in user_of.values():
+            rows = [x for x in users.values() if x.get('AccessUserName') == (u.get('name') or u['userName']) and x.get('AccessUserType') != 2]
+            self.assertTrue(rows, u['userName'])
+            if g['kind'] == 'account':
+                self.assertIn(g['name'], [x.get('AccessUserCompany') for x in rows], u['userName'])
+
+    def test_pick_up_point_is_carried_with_a_neutral_store_user(self):
+        """Foundry #1704 (ruling sample-pickup-points-yes-2026-12-03): the copy carries the pick-up stock location, its ENU
+        translation and the store user the location names, and the store user carries none of the sample tokens the
+        Foundry sample-identity check reads from AccessUser Name, Company and Email."""
+        locations = read_rows(self.out, 'EcomStockLocation')
+        self.assertEqual(sorted(locations), ['%d.yml' % gen.PICKUP_LOCATION_ID])
+        loc = locations['%d.yml' % gen.PICKUP_LOCATION_ID]
+        self.assertEqual(loc.get('StockLocationCategoryId'), 'STOCKLOCCAT1')
+        self.assertEqual(sorted(read_rows(self.out, 'EcomStockLocationTranslations')), ['%d$$ENU.yml' % gen.PICKUP_LOCATION_ID])
+        users = read_rows(self.out, 'AccessUser')
+        store = users['%d.yml' % loc.get('StockLocationUserId')]
+        self.assertEqual(loc.get('StockLocationUserId'), gen.PICKUP_USER_ID)
+        self.assertEqual(store.get('AccessUserId'), loc.get('StockLocationUserId'))
+        tokens = ('Truvio Commerce', 'Truvio Demo Account', 'Truvio Buyer', 'Truvio CSR', 'Truvio Admin', 'truvio-demo.example')
+        for c in ('AccessUserName', 'AccessUserCompany', 'AccessUserEmail', 'AccessUserUserName'):
+            v = store.get(c)
+            self.assertTrue(v, c)
+            self.assertFalse(any(t.lower() in v.lower() for t in tokens) or re.search(r'(?i)truvio', v), '%s=%s' % (c, v))
+        b = self.data['brandCopy']
+        self.assertEqual((store.get('AccessUserCompany'), store.get('AccessUserEmail')), (b['companyName'], 'pickup@' + b['emailDomain']))
+        for c in ('AccessUserAddress', 'AccessUserZip', 'AccessUserCity', 'AccessUserCountryCode'):
+            self.assertTrue(store.get(c), c)
+        for name, rows in (('EcomStockLocation', 'StockLocationId = %d' % gen.PICKUP_LOCATION_ID),
+                           ('EcomStockLocationTranslations', 'StockLocationTranslationStockLocationId = %d' % gen.PICKUP_LOCATION_ID)):
+            cfg = json.loads((self.out / 'config' / 'sample-data-2.4.json').read_text(encoding='utf-8'))
+            self.assertIn(rows, [p['where'] for p in cfg['predicates'] if p.get('table') == name])
+
     def test_storefront_copy_and_files_carry_no_sample_brand(self):
         hits = []
         for mode in ('merge', 'replace'):

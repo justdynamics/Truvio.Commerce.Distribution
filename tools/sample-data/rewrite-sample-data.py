@@ -38,7 +38,9 @@ by the generator alone: the buyer's actsFor, channel, catalogue.listOrder and a 
 HOW. Every catalogue, price, order and favourite row is rebuilt from the data file, cloned from a
 sample row of the same table so each column the platform needs keeps the shape the serializer
 captured. The rows that carry a key in REWRITE.md "What must stay stable" keep that key and are
-rewritten in place: the personas 100100-100103, 100105 and 100106, TCO-0001 with its first line,
+rewritten in place: the personas 100100-100103, 100105 and 100106, the pick-up store user 100107 with
+its stock location 100190 (Foundry #1704: the store takes the company, pickup@<emailDomain> and the
+first staff group's address when it has one; the location and its ENU name stay), TCO-0001 with its first line,
 PACK-RMA-0001 with its link 100301 and its comment 100301, the asset categories, tc_specs, the TCFIELD-* settings, the PIM
 shop TCSHOP-PIM and its workspace, the data models TCDM-* and the four product categories. Every
 sample row the customer does not use is ABSENT from the copy, not inactive: unused products,
@@ -138,6 +140,8 @@ BOM = b'\xef\xbb\xbf'
 UUID_NS = uuid.UUID('6f1c2a4e-5b0d-4c39-9a7e-2026092400a1')  # fixed: new GUIDs are uuid5(UUID_NS, table/key)
 NEW_IDENTITY_BASE = 900000
 EXTRA_ACCESSUSER_BASE = 100110
+PICKUP_USER_ID = 100107       # the pick-up store user (sample-data 6.7.0), below EXTRA_ACCESSUSER_BASE
+PICKUP_LOCATION_ID = 100190   # its EcomStockLocation, STOCKLOCCAT1
 EXTRA_PRODUCT_BASE = 1001
 FAVOURITE_LIST_BASE = 100401
 STOCK_UNIT_BASE = 100200
@@ -1203,6 +1207,7 @@ class Generator:
         self.build_specs()
         self.build_prices()
         self.build_users()
+        self.build_pickup()
         self.build_history()
         self.build_pim()
         self.build_kept()
@@ -1585,6 +1590,32 @@ class Generator:
                 self.warnings.append('--logins stable: the personas keep the user names TruvioBuyer, TruvioCsr and TruvioAdmin the gate legs sign in as; the input user names %s are not written. Pass --logins input to write them.' % ', '.join(renamed))
         else:
             self.warnings.append('--logins input: the personas sign in as the input user names; point the Foundry credential tool and the gate persona legs at them.')
+
+    # pick-up point ----------------------------------------------------------
+    def build_pickup(self):
+        """The pick-up point the base's Customer pickup method offers (Foundry #1704): the stock location 100190, its ENU
+        translation and the store user 100107 whose address the provider lists. The ids and the location rows stay as the
+        sample ships them (the location name is neutral); the store user takes the copy's company, an e-mail and user name
+        on its domain, and the first staff group's address when it has one, else the sample's neutral address."""
+        loc = self.tables.get('EcomStockLocation')
+        if loc is None or '%d.yml' % PICKUP_LOCATION_ID not in loc.rows:
+            return  # a source layer older than sample-data 6.7.0 ships no pick-up point
+        AU = self.tables['AccessUser']
+        r = self.tmpl('AccessUser', str(PICKUP_USER_ID))
+        email = 'pickup@' + self.inp['brandCopy']['emailDomain']
+        cols = [('AccessUserUserName', email), ('AccessUserName', '%s Downtown Store' % self.company),
+                ('AccessUserCompany', self.company), ('AccessUserEmail', email)]
+        staff = next((g for g in self.staff if all((g.get('address') or {}).get(k) for k in ('street', 'zip', 'city'))), None)
+        if staff:
+            cols += [('AccessUserState', None), ('AccessUserCountry', None)] + list(self.address_cols(staff))
+        for c, v in cols:
+            AU.set(r, c, v)
+        self.add('AccessUser', r, 'the pick-up store (stock location %d)' % PICKUP_LOCATION_ID)
+        for table in ('EcomStockLocation', 'EcomStockLocationTranslations'):
+            for row in self.tables[table].rows.values():
+                self.keep(table, row)
+        self.report['ids']['pickupPoint'] = {'stockLocation': PICKUP_LOCATION_ID, 'storeUser': PICKUP_USER_ID,
+                                             'address': 'staff group %s' % staff['name'] if staff else 'the sample\'s neutral address'}
 
     # history --------------------------------------------------------------
     def build_history(self):

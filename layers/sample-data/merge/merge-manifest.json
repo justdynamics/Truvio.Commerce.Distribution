@@ -23,6 +23,7 @@
         "_sql/AccessUser/100103.yml",
         "_sql/AccessUser/100105.yml",
         "_sql/AccessUser/100106.yml",
+        "_sql/AccessUser/100107.yml",
         "_sql/AccessUser/_meta.yml"
       ]
     },
@@ -62,6 +63,36 @@
         "_sql/AccessUserSecondaryRelation/1292$$100100.yml",
         "_sql/AccessUserSecondaryRelation/1292$$100106.yml",
         "_sql/AccessUserSecondaryRelation/_meta.yml"
+      ]
+    },
+    {
+      "providerType": "SqlTable",
+      "table": "EcomStockLocation",
+      "nameColumn": null,
+      "compareColumns": null,
+      "xmlColumns": [],
+      "resolveLinksInColumns": [],
+      "serviceCaches": [],
+      "schemaSync": null,
+      "entryId": "sql/EcomStockLocation",
+      "files": [
+        "_sql/EcomStockLocation/100190.yml",
+        "_sql/EcomStockLocation/_meta.yml"
+      ]
+    },
+    {
+      "providerType": "SqlTable",
+      "table": "EcomStockLocationTranslations",
+      "nameColumn": null,
+      "compareColumns": null,
+      "xmlColumns": [],
+      "resolveLinksInColumns": [],
+      "serviceCaches": [],
+      "schemaSync": null,
+      "entryId": "sql/EcomStockLocationTranslations",
+      "files": [
+        "_sql/EcomStockLocationTranslations/100190$$ENU.yml",
+        "_sql/EcomStockLocationTranslations/_meta.yml"
       ]
     },
     {

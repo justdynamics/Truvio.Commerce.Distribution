@@ -1,16 +1,18 @@
 ﻿"paragraphUniqueId": 044ea769-c52a-47ea-ab1a-131983ef5500
 "sourceParagraphId": 453
 "sortOrder": 5
-"itemType": "Swift-v2_Accordion"
-"header": "Accordion"
-"template": "Shadow.cshtml"
+"itemType": "Swift-v2_Text"
+"header": "Returns"
+"template": "TextLeft.cshtml"
 "colorSchemeId": ""
 "moduleSystemName": ""
 "moduleSettings": ""
 "fields":
-  "Accordion_Items": 6
   "GlobalRecordPageGuid": "a8ff170e-57d1-4837-ba2e-b90fa6ed6c32"
-  "Id": "12"
+  "Id": "101003"
   "ItemInstanceType": ""
   "Sort": 0
+  "Subtitle": ""
+  "Text": "<p><strong>How do I return a product?</strong><br>Open the order in the customer center and start a return from the order line. You can follow it under My returns.</p><p><strong>How long do I have?</strong><br>Unused products in their original packaging can be returned within 30 days of delivery.</p><p><strong>When is my return credited?</strong><br>As soon as we have received and checked the products.</p>"
+  "Title": "<h2 class=\"dw-h4\">Returns</h2>"
 "columnId": 1

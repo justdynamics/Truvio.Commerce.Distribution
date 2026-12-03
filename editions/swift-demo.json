@@ -1,6 +1,6 @@
 {
   "name": "swift-demo",
-  "from": "base@4.6.1",
+  "from": "base@4.7.0",
   "add": [
     "feature-reordering@1.0.7",
     "feature-pricing@1.1.6",
@@ -10,7 +10,7 @@
     "feature-gallery-zoom@1.0.2"
   ],
   "surfaces": [
-    "surface-swift@1.20.0"
+    "surface-swift@1.21.0"
   ],
   "compatAxes": [
     "ring"

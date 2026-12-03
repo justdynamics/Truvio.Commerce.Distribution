@@ -1,5 +1,39 @@
 # Changelog — sample-data
 
+## 6.7.0 (2026-12-03)
+
+**MINOR. The pick-up point the Customer pickup method offers (Foundry #1704, owner ruling
+`sample-pickup-points-yes-2026-12-03`).**
+
+base 4.7.0 gives the Customer pickup method (`SHIP5`, the `StockLocationShippingProvider` on
+`STOCKLOCCAT1`) its provider template, but the provider lists only a `STOCKLOCCAT1` location whose
+`EcomStockLocation.StockLocationUserId` names a user with an address, and the base's locations 1-3
+carry 0. The coordinator's decision: the sample-data layer owns the link. The base's
+`EcomStockLocation` and `EcomStockLocationTranslations` are base-owned whole-table Replace sets, so
+this layer never touches rows 1-3 and mints its own beside them:
+
+- `EcomStockLocation` `100190`: `Downtown pick-up point`, category `STOCKLOCCAT1`, external id
+  `TC-PICKUP-DOWNTOWN`, `StockLocationUserId` `100107`.
+- `EcomStockLocationTranslations` `100190$$ENU`: the same name, which is what Dynamicweb renders.
+- `AccessUser` `100107`, the store: `Truvio Commerce Downtown Store`, company `Truvio Commerce`,
+  `pickup@truvio-demo.example` (also its user name), 200 Market Street, 62701 Springfield, IL,
+  United States (`US`). A plain user (`AccessUserType` 5) with no password, no login and no group.
+- Two Merge predicates fenced to `100190` (after the `AccessUser` predicate, location before its
+  translation), the `AccessUser` fence widened to `100107`, two `_meta.yml` files (the base's, with
+  the merge ownership header), the manifest entries, a configRow on the location and its link,
+  README (The pick-up point) and REWRITE.md.
+- 2,234 rows in 47 tables (`AccessUser` 6 -> 7, two new tables with one row each). No other row
+  changes; the stock units stay on the base's location 3.
+- `base.contract.json` (3.7.0, unreleased in the same change) names the subject in
+  `sampleData.guaranteedRows.pickupPoint`, and the `SHIP5` entry, `stockLocations.note` and
+  `idRules.intIdentityNote` name `100190` and `100107`.
+- `tools/sample-data/rewrite-sample-data.py` carries the three rows into a customer copy. The
+  store user takes the copy's company, `<company> Downtown Store` and `pickup@<emailDomain>`, and
+  the first staff group's address when it has one, so a copy carries no sample token in
+  `AccessUser`. New test `test_pick_up_point_is_carried_with_a_neutral_store_user`.
+- Not gate-proven yet, and not seen in a live checkout: an edition with sample data needs a
+  re-prove on this version.
+
 ## 6.6.7 (2026-12-02)
 
 **PATCH. Every storefront role group holds the public assortment (Foundry #1834).**

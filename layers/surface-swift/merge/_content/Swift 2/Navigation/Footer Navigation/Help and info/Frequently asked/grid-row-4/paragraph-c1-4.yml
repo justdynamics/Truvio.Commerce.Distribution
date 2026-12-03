@@ -1,16 +1,18 @@
 ﻿"paragraphUniqueId": 44e36d33-daf5-4ae7-8d3e-9cf43efb1def
 "sourceParagraphId": 452
 "sortOrder": 4
-"itemType": "Swift-v2_Accordion"
-"header": "Accordion"
-"template": "Shadow.cshtml"
+"itemType": "Swift-v2_Text"
+"header": "Delivery and pick-up"
+"template": "TextLeft.cshtml"
 "colorSchemeId": ""
 "moduleSystemName": ""
 "moduleSettings": ""
 "fields":
-  "Accordion_Items": 5
   "GlobalRecordPageGuid": "a8ff170e-57d1-4837-ba2e-b90fa6ed6c32"
-  "Id": "11"
+  "Id": "101002"
   "ItemInstanceType": ""
   "Sort": 0
+  "Subtitle": ""
+  "Text": "<p><strong>Which delivery methods are there?</strong><br>Checkout shows the methods available for your address, with their price and expected delivery time.</p><p><strong>Can I collect my order?</strong><br>Choose Customer pickup at checkout and select the pick-up point. We let you know when the order is ready.</p><p><strong>Can I deliver to another address?</strong><br>Yes. Enter a different delivery address at checkout, or pick one saved on your account.</p>"
+  "Title": "<h2 class=\"dw-h4\">Delivery and pick-up</h2>"
 "columnId": 1
