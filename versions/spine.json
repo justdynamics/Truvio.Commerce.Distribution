@@ -10,7 +10,7 @@
   "components": {
     "dw": {
       "ids": { "package": "Dynamicweb.Suite", "aliases": ["Dynamicweb.Core"] },
-      "current": { "version": "10.29.8", "ring": "R1", "tfm": "net10.0", "source": "gateProven" },
+      "current": { "version": "10.30.9", "ring": "R1", "tfm": "net10.0", "source": "gateProven" },
       "floors": [
         {
           "consumer": "layers",
@@ -105,7 +105,7 @@
     },
     "serializer": {
       "ids": { "package": "Truvio.Commerce.Serializer", "aliases": [] },
-      "current": { "version": "1.0.8-beta", "source": "gateProven" },
+      "current": { "version": "1.1.0-beta", "source": "gateProven" },
       "floors": [
         {
           "consumer": "layers",
@@ -153,7 +153,7 @@
     },
     "skills": {
       "ids": { "package": "dynamicweb/skills", "aliases": [] },
-      "current": { "version": "5.8.12", "tag": "v5.8.12", "source": "gateProven" },
+      "current": { "version": "6.11.0", "tag": "v6.11.0", "source": "gateProven" },
       "floors": []
     },
     "storefront": {
