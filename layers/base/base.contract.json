@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "baseContractVersion": "3.6.0",
+  "baseContractVersion": "3.7.0",
   "swiftVersion": "2.5.0",
   "compat": {
     "dw": {
@@ -938,7 +938,10 @@
         "name": "Customer pickup",
         "active": true,
         "provider": "StockLocationShippingProvider",
-        "stockLocationCategory": "STOCKLOCCAT1"
+        "stockLocationCategory": "STOCKLOCCAT1",
+        "providerTemplate": "eCom7/ShippingProvider/StockLocationServicePoint.cshtml",
+        "savePickupAddressInDelivery": true,
+        "note": "The pick-up point list under the method in checkout renders from providerTemplate, a Swift-v2 design template that surface-swift ships (1.21.0); an edition without surface-swift has no Swift checkout that renders it. The provider offers only the STOCKLOCCAT1 locations that have an address, a user linked through EcomStockLocation.StockLocationUserId; the base's own locations carry none (StockLocationUserId 0), so a delivery offers no pick-up point until a layer or a build links one. The chosen point becomes the order's delivery address (savePickupAddressInDelivery)."
       },
       {
         "shippingIds": [

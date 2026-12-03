@@ -1,5 +1,44 @@
 ﻿# Changelog — surface-swift
 
+## 1.21.0 (2026-12-03)
+
+**MINOR. Pick-up points in checkout, the service desk invite, and neutral footer pages.**
+
+**The pick-up point template** (Foundry #1704, owner ruling `sample-pickup-points-yes-2026-12-03`).
+New overlay file `Templates/Designs/Swift-v2/eCom7/ShippingProvider/StockLocationServicePoint.cshtml`,
+the list of pick-up points the base's Customer pickup method (`SHIP5`, `StockLocationShippingProvider`,
+base 4.7.0) renders under the method in checkout. Swift 2.5 ships provider templates for GLS and
+Shipmondo only; this one follows `GlsServicePoint.cshtml`, one radio per point named
+`<FieldPrefix>ServicePointId`, the point's name and its address. The provider lists the
+`STOCKLOCCAT1` locations that have a linked user with an address; a location without one is not
+offered. Not in the stock Swift package, so the overlay forks no Swift file.
+
+**The service desk's Invite user** (Foundry #1704). The `Users - User groups` app on
+`Customer center/CSR/Accounts` had no invite template, so Invite user did nothing. It now sets
+`CreateUserTemplate` `UserGroupUser_Invite.cshtml` (the overlay's corrected copy),
+`EmailTemplate` `UserInviteEmailConfirmation.cshtml` (stock Swift), `UserGroups` `1325` (Customers,
+so the invited user reaches the customer center), `LoginPageId` `Default.aspx?Id=65` (Sign in) and
+`CreatePasswordPageId` `Default.aspx?Id=64` (Forgot password, where the invited user sets a
+password). Whether the service-desk persona may add an account or invite (the permission refusal
+in #1704) is not changed here.
+
+**Neutral footer pages** (Foundry #1822, owner ruling `sample-identity-neutral-2026-12-03`). The
+`About the shop` and `Help and info` footer pages no layer rewrites carried the sample store's or the
+platform vendor's text: `Terms` held filler licence text, `Privacy policy` the vendor's own policy
+(its domains, its CRM, its newsletter provider, a vendor phone number), `Employees` the placeholder
+heading, and `Frequently asked` four accordions whose items were never carried, so the page showed
+empty boxes. They now carry neutral text true for any B2B store and naming none: ten short terms
+sections, a privacy policy about the account, orders, cookies, forms, processors and rights, an
+`Our team` heading, and on the FAQ four `Swift-v2_Text` paragraphs (same paragraph GUIDs, item ids
+101000 to 101003) with questions and answers on ordering, prices, delivery and pick-up, and returns.
+These pages read real copy rather than the layer's `Placeholder` marker: a customer demo copies the
+sample data and the generator does not reach them, so a marker would ship to the prospect. The
+sample-data layer still overrides the `Employees` heading for the sample store, and the generator
+writes that heading from the customer data file. Page settings and the `Employees` user list app are
+unchanged.
+
+Editions base-swift, cpq-demo and swift-demo re-pinned.
+
 ## 1.20.0 (2026-12-02)
 
 **MINOR. The Swift system emails have a body again** (Foundry #1690). The five system email pages

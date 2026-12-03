@@ -10,8 +10,8 @@
   <Parameters addin="Dynamicweb.Ecommerce.Cart.ShippingProviders.StockLocationShippingProvider">
     <Parameter addin="Dynamicweb.Ecommerce.Cart.ShippingProviders.StockLocationShippingProvider" name="StockLocationCategory" value="STOCKLOCCAT1" />
     <Parameter addin="Dynamicweb.Ecommerce.Cart.ShippingProviders.StockLocationShippingProvider" name="DropPointMax" value="5" />
-    <Parameter addin="Dynamicweb.Ecommerce.Cart.ShippingProviders.StockLocationShippingProvider" name="Shipping Provider Template" value="" />
-    <Parameter addin="Dynamicweb.Ecommerce.Cart.ShippingProviders.StockLocationShippingProvider" name="Save pick up point address in delivery address" value="False" />
+    <Parameter addin="Dynamicweb.Ecommerce.Cart.ShippingProviders.StockLocationShippingProvider" name="Shipping Provider Template" value="eCom7/ShippingProvider/StockLocationServicePoint.cshtml" />
+    <Parameter addin="Dynamicweb.Ecommerce.Cart.ShippingProviders.StockLocationShippingProvider" name="Save pick up point address in delivery address" value="True" />
     <Parameter addin="Dynamicweb.Ecommerce.Cart.ShippingProviders.StockLocationShippingProvider" name="Use delivery address if specified" value="True" />
   </Parameters>
 "ShippingSorting": 4

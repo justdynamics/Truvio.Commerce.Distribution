@@ -1,6 +1,6 @@
 {
   "name": "base",
-  "version": "4.6.1",
+  "version": "4.7.0",
   "kind": "base",
   "swiftVersion": "2.5.0",
   "fragmentModes": [

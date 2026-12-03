@@ -49,6 +49,8 @@ The tables below remain the reference for what it writes. By hand, the steps are
 4. Compose the demo edition with the copy in place of `sample-data` and deliver it. A merge
    deserialize writes the rewritten rows; nothing needs deleting afterwards.
 
+The identity an order carries is a snapshot, not a link: `OrderCustomerName`, `OrderCustomerCompany`, `OrderCustomerNumber`, `OrderCustomerEmail` and the address columns, and on the return `RmaCustomer*` and `RmaDelivery*`. The generator writes each from the order owner's user and account in the file, and every user's `AccessUserCompany` from its own account (Foundry #1822); `test_order_and_return_snapshots_name_the_file_s_accounts` keeps that. A host that already received the Truvio orders keeps their sample snapshots next to the copy's, and the Foundry's sample-identity measurement fails on them.
+
 Rewrite before the first delivery. A merge deserialize never deletes and never renames, so a host
 that already received the Truvio rows keeps them next to the rewritten ones.
 

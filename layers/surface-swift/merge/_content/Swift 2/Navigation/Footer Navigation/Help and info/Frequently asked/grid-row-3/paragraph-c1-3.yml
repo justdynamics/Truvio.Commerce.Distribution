@@ -1,16 +1,18 @@
 ﻿"paragraphUniqueId": 4829391b-7703-462a-bdaa-09baf44b0ee1
 "sourceParagraphId": 451
 "sortOrder": 3
-"itemType": "Swift-v2_Accordion"
-"header": "Accordion"
-"template": "Shadow.cshtml"
+"itemType": "Swift-v2_Text"
+"header": "Prices and payment"
+"template": "TextLeft.cshtml"
 "colorSchemeId": ""
 "moduleSystemName": ""
 "moduleSettings": ""
 "fields":
-  "Accordion_Items": 4
   "GlobalRecordPageGuid": "a8ff170e-57d1-4837-ba2e-b90fa6ed6c32"
-  "Id": "10"
+  "Id": "101001"
   "ItemInstanceType": ""
   "Sort": 0
+  "Subtitle": ""
+  "Text": "<p><strong>Why do I see different prices when I sign in?</strong><br>Signed in, you see the prices agreed for your account, including quantity prices.</p><p><strong>Can I ask for a quote?</strong><br>Yes. Add the products to the cart and request a quote instead of placing the order. You find the answer under Quotes in the customer center.</p><p><strong>How can I pay?</strong><br>Business accounts pay on account within their payment terms. The payment methods offered are shown at checkout.</p>"
+  "Title": "<h2 class=\"dw-h4\">Prices and payment</h2>"
 "columnId": 1

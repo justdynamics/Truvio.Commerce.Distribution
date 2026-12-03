@@ -1,11 +1,11 @@
 {
   "name": "cpq-demo",
-  "from": "base@4.6.1",
+  "from": "base@4.7.0",
   "add": [
     "feature-cpq@1.0.0-candidate"
   ],
   "surfaces": [
-    "surface-swift@1.20.0"
+    "surface-swift@1.21.0"
   ],
   "sampleData": false,
   "themes": [
