@@ -22,7 +22,7 @@
   "description": "Framework-only proof (base split, Swift 2.5): base alone - ZERO content areas, ZERO pages, ZERO catalog, no theme leg (nothing to skin). Smoke is API/DB-level: /Admin/ liveness + token auth + the framework row-count contract (shops/payments/shippings/order-states (18 since base 4.0.0: the 14 stock states plus the four quote states)/languages/currencies + 0/0/96 catalog-free counts + Page=0/Area=0). Not in layers/INDEX.json gateProven.editions: unproven until the Foundry publish flow stamps a gate run for it. INDEX gateProven is the record.",
   "ledger": {
     "repo": "dynamicweb/skills",
-    "commit": "ac3571b7ab00755b65e7e60c071b146ef014d146",
+    "commit": "1a4e0fea3bd7dc701562cea16b82a3da50d7b36a",
     "manifest": "skills/dw-demo-ledger/assets/releases/10.30.6/manifest.json",
     "digest": "sha256:4cb789daa0f0690b528f7d623e0f6d3871dc03d0a109b135c71568c25a6d782b",
     "checkIds": [
