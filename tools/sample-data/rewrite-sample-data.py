@@ -141,6 +141,9 @@ UUID_NS = uuid.UUID('6f1c2a4e-5b0d-4c39-9a7e-2026092400a1')  # fixed: new GUIDs 
 NEW_IDENTITY_BASE = 900000
 EXTRA_ACCESSUSER_BASE = 100110
 PICKUP_USER_ID = 100107       # the pick-up store user (sample-data 6.7.0), below EXTRA_ACCESSUSER_BASE
+SPEC_GROUP = 'tc_specs'          # the field display group of the product page's spec table
+LIST_GROUP = 'tc_list'           # the field display group a product list row shows in place of the description (Foundry #1765)
+LIST_SPECS_MAX = 3               # the surface's short description template shows three at most
 PICKUP_LOCATION_ID = 100190   # its EcomStockLocation, STOCKLOCCAT1
 EXTRA_PRODUCT_BASE = 1001
 FAVOURITE_LIST_BASE = 100401
@@ -740,6 +743,14 @@ class Generator:
                 self.refuse('catalogue.groups %s: %d spec fields marked facet; the storefront index has one facet field per product category (%s)'
                             % (g['key'], len(facets), slot['facet'] or 'none'))
                 continue
+            listed = [f for f in fields if f.get('list')]
+            if len(listed) > LIST_SPECS_MAX:
+                self.refuse('catalogue.groups %s: %d spec fields marked list; a product list row shows %d at most in place of the description (%s)'
+                            % (g['key'], len(listed), LIST_SPECS_MAX, ', '.join(f['key'] for f in listed)))
+                continue
+            if len(listed) == 1:
+                self.warnings.append('Top group %s marks one spec field for the product list (%s): a row reads fuller with two or three.'
+                                     % (g['key'], listed[0]['key']))
             free = [fid for fid in slot['fields'] if fid != slot['facet']]
             facet_free = slot['facet']
             for f in fields:
@@ -1405,20 +1416,35 @@ class Generator:
                     for c, v in (('FieldTranslationFieldCategoryId', c_cat), ('FieldTranslationFieldId', fid), ('FieldTranslationFieldLabel', label)):
                         CFT.set(r, c, v)
                     self.add('EcomProductCategoryFieldTranslation', r, origin)
-        # spec table: tc_specs display group fields in input order
+        # spec table: tc_specs display group fields in input order. The product list row (Foundry #1765 step 5): the
+        # tc_list display group holds the spec fields marked list, in input order; the surface's short description
+        # template shows them in place of the description. The denormalised FieldDisplayGroupFieldIds column of each
+        # group is written from these rows in build_kept (surface-swift surface.contract-notes membershipIsComplete).
         FD = self.tables['EcomFieldDisplayGroupFields']
-        fd_t = next(iter(FD.rows.values())).clone()
-        gid = fd_t.get('FieldDisplayGroupFieldGroupId')
-        order = 0
-        for g in self.tops:
-            for f in g.get('specFields', []):
-                cat, fid, label = self.field_map[(g['key'], f['key'])]
-                order += 1
-                r = fd_t.clone()
-                FD.set(r, 'FieldDisplayGroupFieldSystemName', 'ProductCategory|%s|%s' % (cat, fid))
-                FD.set(r, 'FieldDisplayGroupFieldGroupId', gid)
-                FD.set(r, 'FieldDisplayGroupFieldSortOrder', order)
-                self.add('EcomFieldDisplayGroupFields', r)
+        DG = self.tables['EcomFieldDisplayGroups']
+        group_id = {r.get('FieldDisplayGroupSystemName'): r.get('FieldDisplayGroupId') for r in DG.rows.values()}
+        fd_t = next(r for r in FD.rows.values() if r.get('FieldDisplayGroupFieldGroupId') == group_id[SPEC_GROUP]).clone()
+        self.display_members = {SPEC_GROUP: [], LIST_GROUP: []}
+        self.report['listSpecs'] = {}
+        for system_name, marked in ((SPEC_GROUP, lambda f: True), (LIST_GROUP, lambda f: bool(f.get('list')))):
+            if system_name not in group_id:
+                continue
+            order = 0
+            for g in self.tops:
+                for f in g.get('specFields', []):
+                    if not marked(f):
+                        continue
+                    cat, fid, label = self.field_map[(g['key'], f['key'])]
+                    order += 1
+                    member = 'ProductCategory|%s|%s' % (cat, fid)
+                    r = fd_t.clone()
+                    FD.set(r, 'FieldDisplayGroupFieldSystemName', member)
+                    FD.set(r, 'FieldDisplayGroupFieldGroupId', group_id[system_name])
+                    FD.set(r, 'FieldDisplayGroupFieldSortOrder', order)
+                    self.add('EcomFieldDisplayGroupFields', r, 'catalogue.groups %s specFields %s' % (g['key'], f['key']))
+                    self.display_members[system_name].append(member)
+                    if system_name == LIST_GROUP:
+                        self.report['listSpecs'].setdefault(g['key'], []).append(label)
         # values
         FV = self.tables['EcomProductCategoryFieldValue']
         fv_t = next(iter(FV.rows.values())).clone()
@@ -1788,10 +1814,26 @@ class Generator:
 
     # rows kept as the sample ships them ------------------------------------
     def build_kept(self):
-        for table in ('EcomShopLanguageRelation', 'EcomProductField', 'EcomDetailsGroup', 'EcomDetailsGroupTranslation',
-                      'EcomFieldDisplayGroups', 'EcomFieldDisplayGroupTranslation'):
+        for table in ('EcomShopLanguageRelation', 'EcomProductField', 'EcomDetailsGroup', 'EcomDetailsGroupTranslation'):
             for row in self.tables[table].rows.values():
                 self.keep(table, row)
+        # The display groups: tc_specs always, tc_list only when a spec field is marked list (without it every product
+        # list row shows its description). Each group's FieldDisplayGroupFieldIds is written from its member rows.
+        members = getattr(self, 'display_members', {})
+        unlisted = not members.get(LIST_GROUP)
+        DG = self.tables['EcomFieldDisplayGroups']
+        for row in DG.rows.values():
+            name = row.get('FieldDisplayGroupSystemName')
+            if name == LIST_GROUP and unlisted:
+                continue
+            r = row.clone()
+            if name in members:
+                DG.set(r, 'FieldDisplayGroupFieldIds', ','.join(members[name]))
+            self.add('EcomFieldDisplayGroups', r)
+        for row in self.tables['EcomFieldDisplayGroupTranslation'].rows.values():
+            if row.get('FieldDisplayGroupTranslationGroupSystemName') == LIST_GROUP and unlisted:
+                continue
+            self.keep('EcomFieldDisplayGroupTranslation', row)
 
     # identities and GUIDs -----------------------------------------------------
     def assign_identities(self):
@@ -2624,6 +2666,10 @@ def print_report(report, out=None):
       % (report['content']['documents'], report['content']['slotsWritten'], report['content']['groupLinksRetargeted']))
     for page, tiles in sorted(report.get('copyFigures', {}).items()):
         w('Figures on %s: %s\n' % (page.capitalize(), ', '.join('%d %s' % (t['figure'], t['label']) for t in tiles)))
+    for g, labels in sorted((report.get('listSpecs') or {}).items()):
+        w('Product list row of %s: %s in place of the description\n' % (g, ', '.join(labels)))
+    if 'listSpecs' in report and not report['listSpecs']:
+        w('Product list rows: no spec field is marked list, so every row shows its description (the copy carries no tc_list group)\n')
     for r in report.get('facetNames', []):
         w('Facet %s (%s): "%s" -> "%s", in %s (from %s %s)\n' % (r['field'], r['category'], r['from'], r['to'], r['file'], r['layer'], r['layerVersion']))
     ch = report.get('channel') or {}

@@ -1,5 +1,38 @@
 # Changelog — sample-data
 
+## 6.8.0 (2026-12-03)
+
+**MINOR. The fields a product list row shows in place of the description (Foundry #1765 step 5,
+owner ruling `plp-step5-build-now-2026-12-03`).**
+
+A new field display group, `tc_list` "In the product list" (`EcomFieldDisplayGroups` 100121, available
+in the frontend), holds three specification fields per product category. surface-swift 1.22.0 shows
+the ones a product carries a value for, as "label: value", in its list row instead of the description:
+
+| Category | Fields in the row |
+|---|---|
+| `tc_commerce` | Price Unit, Minimum Order Quantity, Warranty Term |
+| `tc_content` | Datasheet Code, Revision, Certification |
+| `tc_product_structure` | Dimensions, Net Weight, Material Class |
+| `tc_users` | Account Terms, Order Channel, Assortment Scope |
+
+Short values were chosen so three fit one line at 1440, and none repeats what the row already shows
+(stock, price, the item number). The product page's spec table (`tc_specs`) is unchanged. A
+merchandiser changes the list fields in Settings > Ecommerce > Field display groups.
+
+- Rows: `EcomFieldDisplayGroups/100121.yml` (its `FieldDisplayGroupFieldIds` written from its twelve
+  member rows), `EcomFieldDisplayGroupTranslation/tc_list$$ENU.yml`, twelve
+  `EcomFieldDisplayGroupFields/100121$$ProductCategory_*.yml`.
+- Inventories: the two display group predicates take `tc_specs` OR `tc_list` (the member
+  predicate's `tc[_]%` fence already covers them), merge manifest, a `tc_list` configRow,
+  `expectedRows` (2 / 2 / 40) and the reserved id 100121 in `reservedKeyNote`.
+- The generator (`tools/sample-data/rewrite-sample-data.py`) carries it: `catalogue.groups[].specFields[].list`
+  in the customer data file marks a field for the row (three per top group at most; more is refused).
+  The copy carries `tc_list` with the marked fields in input order, or no `tc_list` at all when none
+  is marked, so every row shows its description. See REWRITE.md, "The product list row".
+
+sample-data 6.7.0 -> 6.8.0 (2,248 rows in 47 tables). Not gate-proven.
+
 ## 6.7.0 (2026-12-03)
 
 **MINOR. The pick-up point the Customer pickup method offers (Foundry #1704, owner ruling
