@@ -90,7 +90,7 @@
             },
             "manifest": {
               "type": "string",
-              "pattern": "^skills/dw-demo-ledger/assets/releases/10\\.29\\.8/manifest\\.json$"
+              "pattern": "^skills/dw-demo-ledger/assets/releases/[0-9]+\\.[0-9]+\\.[0-9]+/manifest\\.json$"
             },
             "digest": {
               "type": "string",
@@ -248,7 +248,7 @@
             },
             "manifest": {
               "type": "string",
-              "pattern": "^skills/dw-demo-ledger/assets/releases/10\\.29\\.8/manifest\\.json$"
+              "pattern": "^skills/dw-demo-ledger/assets/releases/[0-9]+\\.[0-9]+\\.[0-9]+/manifest\\.json$"
             },
             "digest": {
               "type": "string",

@@ -207,6 +207,22 @@ Describe 'CPQ receipts are bound evidence, not a readiness verdict' {
         $f.receipt.before=Copy-TestData $f.context;$f.receipt.after=Copy-TestData $f.context
         { Assert-TestReceipt $f -Rehash } | Should -Throw '*outside the ledger lock*'
     }
+    It 'accepts the ledger manifest the cpq-demo edition locks, whatever release it names' {
+        $lock=(Get-Content -Raw (Join-Path $PSScriptRoot '../../../editions/cpq-demo.json') | ConvertFrom-Json).ledger
+        $lock.manifest | Should -Match '^skills/dw-demo-ledger/assets/releases/'
+        foreach($manifest in @($lock.manifest,'skills/dw-demo-ledger/assets/releases/10.29.8/manifest.json','skills/dw-demo-ledger/assets/releases/10.31.2/manifest.json')){
+            $f=New-TestFixture;$f.context.ledger.manifest=$manifest
+            $f.receipt.before=Copy-TestData $f.context;$f.receipt.after=Copy-TestData $f.context
+            { Assert-TestReceipt $f -Rehash } | Should -Not -Throw
+        }
+    }
+    It 'RED CONTROL: refuses a ledger manifest path outside a release snapshot' {
+        foreach($manifest in @('skills/dw-demo-ledger/assets/releases/latest/manifest.json','skills/dw-demo-ledger/assets/releases/10.30.6/../manifest.json','skills/dw-demo-ledger/assets/manifest.json')){
+            $f=New-TestFixture;$f.context.ledger.manifest=$manifest
+            $f.receipt.before=Copy-TestData $f.context;$f.receipt.after=Copy-TestData $f.context
+            { Assert-TestReceipt $f -Rehash } | Should -Throw '*schema*'
+        }
+    }
     It 'rejects a changed golden expectation and SQL without localOnly' {
         $f.receipt.observations[0].expectationDigest='sha256:'+('e'*64)
         { Assert-TestReceipt $f -Rehash } | Should -Throw '*expectation*'

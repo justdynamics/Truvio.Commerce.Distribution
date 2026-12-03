@@ -146,7 +146,10 @@ contract and is not a valid consumer implementation.
 
 Context binds host, release, Distribution commit, delivery/run IDs, DW version, actual model and
 version IDs, model/spec/catalogue/package/behavior digests, the full ledger lock and the complete
-declared CPQ assembly scope. The receipt's before/after context must match it exactly. The
+declared CPQ assembly scope. The ledger manifest path may name any release snapshot
+(`releases/<major>.<minor>.<patch>/manifest.json`): the schemas do not pin a release, because
+the edition lock (`Ledger.ps1`) decides which one and the ledger digest binds its bytes. The
+receipt's before/after context must match it exactly. The
 assembly inventory must match the locked packages with no omissions or duplicates. The trusted
 receipt digest detects altered observation bytes after recording.
 
