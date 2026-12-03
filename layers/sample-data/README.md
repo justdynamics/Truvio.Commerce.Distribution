@@ -67,7 +67,7 @@ stays in `theme-default` (SPEC-06).
 
 Every row is **serialized SqlTable YAML** under [`merge/_sql/<Table>/`](merge/_sql/), one file
 per row key, listed in [`merge/merge-manifest.json`](merge/merge-manifest.json) and fenced by
-the 44 merge predicates in [`config/sample-data-2.4.json`](config/sample-data-2.4.json), which
+the 47 merge predicates in [`config/sample-data-2.4.json`](config/sample-data-2.4.json), which
 Compose-Edition unions into the composed `Serializer.config.json`. The rows land through the
 ordinary merge deserialize, so an online build (URL + Admin API key, no SQL channel) delivers
 the layer exactly as a local one does.
@@ -79,13 +79,14 @@ the layer exactly as a local one does.
 | Prices, BOM, stock | `EcomPrices`, `EcomProductItems`, `EcomStockUnit` | 292 |
 | Category fields and specs | `EcomProductCategory`, `EcomProductCategoryTranslation`, `EcomProductCategoryField`, `EcomProductCategoryFieldTranslation`, `EcomProductCategoryFieldValue`, `EcomFieldDisplayGroups`, `EcomFieldDisplayGroupTranslation`, `EcomFieldDisplayGroupFields` | 577 |
 | Imagery, documents, relations | `EcomDetailsGroup`, `EcomDetailsGroupTranslation`, `EcomDetails`, `EcomProductsRelatedGroups`, `EcomProductsRelated` | 710 |
-| Identities, orders, quotes, carts, returns | `AccessUser`, `AccessUserGroupRelation`, `AccessUserSecondaryRelation`, `EcomOrders`, `EcomOrderLines`, `EcomRmas`, `EcomRmaOrderLines`, `EcomRmaComments` | 116 |
+| Identities, orders, quotes, carts, returns | `AccessUser`, `AccessUserGroupRelation`, `AccessUserSecondaryRelation`, `EcomOrders`, `EcomOrderLines`, `EcomRmas`, `EcomRmaOrderLines`, `EcomRmaComments` | 117 |
+| Pick-up point | `EcomStockLocation`, `EcomStockLocationTranslations` | 2 |
 | Favourite lists | `EcomCustomerFavoriteLists`, `EcomCustomerFavoriteProducts` | 11 |
 | Product field settings | `EcomProductField` | 6 |
 | PIM structure | `EcomShops`, `EcomShopLanguageRelation`, `EcomCompletionRules`, `DynamicStructures`, `DynamicStructureLevels` | 9 |
 | Assortments | `EcomAssortments`, `EcomAssortmentGroupRelations`, `EcomAssortmentPermissions`, `EcomAssortmentItems` | 117 |
 
-2,231 rows in 45 tables. The per-table figures are `layer.json` `costHints.expectedRows`; the
+2,234 rows in 47 tables. The per-table figures are `layer.json` `costHints.expectedRows`; the
 counts an edition asserts are `EcomProducts` **97** and `EcomGroups` **21**.
 
 `EcomGroups` 21 is **16 browsable storefront groups + 5 PIM groups**, and the two trees sit in
@@ -190,6 +191,27 @@ sets the password, proves sign-in and stores the credential outside the repo. Th
 same for a local and an online build, and merge never overwrites the password it set. The
 buyer's second profile `100105` needs no password: DW authenticates the Login row of a user
 name, which is `100101` (see [Switch account](#switch-account-one-login-two-profiles)).
+
+## The pick-up point (6.7.0)
+
+The base's Customer pickup method (`SHIP5`, the `StockLocationShippingProvider` on
+`STOCKLOCCAT1`) lists only a stock location that names a user with an address in
+`EcomStockLocation.StockLocationUserId`, and the base's own locations 1-3 carry 0
+(Foundry #1704, ruling `sample-pickup-points-yes-2026-12-03`). This layer ships the one location
+the checkout offers, beside the base's rows and never over them:
+
+| Row | Key | Values |
+|---|---|---|
+| `EcomStockLocation` | `100190` | `Downtown pick-up point`, category `STOCKLOCCAT1`, external id `TC-PICKUP-DOWNTOWN`, `StockLocationUserId` `100107` |
+| `EcomStockLocationTranslations` | `100190$$ENU` | `Downtown pick-up point`, the name Dynamicweb renders |
+| `AccessUser` | `100107` | the store: `Truvio Commerce Downtown Store`, company `Truvio Commerce`, `pickup@truvio-demo.example`, 200 Market Street, 62701 Springfield, IL, United States (`US`) |
+
+The store user is a plain user (`AccessUserType` 5) with no password, no login and no group, so
+it signs in nowhere and no account's Users list shows it. `EcomStockLocation` and its translations
+are base-owned whole-table Replace sets, so both predicates are Merge fenced to `100190`, the same
+shape as the PIM shop `TCSHOP-PIM` beside `SHOP1`. No stock unit points at `100190`: the
+product stock stays on the base's location 3. Rendered in checkout only after a live delivery;
+not proven by a gate run yet.
 
 ## Switch account: one login, two profiles
 

@@ -236,7 +236,7 @@
     "nvarcharPkPrefix": "PACK-<NAME>-",
     "nvarcharPkNote": "When an addition writes rows into a base-owned table whose PK is nvarchar (most Ecom tables - PriceId, PaymentId, ProductId, etc.), it MUST namespace the PK with a PACK-<NAME>- prefix (uppercase layer name). Keeps additions disjoint from the base and from each other.",
     "intIdentityFloor": 100000,
-    "intIdentityNote": "When an addition writes SqlTable rows keyed by an int-identity PK, it MUST reserve an id at or above the 100000 floor. The floor does not reach _content item-instance ids (ItemType_<systemName> rows written through a page or paragraph): ItemType_* Id is a non-identity nvarchar the platform allocates on insert, and the Serializer content provider re-creates item rows by page/paragraph uniqueId, so the target assigns its own id and a YAML fields.Id never lands as the stored id. fields.Id in _content is informational only; no validator checks an item-id floor on _content. The floor applies to the int ids a layer MINTS. The AccessUser ids this contract names in guaranteedRows.permissionGroups are the one explicit exception: the permission groups 1325 / 1270 / 1292 / 1249 / 95 are base-owned and sit below the floor by contract, and the base ships exactly those ids as SqlTable rows. Every identity the sample-data layer mints is above the floor (the B2B accounts 100100 and 100106, the personas 100101 / 100102 / 100103 and the buyer's second profile 100105). Any other id below 100000 is out of contract. No validator checks the int-identity floor; it is an authoring rule.",
+    "intIdentityNote": "When an addition writes SqlTable rows keyed by an int-identity PK, it MUST reserve an id at or above the 100000 floor. The floor does not reach _content item-instance ids (ItemType_<systemName> rows written through a page or paragraph): ItemType_* Id is a non-identity nvarchar the platform allocates on insert, and the Serializer content provider re-creates item rows by page/paragraph uniqueId, so the target assigns its own id and a YAML fields.Id never lands as the stored id. fields.Id in _content is informational only; no validator checks an item-id floor on _content. The floor applies to the int ids a layer MINTS. The AccessUser ids this contract names in guaranteedRows.permissionGroups are the one explicit exception: the permission groups 1325 / 1270 / 1292 / 1249 / 95 are base-owned and sit below the floor by contract, and the base ships exactly those ids as SqlTable rows. Every identity the sample-data layer mints is above the floor (the B2B accounts 100100 and 100106, the personas 100101 / 100102 / 100103, the buyer's second profile 100105, the pick-up store user 100107 and its stock location 100190). Any other id below 100000 is out of contract. No validator checks the int-identity floor; it is an authoring rule.",
     "baseCatalog": "empty",
     "baseCatalogNote": "The base ships ZERO catalog (scaffolding-only, swift/2.3.2): EcomGroups, EcomProducts, EcomGroupProductRelation, EcomVariantGroups, EcomVariantsOptions, EcomVariantOptionsProductRelation, EcomDiscount, EcomDiscountTranslation, EcomPrices carry no base rows. The collision surface for these tables is addition-vs-sample-data-vs-addition, arbitrated statically by the gate.",
     "reservedFixtureKeys": [
@@ -434,6 +434,24 @@
         "customerNumber": "TC-100200",
         "groupId": 1270,
         "note": "The account surfaces under Customer center/Account resolve against this persona; no probe addresses it by id."
+      },
+      "pickupPoint": {
+        "table": "EcomStockLocation",
+        "translationTable": "EcomStockLocationTranslations",
+        "stockLocationId": 100190,
+        "name": "Downtown pick-up point",
+        "externalId": "TC-PICKUP-DOWNTOWN",
+        "stockLocationCategoryId": "STOCKLOCCAT1",
+        "languageId": "ENU",
+        "storeUser": {
+          "table": "AccessUser",
+          "id": 100107,
+          "name": "Truvio Commerce Downtown Store",
+          "accessUserType": 5,
+          "countryCode": "US"
+        },
+        "presentOnlyWhen": "sampleData",
+        "note": "Since sample-data 6.7.0 (Foundry #1704, ruling sample-pickup-points-yes-2026-12-03). The one pick-up point the base's Customer pickup method (SHIP5, StockLocationShippingProvider on STOCKLOCCAT1) offers: the provider lists only a location whose StockLocationUserId names a user with an address, and the base's own locations 1-3 carry 0. The location and its ENU translation are Merge rows beside the base's whole-table Replace sets (stockLocations), never over rows 1-3; the store user is a plain user with an address and no password, login or group. A customer copy written by tools/sample-data/rewrite-sample-data.py keeps both ids and rewrites the store user's name, company, e-mail and user name. No probe addresses it yet."
       },
       "skuValidationProduct": {
         "table": "EcomProducts",
@@ -941,7 +959,7 @@
         "stockLocationCategory": "STOCKLOCCAT1",
         "providerTemplate": "eCom7/ShippingProvider/StockLocationServicePoint.cshtml",
         "savePickupAddressInDelivery": true,
-        "note": "The pick-up point list under the method in checkout renders from providerTemplate, a Swift-v2 design template that surface-swift ships (1.21.0); an edition without surface-swift has no Swift checkout that renders it. The provider offers only the STOCKLOCCAT1 locations that have an address, a user linked through EcomStockLocation.StockLocationUserId; the base's own locations carry none (StockLocationUserId 0), so a delivery offers no pick-up point until a layer or a build links one. The chosen point becomes the order's delivery address (savePickupAddressInDelivery)."
+        "note": "The pick-up point list under the method in checkout renders from providerTemplate, a Swift-v2 design template that surface-swift ships (1.21.0); an edition without surface-swift has no Swift checkout that renders it. The provider offers only the STOCKLOCCAT1 locations that have an address, a user linked through EcomStockLocation.StockLocationUserId; the base's own locations carry none (StockLocationUserId 0). The sample-data layer (6.7.0) mints the pick-up location 100190 'Downtown pick-up point' in STOCKLOCCAT1 with its store user 100107, a user with an address (sampleData.guaranteedRows.pickupPoint), present only when an edition activates sampleData: true; an edition without sample data offers no pick-up point until a layer or a build links one. The chosen point becomes the order's delivery address (savePickupAddressInDelivery)."
       },
       {
         "shippingIds": [
@@ -1056,7 +1074,7 @@
     ],
     "languageId": "ENU",
     "idsAreStable": true,
-    "note": "Neutral, brand-free stock locations shipped as TWO whole-table Replace sets - EcomStockLocation and its EcomStockLocationTranslations rows, which is where the name Dynamicweb actually renders lives. Both carry the same three ids on ENU. The IDS 1-3 ARE DELIBERATELY KEPT: all 61 EcomStockUnit rows in the sample-data layer carry StockUnitStockLocationId 3, and EcomShops.ShopStockLocationID (SHOP1 ships 0, meaning 'no single location') addresses the same id space, so a rekey above the intIdentityFloor would orphan the stock units and silently change what a shop points at. These three ids are therefore the one further documented exception to idRules.intIdentityFloor, alongside the permission groups: they are base-owned rows on the ids a Swift database used, kept so the sample-data stock units bind. An addition that needs its own stock location mints one at or above 100000. StockLocationCategoryId: 1 and 3 STOCKLOCCAT1 'Click and collect', 2 STOCKLOCCAT2 'Warehouse'. Since base 4.1.0 both categories ship in the base's own whole-table EcomStockLocationCategory set (the stock DW10 setup wizard creates the table empty), and the base's Customer pickup delivery method (SHIP5, the StockLocationShippingProvider on STOCKLOCCAT1, named Click & Collect before 4.0.0) needs pickup locations in that category.",
+    "note": "Neutral, brand-free stock locations shipped as TWO whole-table Replace sets - EcomStockLocation and its EcomStockLocationTranslations rows, which is where the name Dynamicweb actually renders lives. Both carry the same three ids on ENU. The IDS 1-3 ARE DELIBERATELY KEPT: all 61 EcomStockUnit rows in the sample-data layer carry StockUnitStockLocationId 3, and EcomShops.ShopStockLocationID (SHOP1 ships 0, meaning 'no single location') addresses the same id space, so a rekey above the intIdentityFloor would orphan the stock units and silently change what a shop points at. These three ids are therefore the one further documented exception to idRules.intIdentityFloor, alongside the permission groups: they are base-owned rows on the ids a Swift database used, kept so the sample-data stock units bind. An addition that needs its own stock location mints one at or above 100000. The base's three locations carry StockLocationUserId 0, so none is a pick-up point; the sample-data layer mints the one pick-up location 100190 with its store user 100107 at or above the floor, as Merge rows beside these Replace sets (never over rows 1-3), present only when sampleData is true (sampleData.guaranteedRows.pickupPoint). StockLocationCategoryId: 1 and 3 STOCKLOCCAT1 'Click and collect', 2 STOCKLOCCAT2 'Warehouse'. Since base 4.1.0 both categories ship in the base's own whole-table EcomStockLocationCategory set (the stock DW10 setup wizard creates the table empty), and the base's Customer pickup delivery method (SHIP5, the StockLocationShippingProvider on STOCKLOCCAT1, named Click & Collect before 4.0.0) needs pickup locations in that category.",
     "categoryTable": "EcomStockLocationCategory"
   },
   "collisionChecks": [

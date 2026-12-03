@@ -19,6 +19,12 @@ so a delivery of any edition offers no pick-up point until a layer or a build li
 user with an address. `base.contract.json` 3.7.0 records the template, the delivery-address
 setting and that condition on the `SHIP5` entry.
 
+The sample-data layer closes that for an edition with `sampleData: true`: sample-data 6.7.0 mints
+the pick-up location `100190` (`Downtown pick-up point`, `STOCKLOCCAT1`) with its store user
+`100107`, as Merge rows beside the base's Replace sets, never over rows 1-3. Contract 3.7.0 (same
+unreleased bump) names it in `sampleData.guaranteedRows.pickupPoint`, on the `SHIP5` entry, in
+`stockLocations.note` and in `idRules.intIdentityNote`. No base row changes for it.
+
 One row changed. Every edition pins `base@4.7.0`. Not gate-proven: every edition needs a re-prove on
 this version.
 

@@ -324,6 +324,33 @@ class GeneratedCopy(TreeChecks, unittest.TestCase):
             if g['kind'] == 'account':
                 self.assertIn(g['name'], [x.get('AccessUserCompany') for x in rows], u['userName'])
 
+    def test_pick_up_point_is_carried_with_a_neutral_store_user(self):
+        """Foundry #1704 (ruling sample-pickup-points-yes-2026-12-03): the copy carries the pick-up stock location, its ENU
+        translation and the store user the location names, and the store user carries none of the sample tokens the
+        Foundry sample-identity check reads from AccessUser Name, Company and Email."""
+        locations = read_rows(self.out, 'EcomStockLocation')
+        self.assertEqual(sorted(locations), ['%d.yml' % gen.PICKUP_LOCATION_ID])
+        loc = locations['%d.yml' % gen.PICKUP_LOCATION_ID]
+        self.assertEqual(loc.get('StockLocationCategoryId'), 'STOCKLOCCAT1')
+        self.assertEqual(sorted(read_rows(self.out, 'EcomStockLocationTranslations')), ['%d$$ENU.yml' % gen.PICKUP_LOCATION_ID])
+        users = read_rows(self.out, 'AccessUser')
+        store = users['%d.yml' % loc.get('StockLocationUserId')]
+        self.assertEqual(loc.get('StockLocationUserId'), gen.PICKUP_USER_ID)
+        self.assertEqual(store.get('AccessUserId'), loc.get('StockLocationUserId'))
+        tokens = ('Truvio Commerce', 'Truvio Demo Account', 'Truvio Buyer', 'Truvio CSR', 'Truvio Admin', 'truvio-demo.example')
+        for c in ('AccessUserName', 'AccessUserCompany', 'AccessUserEmail', 'AccessUserUserName'):
+            v = store.get(c)
+            self.assertTrue(v, c)
+            self.assertFalse(any(t.lower() in v.lower() for t in tokens) or re.search(r'(?i)truvio', v), '%s=%s' % (c, v))
+        b = self.data['brandCopy']
+        self.assertEqual((store.get('AccessUserCompany'), store.get('AccessUserEmail')), (b['companyName'], 'pickup@' + b['emailDomain']))
+        for c in ('AccessUserAddress', 'AccessUserZip', 'AccessUserCity', 'AccessUserCountryCode'):
+            self.assertTrue(store.get(c), c)
+        for name, rows in (('EcomStockLocation', 'StockLocationId = %d' % gen.PICKUP_LOCATION_ID),
+                           ('EcomStockLocationTranslations', 'StockLocationTranslationStockLocationId = %d' % gen.PICKUP_LOCATION_ID)):
+            cfg = json.loads((self.out / 'config' / 'sample-data-2.4.json').read_text(encoding='utf-8'))
+            self.assertIn(rows, [p['where'] for p in cfg['predicates'] if p.get('table') == name])
+
     def test_storefront_copy_and_files_carry_no_sample_brand(self):
         hits = []
         for mode in ('merge', 'replace'):

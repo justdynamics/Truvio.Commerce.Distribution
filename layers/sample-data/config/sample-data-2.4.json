@@ -6,7 +6,7 @@
       "mode": "Merge",
       "providerType": "SqlTable",
       "table": "AccessUser",
-      "where": "AccessUserId >= 100100 AND AccessUserId <= 100106",
+      "where": "AccessUserId >= 100100 AND AccessUserId <= 100107",
       "excludeFields": [
         "AccessUserPassword",
         "AccessUserPasswordDate",
@@ -16,7 +16,7 @@
         "AccessUserLastLoginBackendOn",
         "AccessUserCartId"
       ],
-      "_why": "Merge: a re-deserialize must never reset a persona or the password UserSetPassword set. The identity key is written with IDENTITY_INSERT (SqlTableWriter.cs:45-64), so 100100..100103, 100105 and 100106 survive (100104 is unused). 100101 is the Login of the user name TruvioBuyer (AccessUserIsLogin true) and 100105 its second profile on the account group 100106 (Swift 2.5.0 Switch account). Password and runtime login columns are excluded; AccessUserPasswordSalt is deliberately absent because the column does not exist on DW 10.28.10 and a missing column fails config load."
+      "_why": "Merge: a re-deserialize must never reset a persona or the password UserSetPassword set. The identity key is written with IDENTITY_INSERT (SqlTableWriter.cs:45-64), so 100100..100103, 100105, 100106 and 100107 survive (100104 is unused). 100107 (since 6.7.0) is the pick-up store, a user with an address and no password, no login and no group, which the stock location 100190 names as its address. 100101 is the Login of the user name TruvioBuyer (AccessUserIsLogin true) and 100105 its second profile on the account group 100106 (Swift 2.5.0 Switch account). Password and runtime login columns are excluded; AccessUserPasswordSalt is deliberately absent because the column does not exist on DW 10.28.10 and a missing column fails config load."
     },
     {
       "name": "sample-data AccessUserGroupRelation",
@@ -33,6 +33,22 @@
       "table": "AccessUserSecondaryRelation",
       "where": "AccessUserSecondaryRelationUserId = 1292 AND AccessUserSecondaryRelationSecondaryUserId IN (100100, 100106)",
       "_why": "Merge: the impersonation grants the layer ships, the base-contract CSR group 1292 over the layer's account groups 100100 (Foundry #1261) and 100106 (the second account the buyer's profile 100105 belongs to). The column direction is DW's: UserId is the impersonator, SecondaryUserId the account being impersonated. Additive, so a consumer's own grants survive a re-deserialize."
+    },
+    {
+      "name": "sample-data EcomStockLocation",
+      "mode": "Merge",
+      "providerType": "SqlTable",
+      "table": "EcomStockLocation",
+      "where": "StockLocationId = 100190",
+      "_why": "Merge, never Replace: EcomStockLocation is base-owned replaceWholeTable (base.contract.json baseOwnedTables, stockLocations), and the base's Replace runs first and writes its locations 1-3, which this layer never touches. This layer adds ONE row beside them (6.7.0, Foundry #1704, ruling sample-pickup-points-yes-2026-12-03), the same shape as this layer's EcomShops predicate: the pick-up point 100190 'Downtown pick-up point' in STOCKLOCCAT1, the category the base's Customer pickup method (SHIP5, StockLocationShippingProvider) offers. The provider lists only a location whose StockLocationUserId names a user with an address, so the row names the store user 100107 this layer ships (ordered after the AccessUser predicate). StockLocationId 100190 is written verbatim with IDENTITY_INSERT, at the reserved id above the base contract's intIdentityFloor."
+    },
+    {
+      "name": "sample-data EcomStockLocationTranslations",
+      "mode": "Merge",
+      "providerType": "SqlTable",
+      "table": "EcomStockLocationTranslations",
+      "where": "StockLocationTranslationStockLocationId = 100190",
+      "_why": "Merge, never Replace: base-owned replaceWholeTable, same rule as EcomStockLocation above. The ENU name of the pick-up point 100190, which is the name Dynamicweb renders; FK child of EcomStockLocation, so it follows it."
     },
     {
       "name": "sample-data EcomShops",
