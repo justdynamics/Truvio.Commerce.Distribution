@@ -9,8 +9,12 @@
 	the select_item push. Measured signed out on the sample catalogue: 12 of 12 products with a price.
 
 	HOW. The gate expression of Swift-v2_ProductPrice.cshtml. With it on, the push leaves currency, price and
-	discount out and the onclick passes empty strings for them. The item's id and name still go. Nothing else
-	differs from stock, and where prices are public the output is byte-identical to stock.
+	discount out and the onclick passes empty strings for them. The item's id and name still go. Where prices are
+	public the output is byte-identical to stock.
+
+	1.22.0 (Foundry #1765 step 5): while the rows render, the context item TcListRow is set, so the short
+	description template (Swift-v2_ProductShortDescription.cshtml, this layer) can show the product's tc_list
+	specifications in place of the description. It is removed after the last row.
 *@
 @using Dynamicweb.Ecommerce.ProductCatalog
 @using Dynamicweb.Core
@@ -98,6 +102,12 @@
 							});
 						</script>
 
+						@{
+							// Foundry #1765 step 5: the short description template shows the tc_list
+							// specifications in place of the description while this is set.
+							Dynamicweb.Context.Current?.Items.Remove("TcListRow");
+							Dynamicweb.Context.Current?.Items.Add("TcListRow", true);
+						}
 						@foreach (ProductViewModel product in productList.Products)
 						{
 							if (maxProductsCounter == 0 || (productsCount < maxProductsCounter))
@@ -154,6 +164,9 @@
 
 								productsCount++;
 							}
+						}
+						@{
+							Dynamicweb.Context.Current?.Items.Remove("TcListRow");
 						}
 					</div>
 

@@ -2275,9 +2275,8 @@ main [data-dw-itemtype="swift-v2_productcomponentselector"] section[data-swift-g
  * --td-list-pad, --td-list-gap, --td-list-thumb, --td-list-stock, --td-list-price,
  * --td-list-buy and --td-list-measure.
  *
- * NOT HERE. The description is still the vendor's sentence; two or three
- * attributes in its place need the data file and the list card (Foundry #1765,
- * step 5). A worded stock state for a product with no stock row needs a stock
+ * NOT HERE. Two or three specifications in place of the description are block
+ * #41 (2.12.0, Foundry #1765 step 5). A worded stock state for a product with no stock row needs a stock
  * template; the dash is language-free and makes no claim.
  * ========================================================================== */
 [data-td-block="37"] { --td-block: 37; }
@@ -2885,4 +2884,47 @@ main [data-dw-itemtype="swift-v2_relatedproductslist"] .table-responsive + .text
   header [data-dw-itemtype="swift-v2_searchfield"] .suggest-form {
     margin-bottom: 0 !important;
   }
+}
+
+/* =============================================================================
+ * #41 THE LIST ROW SHOWS SPECIFICATIONS IN PLACE OF THE DESCRIPTION (Foundry #1765, step 5)
+ *
+ * WHAT WAS WRONG. Block #37 made the row calm and left one thing as the vendor wrote
+ * it: the description, a sentence that says the same of every product in a group. A
+ * buyer comparing twelve rows compares figures, not sentences.
+ *
+ * WHAT THIS BLOCK DOES. surface-swift 1.22.0 renders two or three specifications of
+ * the field display group tc_list in the description cell of a list row, as a
+ * definition list ([data-td-list-specs="shown"]). This block sets them in the same
+ * place and the same small muted type the description had, on the same two-line
+ * clamp of block #37: "label: value", items apart by a middle dot, the value in the
+ * body ink so the figure is what the eye finds. The row keeps its height and its
+ * grid; a row whose product has no value in a marked field shows its description.
+ *
+ * MEASURED on the sample catalogue: see the CHANGELOG entry of 2.12.0.
+ * ========================================================================== */
+[data-td-block="41"] { --td-block: 41; }
+
+.product-list article.product .td-list-specs__item,
+.product-list article.product .td-list-specs__item > dt,
+.product-list article.product .td-list-specs__item > dd {
+  display: inline;
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+.product-list article.product .td-list-specs__item > dt {
+  font-weight: 400;
+}
+.product-list article.product .td-list-specs__item > dt::after {
+  content: ":\00a0";
+}
+.product-list article.product .td-list-specs__item > dd {
+  font-weight: 500;
+  color: var(--dw-color-foreground, var(--bs-body-color));
+}
+.product-list article.product .td-list-specs__item + .td-list-specs__item::before {
+  content: "\00b7";
+  margin: 0 .5rem;
+  font-weight: 700;
 }

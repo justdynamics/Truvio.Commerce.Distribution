@@ -6,18 +6,18 @@
     "groups": [
       {"key": "fasteners", "name": "Fasteners", "description": "Bolts, nuts and screws for timber, steel and marine work.",
        "specFields": [
-         {"key": "material", "label": "Material", "facet": true},
+         {"key": "material", "label": "Material", "facet": true, "list": true},
          {"key": "drive", "label": "Drive"},
-         {"key": "size", "label": "Size"},
-         {"key": "packSize", "label": "Pack size"}, {"key": "standard", "label": "Standard"}
+         {"key": "size", "label": "Size", "list": true},
+         {"key": "packSize", "label": "Pack size", "list": true}, {"key": "standard", "label": "Standard"}
        ]},
       {"key": "bolts", "name": "Bolts & Nuts", "parent": "fasteners"},
       {"key": "screws", "name": "Wood & Deck Screws", "parent": "fasteners"},
       {"key": "anchors", "name": "Anchors & Plugs", "description": "Mechanical and chemical anchors for concrete and masonry.",
        "specFields": [
          {"key": "baseMaterial", "label": "Base material", "facet": true},
-         {"key": "loadRating", "label": "Load rating"},
-         {"key": "drillDiameter", "label": "Drill diameter"}
+         {"key": "loadRating", "label": "Load rating", "list": true},
+         {"key": "drillDiameter", "label": "Drill diameter", "list": true}
        ]},
       {"key": "tools", "name": "Setting Tools", "description": "Drivers, bits and setting tools for the fixings we sell.",
        "specFields": [

@@ -10,7 +10,7 @@
     "feature-gallery-zoom@1.0.2"
   ],
   "surfaces": [
-    "surface-swift@1.21.0"
+    "surface-swift@1.22.0"
   ],
   "compatAxes": [
     "ring"

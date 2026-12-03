@@ -642,6 +642,28 @@ class Refusals(unittest.TestCase):
             self.run_with(mutate, **kw)
         self.assertTrue(any(text in r for r in cm.exception.reasons), cm.exception.reasons)
 
+    def test_more_than_three_list_fields_are_refused(self):
+        """Foundry #1765 step 5: a product list row shows three specifications at most."""
+        def m(d):
+            for f in d['catalogue']['groups'][0]['specFields']:
+                f['list'] = True
+        self.assertRefused(m, 'spec fields marked list')
+
+    def test_no_list_mark_carries_no_tc_list_group(self):
+        """Without a field marked list the copy carries no tc_list group, so every row shows its description."""
+        def m(d):
+            for g in d['catalogue']['groups']:
+                for f in g.get('specFields', []):
+                    f.pop('list', None)
+        report, files = self.run_with(m)
+        self.assertEqual(report['listSpecs'], {})
+        self.assertNotIn('merge/_sql/EcomFieldDisplayGroups/100121.yml', files)
+        self.assertNotIn('merge/_sql/EcomFieldDisplayGroupTranslation/tc_list$$ENU.yml', files)
+        self.assertEqual([f for f in files if f.startswith('merge/_sql/EcomFieldDisplayGroupFields/100121')], [])
+        lj = json.loads(files['layer.json'].decode('utf-8'))
+        self.assertEqual([c for c in lj['configRows'] if 'tc_list' in c['where']], [])
+        self.assertTrue(any("tc_list" in d for d in report['configRows']['dropped']), report['configRows'])
+
     def test_out_inside_the_distribution_layers_is_refused(self):
         with self.assertRaises(gen.Refused) as cm:
             gen.generate(FIXTURE, SOURCE.parent / NAME, dry_run=True)
@@ -977,8 +999,33 @@ class LiftedLimits(TreeChecks, unittest.TestCase):
             self.assertIn(('reference_category', fid), fields)
         rule = next(r for r in self.rows('EcomCompletionRules').values() if r.get('EcomCompletionRuleName') == 'Fasteners data complete')
         self.assertEqual(len(rule.get('EcomCompletionRuleProductFields').split(',')), 9)
-        display = [r.get('FieldDisplayGroupFieldSystemName') for r in self.rows('EcomFieldDisplayGroupFields').values()]
+        display = [r.get('FieldDisplayGroupFieldSystemName') for r in self.rows('EcomFieldDisplayGroupFields').values()
+                   if r.get('FieldDisplayGroupFieldGroupId') == 100120]
         self.assertEqual(len(display), 9 + 3 + 3 + 3 * 2)
+
+    def test_list_spec_fields_form_the_tc_list_group(self):
+        """Foundry #1765 step 5: the spec fields marked list are the members of tc_list (100121), in input order, and
+        each group's denormalised FieldDisplayGroupFieldIds is written from its member rows."""
+        self.assertEqual(self.report['listSpecs'], {'fasteners': ['Material', 'Size', 'Pack size'],
+                                                    'anchors': ['Load rating', 'Drill diameter']})
+        groups = {r.get('FieldDisplayGroupSystemName'): r for r in self.rows('EcomFieldDisplayGroups').values()}
+        self.assertEqual(sorted(groups), ['tc_list', 'tc_specs'])
+        self.assertEqual(groups['tc_list'].get('FieldDisplayGroupId'), 100121)
+        self.assertTrue(groups['tc_list'].get('FieldDisplayGroupAvailableInFrontend'))
+        members = {}
+        for r in self.rows('EcomFieldDisplayGroupFields').values():
+            members.setdefault(r.get('FieldDisplayGroupFieldGroupId'), []).append(
+                (r.get('FieldDisplayGroupFieldSortOrder'), r.get('FieldDisplayGroupFieldSystemName')))
+        listed = [m for _, m in sorted(members[100121])]
+        self.assertEqual(len(listed), 5)
+        labels = {}
+        for r in self.rows('EcomProductCategoryFieldTranslation').values():
+            labels[(r.get('FieldTranslationFieldCategoryId'), r.get('FieldTranslationFieldId'))] = r.get('FieldTranslationFieldLabel')
+        self.assertEqual([labels[tuple(m.split('|')[1:])] for m in listed], ['Material', 'Size', 'Pack size', 'Load rating', 'Drill diameter'])
+        self.assertEqual(groups['tc_list'].get('FieldDisplayGroupFieldIds'), ','.join(listed))
+        self.assertEqual(groups['tc_specs'].get('FieldDisplayGroupFieldIds'), ','.join(m for _, m in sorted(members[100120])))
+        self.assertEqual(sorted(r.get('FieldDisplayGroupTranslationGroupSystemName') for r in self.rows('EcomFieldDisplayGroupTranslation').values()),
+                         ['tc_list', 'tc_specs'])
 
     def test_a_product_without_images(self):
         pid = self.report['ids']['products']['VF-STORAGE-1']
