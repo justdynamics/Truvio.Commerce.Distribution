@@ -132,8 +132,9 @@ Describe 'S3 a floor never exceeds current' {
 Describe 'S4 current never runs ahead of gateProven' {
     It 'FAILs a gateProven-sourced current above gateProven' {
         $s = Copy-Doc $script:spine
-        $s.components.serializer.current.version = '1.0.9-beta'
-        (Get-Fails (Invoke-Spine -Spine $s)).msg -join ' ' | Should -Match "serializer current '1\.0\.9-beta' does not run ahead"
+        # Far above any proven release, so the case holds after every roll-forward.
+        $s.components.serializer.current.version = '99.0.0-beta'
+        (Get-Fails (Invoke-Spine -Spine $s)).msg -join ' ' | Should -Match "serializer current '99\.0\.0-beta' does not run ahead"
     }
     It 'PASSes a current that lags gateProven, and says so (a lag is not a defect)' {
         $s = Copy-Doc $script:spine
