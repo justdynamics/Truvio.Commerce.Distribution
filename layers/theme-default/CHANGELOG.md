@@ -5,8 +5,9 @@
 **MINOR. The list row's specifications (Foundry #1765 step 5, owner ruling
 `plp-step5-build-now-2026-12-03`).** `default_custom.css` block #41 sets the two or three
 specifications surface-swift 1.22.0 renders in a list row's description cell: in the place and the
-small muted type of the description, on block #37's two-line clamp, as "label: value" with the items
-a middle dot apart and the value in the body ink at weight 500. The row keeps its grid and its
+small muted type of the description, on block #37's two-line clamp, as "label: value", each item one
+unit that moves to the next line whole (a label never ends a line its value starts; an item
+longer than the line ends in an ellipsis), the value in the body ink at weight 500. The row keeps its grid and its
 height; a row that shows its description is unchanged.
 
 Not gate-proven yet: an edition with the default theme needs a re-prove on this version.

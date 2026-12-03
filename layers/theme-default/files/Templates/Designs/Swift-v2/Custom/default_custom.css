@@ -2897,15 +2897,33 @@ main [data-dw-itemtype="swift-v2_relatedproductslist"] .table-responsive + .text
  * the field display group tc_list in the description cell of a list row, as a
  * definition list ([data-td-list-specs="shown"]). This block sets them in the same
  * place and the same small muted type the description had, on the same two-line
- * clamp of block #37: "label: value", items apart by a middle dot, the value in the
- * body ink so the figure is what the eye finds. The row keeps its height and its
+ * clamp of block #37: "label: value", each item one unit that wraps whole, the value
+ * in the body ink so the figure is what the eye finds. The row keeps its height and its
  * grid; a row whose product has no value in a marked field shows its description.
  *
  * MEASURED on the sample catalogue: see the CHANGELOG entry of 2.12.0.
  * ========================================================================== */
 [data-td-block="41"] { --td-block: 41; }
 
-.product-list article.product .td-list-specs__item,
+/* Two lines of whole items. Block #37's clamp would draw its ellipsis after the last item
+ * that fits; the specifications are cut at two lines instead, so an item that does not fit
+ * is left out rather than marked. */
+.product-list article.product [data-dw-itemtype="swift-v2_productshortdescription"] .item_swift-v2_productshortdescription.td-list-specs {
+  display: block;
+  -webkit-line-clamp: none;
+  max-height: 2.5rem;
+}
+/* An item is one unit: a label never ends a line its value starts the next. It moves to
+ * the next line whole, and one longer than the line ends in an ellipsis. */
+.product-list article.product .td-list-specs__item {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0 .75rem 0 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  vertical-align: top;
+}
 .product-list article.product .td-list-specs__item > dt,
 .product-list article.product .td-list-specs__item > dd {
   display: inline;
@@ -2922,9 +2940,4 @@ main [data-dw-itemtype="swift-v2_relatedproductslist"] .table-responsive + .text
 .product-list article.product .td-list-specs__item > dd {
   font-weight: 500;
   color: var(--dw-color-foreground, var(--bs-body-color));
-}
-.product-list article.product .td-list-specs__item + .td-list-specs__item::before {
-  content: "\00b7";
-  margin: 0 .5rem;
-  font-weight: 700;
 }
