@@ -29,14 +29,14 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: dynamicweb/skills
-          ref: 1a4e0fea3bd7dc701562cea16b82a3da50d7b36a
+          ref: 9f82bf838453838016bbf438fe4843f8c156ff2c
           path: .ledger-skills
 
       - name: Checkout the CPQ candidate ledger revision (canonical LF)
         uses: actions/checkout@v4
         with:
           repository: dynamicweb/skills
-          ref: 1a4e0fea3bd7dc701562cea16b82a3da50d7b36a
+          ref: 9f82bf838453838016bbf438fe4843f8c156ff2c
           path: .ledger-skills-cpq
 
       # The floor rule (versions/spine.json, owner ruling redesign-floors) compares this PR's floors
@@ -52,7 +52,7 @@ jobs:
 
       - name: Validate distribution contract (schema, edition refs, base contract, version spine + floor rule, protected strings, SPEC-06, INDEX.json + gateProven + provenTree proof key + retired tombstones)
         shell: pwsh
-        run: ./tools/ci/Validate-Distribution.ps1 -SpineBaseRef "origin/$env:BASE_REF" -SkillsRoot .ledger-skills -SkillsRootsByCommit @{'1a4e0fea3bd7dc701562cea16b82a3da50d7b36a'='.ledger-skills'}
+        run: ./tools/ci/Validate-Distribution.ps1 -SpineBaseRef "origin/$env:BASE_REF" -SkillsRoot .ledger-skills -SkillsRootsByCommit @{'9f82bf838453838016bbf438fe4843f8c156ff2c'='.ledger-skills'}
         env:
           BASE_REF: ${{ github.base_ref || 'main' }}
 
