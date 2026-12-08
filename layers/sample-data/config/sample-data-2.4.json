@@ -315,6 +315,14 @@
       "_why": "Merge by identity-only key. Harvest only AFTER the rekey of Id to 100201..100260. StockUnitStockLocationId is 3, the base's own 'Default stock location' (base.contract.json stockLocations), so the units bind on every delivered host, a blank DW10 database included."
     },
     {
+      "name": "sample-data EcomTrackAndTrace",
+      "mode": "Merge",
+      "providerType": "SqlTable",
+      "table": "EcomTrackAndTrace",
+      "where": "TrackAndTraceId = 100195",
+      "_why": "Merge (6.8.0): the one carrier the sample order TCO-0027 is tracked with, so the order page shows a tracking link. Ordered before EcomOrders, which names it in OrderTrackAndTraceId. The id is written verbatim with IDENTITY_INSERT, above the base contract's intIdentityFloor; the address is on the reserved .example domain."
+    },
+    {
       "name": "sample-data EcomOrders",
       "mode": "Merge",
       "providerType": "SqlTable",

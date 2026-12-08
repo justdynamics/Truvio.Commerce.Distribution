@@ -1,0 +1,32 @@
+﻿"paragraphUniqueId": 5f0c2f54-3a71-4c0e-9d1b-6a0f3d4e9b03
+"sourceParagraphId": 90101
+"sortOrder": 1
+"itemType": "Swift-v2_App"
+"header": "Invite user"
+"template": ""
+"colorSchemeId": ""
+"moduleSystemName": "UserCreate"
+"moduleSettings": |-
+  <?xml version="1.0" encoding="utf-8"?>
+  <Settings>
+    <CreateUserTemplate>UserCreate_Invite.cshtml</CreateUserTemplate>
+    <Source>Inherit</Source>
+    <AddUserToGroupBasedOnCustomerNumber>True</AddUserToGroupBasedOnCustomerNumber>
+    <UserGroups></UserGroups>
+    <UserSelectableGroups>1325,1270</UserSelectableGroups>
+    <EmailTemplate>UserInviteColleague.cshtml</EmailTemplate>
+    <SenderName></SenderName>
+    <SenderEmail></SenderEmail>
+    <EmailSubject>You have been invited</EmailSubject>
+    <RedirectAfterSubmission>Default.aspx?Id=8</RedirectAfterSubmission>
+    <RedirectAfterApproval></RedirectAfterApproval>
+    <LoginPageId>Default.aspx?Id=65</LoginPageId>
+    <CreatePasswordPageId>Default.aspx?Id=64</CreatePasswordPageId>
+  </Settings>
+"fields":
+  "GlobalRecordPageGuid": "5f0c2f54-3a71-4c0e-9d1b-6a0f3d4e9b01"
+  "Id": "100991"
+  "ItemInstanceType": ""
+  "Sort": 0
+  "Title": "Invite user"
+"columnId": 1

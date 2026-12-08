@@ -17,6 +17,7 @@
     <OrderListTemplate>Orders_List.cshtml</OrderListTemplate>
     <DetailTemplate>Orders_Details.cshtml</DetailTemplate>
     <EmailTemplate></EmailTemplate>
+    <ShoppingCartLink>Default.aspx?Id=55</ShoppingCartLink>
     <LedgerType></LedgerType>
     <LedgerFlowStates></LedgerFlowStates>
   </Settings>

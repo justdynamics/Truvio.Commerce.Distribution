@@ -3,7 +3,7 @@
   "from": "base@4.7.0",
   "add": [],
   "surfaces": [
-    "surface-swift@1.21.0"
+    "surface-swift@1.22.0"
   ],
   "sampleData": false,
   "themes": [

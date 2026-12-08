@@ -9,20 +9,20 @@
 "moduleSettings": |-
   <?xml version="1.0" encoding="utf-8"?>
   <Settings>
-    <ListTemplate>Users_ListImpersonation.cshtml</ListTemplate>
+    <ListTemplate>Users_ListManage.cshtml</ListTemplate>
     <DetailTemplate>UserDetail.cshtml</DetailTemplate>
     <Source>ListOfUsersByCustomerNumber</Source>
     <ChosenUser></ChosenUser>
     <ListUsers></ListUsers>
     <ListUserGroups></ListUserGroups>
-    <ShowInactiveUsers>0</ShowInactiveUsers>
+    <ShowInactiveUsers>1</ShowInactiveUsers>
     <PageSize>10</PageSize>
     <SortBy>Id</SortBy>
     <SortOrder>Ascending</SortOrder>
-    <EmailTemplate></EmailTemplate>
+    <EmailTemplate>UserInviteColleague.cshtml</EmailTemplate>
     <EditUserPageId></EditUserPageId>
-    <CreateUserPageId></CreateUserPageId>
-    <CreatePasswordPageId></CreatePasswordPageId>
+    <CreateUserPageId>Default.aspx?Id=90101</CreateUserPageId>
+    <CreatePasswordPageId>Default.aspx?Id=64</CreatePasswordPageId>
     <RedirectAfterImpersonation>Default.aspx?Id=24</RedirectAfterImpersonation>
   </Settings>
 "fields":

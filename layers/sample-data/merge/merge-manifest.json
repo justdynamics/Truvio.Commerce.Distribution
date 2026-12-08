@@ -2660,6 +2660,21 @@
     },
     {
       "providerType": "SqlTable",
+      "table": "EcomTrackAndTrace",
+      "nameColumn": null,
+      "compareColumns": null,
+      "xmlColumns": [],
+      "resolveLinksInColumns": [],
+      "serviceCaches": [],
+      "schemaSync": null,
+      "entryId": "sql/EcomTrackAndTrace",
+      "files": [
+        "_sql/EcomTrackAndTrace/100195.yml",
+        "_sql/EcomTrackAndTrace/_meta.yml"
+      ]
+    },
+    {
+      "providerType": "SqlTable",
       "table": "EcomOrders",
       "nameColumn": null,
       "compareColumns": null,

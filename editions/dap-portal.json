@@ -49,6 +49,7 @@
       "orders.quotes.states",
       "orders.quotes.submitted",
       "orders.shipping-methods.active",
+      "orders.track-and-trace.schemes",
       "pim.assortments.active",
       "pim.assortments.anonymous-range",
       "pim.assortments.built",
