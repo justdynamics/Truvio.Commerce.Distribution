@@ -1,0 +1,424 @@
+{
+  "_comment": "Behaviour checks of the standard account functions on a swift-demo site with sample data. Run with Invoke-StorefrontFlows.ps1; the step format is the Foundry's tools/demo-gate/flow-runner.mjs. {{run}} becomes a value unique to the run.",
+  "flows": [
+    {
+      "name": "Reorder from the order page puts the order's items in an empty cart",
+      "function": "reorder",
+      "persona": "buyer",
+      "steps": [
+        {
+          "name": "open sign-in",
+          "open": "/en-us/sign-in/sign-in"
+        },
+        {
+          "name": "cookie choice",
+          "click": "#dwCookieAcceptAll"
+        },
+        {
+          "name": "the page reloads without the cookie dialog",
+          "wait": "body:not(:has(#dwCookieModal))"
+        },
+        {
+          "fill": "#Username",
+          "secret": "username"
+        },
+        {
+          "fill": "#Password",
+          "secret": "password"
+        },
+        {
+          "name": "sign in",
+          "click": "#SignIn"
+        },
+        {
+          "name": "signed in",
+          "wait": "body:not(:has(#Password))"
+        },
+        {
+          "name": "start from an empty cart",
+          "open": "/en-us/cart?cartcmd=emptycart"
+        },
+        {
+          "open": "/en-us/customer-center/my-orders?OrderId=TCO-0025"
+        },
+        {
+          "name": "the cart is empty",
+          "assert": ".js-cart-qty",
+          "number": 0
+        },
+        {
+          "name": "reorder",
+          "click": "[data-swift-reorder]"
+        },
+        {
+          "name": "lands on the cart",
+          "wait": "body:not(:has([data-swift-reorder]))"
+        },
+        {
+          "open": "/en-us/cart"
+        },
+        {
+          "name": "the cart holds the first product",
+          "assert": "body",
+          "text": "TC-CTR-0046"
+        },
+        {
+          "name": "and the second",
+          "assert": "body",
+          "text": "TC-DSC-0027"
+        },
+        {
+          "open": "/en-us/customer-center/my-orders"
+        },
+        {
+          "name": "all six items are in the cart",
+          "assert": ".js-cart-qty",
+          "number": 6
+        }
+      ]
+    },
+    {
+      "name": "Reorder from the order list",
+      "function": "reorder",
+      "persona": "buyer",
+      "steps": [
+        {
+          "name": "open sign-in",
+          "open": "/en-us/sign-in/sign-in"
+        },
+        {
+          "name": "cookie choice",
+          "click": "#dwCookieAcceptAll"
+        },
+        {
+          "name": "the page reloads without the cookie dialog",
+          "wait": "body:not(:has(#dwCookieModal))"
+        },
+        {
+          "fill": "#Username",
+          "secret": "username"
+        },
+        {
+          "fill": "#Password",
+          "secret": "password"
+        },
+        {
+          "name": "sign in",
+          "click": "#SignIn"
+        },
+        {
+          "name": "signed in",
+          "wait": "body:not(:has(#Password))"
+        },
+        {
+          "name": "start from an empty cart",
+          "open": "/en-us/cart?cartcmd=emptycart"
+        },
+        {
+          "open": "/en-us/customer-center/my-orders"
+        },
+        {
+          "name": "the cart is empty",
+          "assert": ".js-cart-qty",
+          "number": 0
+        },
+        {
+          "name": "open the row menu",
+          "click": "tr:has-text('TCO-0025') button[data-bs-toggle=dropdown]"
+        },
+        {
+          "name": "reorder",
+          "click": "tr:has-text('TCO-0025') [data-swift-reorder]"
+        },
+        {
+          "name": "lands on the cart",
+          "wait": "body:not(:has([data-swift-order-list]))"
+        },
+        {
+          "open": "/en-us/customer-center/my-orders"
+        },
+        {
+          "name": "all six items are in the cart",
+          "assert": ".js-cart-qty",
+          "number": 6
+        }
+      ]
+    },
+    {
+      "name": "The account admin invites a colleague, who then appears in the list",
+      "function": "customer-managed users",
+      "persona": "accountAdmin",
+      "steps": [
+        {
+          "name": "open sign-in",
+          "open": "/en-us/sign-in/sign-in"
+        },
+        {
+          "name": "cookie choice",
+          "click": "#dwCookieAcceptAll"
+        },
+        {
+          "name": "the page reloads without the cookie dialog",
+          "wait": "body:not(:has(#dwCookieModal))"
+        },
+        {
+          "fill": "#Username",
+          "secret": "username"
+        },
+        {
+          "fill": "#Password",
+          "secret": "password"
+        },
+        {
+          "name": "sign in",
+          "click": "#SignIn"
+        },
+        {
+          "name": "signed in",
+          "wait": "body:not(:has(#Password))"
+        },
+        {
+          "open": "/en-us/account/users"
+        },
+        {
+          "name": "invite user",
+          "click": "[data-swift-invite-user]"
+        },
+        {
+          "fill": "#InviteName",
+          "value": "Flow Colleague {{run}}"
+        },
+        {
+          "fill": "#InviteEmail",
+          "value": "flow-{{run}}@example.com"
+        },
+        {
+          "name": "choose the buyer role",
+          "click": "label:has-text('Customers')"
+        },
+        {
+          "name": "send",
+          "click": "[data-swift-invite-form] button[type=submit]"
+        },
+        {
+          "name": "back on the list",
+          "wait": "[data-swift-user-list]",
+          "timeoutMs": 30000
+        },
+        {
+          "open": "/en-us/account/users?search=flow-{{run}}"
+        },
+        {
+          "name": "the invited user is listed",
+          "assert": "[data-swift-user-list] tbody",
+          "text": "flow-{{run}}@example.com"
+        },
+        {
+          "name": "with the chosen role",
+          "assert": "[data-swift-user-role]",
+          "text": "Customers"
+        },
+        {
+          "name": "as invited",
+          "assert": "[data-swift-user-status]",
+          "text": "Invited"
+        }
+      ]
+    },
+    {
+      "name": "The favourites list names its products",
+      "function": "favourites",
+      "persona": "buyer",
+      "steps": [
+        {
+          "name": "open sign-in",
+          "open": "/en-us/sign-in/sign-in"
+        },
+        {
+          "name": "cookie choice",
+          "click": "#dwCookieAcceptAll"
+        },
+        {
+          "name": "the page reloads without the cookie dialog",
+          "wait": "body:not(:has(#dwCookieModal))"
+        },
+        {
+          "fill": "#Username",
+          "secret": "username"
+        },
+        {
+          "fill": "#Password",
+          "secret": "password"
+        },
+        {
+          "name": "sign in",
+          "click": "#SignIn"
+        },
+        {
+          "name": "signed in",
+          "wait": "body:not(:has(#Password))"
+        },
+        {
+          "open": "/en-us/customer-center/my-favorites"
+        },
+        {
+          "name": "a product name shows",
+          "assert": "[data-swift-favorite-item]:visible",
+          "text": "Truvio Stock Item 06"
+        }
+      ]
+    },
+    {
+      "name": "The quantity beside Add to cart reaches the cart",
+      "function": "favourites",
+      "persona": "buyer",
+      "steps": [
+        {
+          "name": "open sign-in",
+          "open": "/en-us/sign-in/sign-in"
+        },
+        {
+          "name": "cookie choice",
+          "click": "#dwCookieAcceptAll"
+        },
+        {
+          "name": "the page reloads without the cookie dialog",
+          "wait": "body:not(:has(#dwCookieModal))"
+        },
+        {
+          "fill": "#Username",
+          "secret": "username"
+        },
+        {
+          "fill": "#Password",
+          "secret": "password"
+        },
+        {
+          "name": "sign in",
+          "click": "#SignIn"
+        },
+        {
+          "name": "signed in",
+          "wait": "body:not(:has(#Password))"
+        },
+        {
+          "name": "start from an empty cart",
+          "open": "/en-us/cart?cartcmd=emptycart"
+        },
+        {
+          "open": "/en-us/customer-center/my-favorites?FavoriteListId=100401"
+        },
+        {
+          "name": "the cart is empty",
+          "assert": ".js-cart-qty",
+          "number": 0
+        },
+        {
+          "name": "type 7",
+          "fill": "article[data-product-id] input[name=Quantity]",
+          "value": "7"
+        },
+        {
+          "name": "add to cart",
+          "click": "article[data-product-id] .js-add-to-cart-button"
+        },
+        {
+          "name": "seven items are in the cart",
+          "assert": ".js-cart-qty",
+          "number": 7
+        }
+      ]
+    },
+    {
+      "name": "An order with a reference and tracking shows both",
+      "function": "order details",
+      "persona": "buyer",
+      "steps": [
+        {
+          "name": "open sign-in",
+          "open": "/en-us/sign-in/sign-in"
+        },
+        {
+          "name": "cookie choice",
+          "click": "#dwCookieAcceptAll"
+        },
+        {
+          "name": "the page reloads without the cookie dialog",
+          "wait": "body:not(:has(#dwCookieModal))"
+        },
+        {
+          "fill": "#Username",
+          "secret": "username"
+        },
+        {
+          "fill": "#Password",
+          "secret": "password"
+        },
+        {
+          "name": "sign in",
+          "click": "#SignIn"
+        },
+        {
+          "name": "signed in",
+          "wait": "body:not(:has(#Password))"
+        },
+        {
+          "open": "/en-us/customer-center/my-orders?OrderId=TCO-0027"
+        },
+        {
+          "name": "customer reference",
+          "assert": "[data-swift-order-reference]",
+          "text": "PO-48213"
+        },
+        {
+          "name": "tracking link",
+          "assert": "a[data-swift-order-tracking][href='https://carrier.example/track?number=TC-SHIP-000027']",
+          "text": "TC-SHIP-000027"
+        }
+      ]
+    },
+    {
+      "name": "An order without them shows nothing",
+      "function": "order details",
+      "persona": "buyer",
+      "steps": [
+        {
+          "name": "open sign-in",
+          "open": "/en-us/sign-in/sign-in"
+        },
+        {
+          "name": "cookie choice",
+          "click": "#dwCookieAcceptAll"
+        },
+        {
+          "name": "the page reloads without the cookie dialog",
+          "wait": "body:not(:has(#dwCookieModal))"
+        },
+        {
+          "fill": "#Username",
+          "secret": "username"
+        },
+        {
+          "fill": "#Password",
+          "secret": "password"
+        },
+        {
+          "name": "sign in",
+          "click": "#SignIn"
+        },
+        {
+          "name": "signed in",
+          "wait": "body:not(:has(#Password))"
+        },
+        {
+          "open": "/en-us/customer-center/my-orders?OrderId=TCO-0025"
+        },
+        {
+          "name": "the order page",
+          "assert": "body:has(h1:text-is('Order Details')):not(:has([data-swift-order-reference])):not(:has([data-swift-order-tracking])):not(:has([data-swift-order-documents]))",
+          "text": "TCO-0025"
+        }
+      ]
+    }
+  ]
+}

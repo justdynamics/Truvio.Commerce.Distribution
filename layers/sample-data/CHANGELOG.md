@@ -1,5 +1,12 @@
 # Changelog — sample-data
 
+## 6.8.0 (2026-12-08)
+
+**MINOR. One order with a customer reference and a tracking link.** `TCO-0027` gets `OrderReference` `PO-48213`
+and tracking number `TC-SHIP-000027` on the new `EcomTrackAndTrace` row 100195 (Merge, fenced to that id), for
+the order page of surface-swift 1.22.0. The ledger gains `orders.track-and-trace`, also in the swift-demo,
+dap-portal and headless-demo editions; a customer copy drops it with the row. 2,235 rows in 48 tables.
+
 ## 6.7.0 (2026-12-03)
 
 **MINOR. The pick-up point the Customer pickup method offers (Foundry #1704, owner ruling

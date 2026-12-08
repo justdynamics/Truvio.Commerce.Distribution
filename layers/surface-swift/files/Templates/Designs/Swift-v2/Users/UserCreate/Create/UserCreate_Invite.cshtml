@@ -1,0 +1,108 @@
+@inherits ViewModelTemplate<UserCreateViewModel>
+@using Dynamicweb.Frontend
+@using Dynamicweb.Rendering
+@using Dynamicweb.Security.UserManagement
+@using Dynamicweb.Users.Frontend
+@using Dynamicweb.Users.Frontend.UserCreate
+
+@{
+    // The invited user gets the customer number and account of the signed-in user (app setting Source = Inherit).
+    var parentPage = Pageview.Page.Parent;
+    string parentUrl = parentPage is not null ? SearchEngineFriendlyURLs.GetFriendlyUrl($"default.aspx?ID={parentPage.ID}") : string.Empty;
+    string customerNumber = (UserContext.Current.ImpersonatingUser ?? UserContext.Current.User)?.CustomerNumber ?? string.Empty;
+    var roles = Model.SelectableUserGroups.ToList();
+    string postedRole = Dynamicweb.Context.Current?.Request.Form["GroupIds"] ?? string.Empty;
+    string selectedRole = roles.Any(r => r.Id.ToString() == postedRole) ? postedRole : roles.FirstOrDefault()?.Id.ToString() ?? string.Empty;
+
+    string error = Model.Result switch
+    {
+        UserCreateResultType.None => string.Empty,
+        UserCreateResultType.EmailAlreadyExists => Translate("A user with this email address already exists"),
+        UserCreateResultType.InvalidEmail => Translate("The email address is invalid"),
+        UserCreateResultType.UserNameAlreadyExists => Translate("A user with these credentials already exists"),
+        _ => Translate("The user could not be invited")
+    };
+}
+
+@if (parentPage is not null)
+{
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-4">
+            <li class="breadcrumb-item"><a href="@(parentUrl)">@(parentPage.GetDisplayName())</a></li>
+            <li class="breadcrumb-item active" aria-current="page">@(Pageview.Page.GetDisplayName())</li>
+        </ol>
+    </nav>
+}
+
+<div class="card mb-4" style="max-width: 40rem;">
+    <div class="card-body">
+        <h1 class="h4 mb-2">@(Pageview.Page.GetDisplayName())</h1>
+        <p class="text-muted">@Translate("Your colleague gets an email with a link to set a password, and can then order for your company.")</p>
+
+        <div class="alert alert-danger" role="alert" data-swift-invite-error hidden="@(string.IsNullOrEmpty(error))">@(!string.IsNullOrEmpty(error) ? error : Translate("The user could not be invited"))</div>
+
+        <form method="post" data-swift-invite-form>
+            <div class="form-floating mb-3">
+                <input type="text" class="form-control" name="Name" id="InviteName" placeholder="@Translate("Name")" value="@(Model.Name)" autocomplete="off" required />
+                <label for="InviteName">@Translate("Name")</label>
+            </div>
+
+            <div class="form-floating mb-3">
+                <input type="email" class="form-control" name="Email" id="InviteEmail" placeholder="@Translate("Email")" value="@(Model.Email)" autocomplete="off" required oninput="this.form.elements['UserName'].value = this.value" />
+                <label for="InviteEmail">@Translate("Email")</label>
+            </div>
+            <input type="hidden" name="UserName" value="@(Model.Email)" />
+            @* Saved with the user at once. The app itself stores the number only after the mail was sent, and refuses a number the signed-in user may not act for. *@
+            <input type="hidden" name="CustomerNumber" value="@(customerNumber)" />
+
+            @if (roles.Count > 1)
+            {
+                <fieldset class="mb-4">
+                    <legend class="fs-6 fw-bold">@Translate("Role")</legend>
+                    @foreach (var role in roles)
+                    {
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="GroupIds" id="InviteRole_@(role.Id)" value="@(role.Id)" checked="@(role.Id.ToString() == selectedRole)" />
+                            <label class="form-check-label" for="InviteRole_@(role.Id)">@Translate(role.Name)</label>
+                        </div>
+                    }
+                </fieldset>
+            }
+            else if (roles.Count == 1)
+            {
+                <input type="hidden" name="GroupIds" value="@(selectedRole)" />
+            }
+
+            <div class="hstack gap-2 justify-content-end">
+                @if (parentPage is not null)
+                {
+                    <a href="@(parentUrl)" class="btn btn-outline-secondary" data-dw-button>@Translate("Cancel")</a>
+                }
+                <button type="submit" name="Cmd" value="createuser" class="btn btn-primary" data-dw-button="primary">@Translate("Send invitation")</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // The app saves the user first and mails second; a site whose mail server does not answer would show the platform's
+    // error text instead of the list. Send the form here and say what happened. Without script it posts as usual.
+    document.querySelector('[data-swift-invite-form]').addEventListener('submit', async function (event) {
+        event.preventDefault();
+        const form = event.currentTarget, button = event.submitter || form.querySelector('[type=submit]'), error = document.querySelector('[data-swift-invite-error]');
+        const data = new FormData(form);
+        data.set('Cmd', 'createuser');
+        button.disabled = true;
+        try {
+            const response = await fetch(form.getAttribute('action') || window.location.href, { method: 'POST', body: data });
+            const html = await response.text();
+            const reply = new DOMParser().parseFromString(html, 'text/html');
+            const refused = reply.querySelector('[data-swift-invite-error]:not([hidden])');
+            if (response.redirected && response.ok) { window.location.href = response.url; return; }
+            if (html.includes('Dynamicweb.Mailing.EmailException')) { window.location.href = '@(parentUrl)?InvitationMail=failed'; return; }
+            if (refused) { error.textContent = refused.textContent; }
+        } catch { /* the general message below */ }
+        error.hidden = false;
+        button.disabled = false;
+    });
+</script>

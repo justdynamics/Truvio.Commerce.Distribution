@@ -212,7 +212,7 @@
     {
       "name": "sample-data",
       "kind": "sample-data",
-      "version": "6.7.0",
+      "version": "6.8.0",
       "status": "active"
     },
     {
@@ -230,7 +230,7 @@
     {
       "name": "surface-swift",
       "kind": "surface",
-      "version": "1.21.0",
+      "version": "1.22.0",
       "status": "active"
     },
     {

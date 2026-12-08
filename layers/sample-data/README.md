@@ -80,13 +80,14 @@ the layer exactly as a local one does.
 | Category fields and specs | `EcomProductCategory`, `EcomProductCategoryTranslation`, `EcomProductCategoryField`, `EcomProductCategoryFieldTranslation`, `EcomProductCategoryFieldValue`, `EcomFieldDisplayGroups`, `EcomFieldDisplayGroupTranslation`, `EcomFieldDisplayGroupFields` | 577 |
 | Imagery, documents, relations | `EcomDetailsGroup`, `EcomDetailsGroupTranslation`, `EcomDetails`, `EcomProductsRelatedGroups`, `EcomProductsRelated` | 710 |
 | Identities, orders, quotes, carts, returns | `AccessUser`, `AccessUserGroupRelation`, `AccessUserSecondaryRelation`, `EcomOrders`, `EcomOrderLines`, `EcomRmas`, `EcomRmaOrderLines`, `EcomRmaComments` | 117 |
+| Order tracking | `EcomTrackAndTrace` | 1 |
 | Pick-up point | `EcomStockLocation`, `EcomStockLocationTranslations` | 2 |
 | Favourite lists | `EcomCustomerFavoriteLists`, `EcomCustomerFavoriteProducts` | 11 |
 | Product field settings | `EcomProductField` | 6 |
 | PIM structure | `EcomShops`, `EcomShopLanguageRelation`, `EcomCompletionRules`, `DynamicStructures`, `DynamicStructureLevels` | 9 |
 | Assortments | `EcomAssortments`, `EcomAssortmentGroupRelations`, `EcomAssortmentPermissions`, `EcomAssortmentItems` | 117 |
 
-2,234 rows in 47 tables. The per-table figures are `layer.json` `costHints.expectedRows`; the
+2,235 rows in 48 tables. The per-table figures are `layer.json` `costHints.expectedRows`; the
 counts an edition asserts are `EcomProducts` **97** and `EcomGroups` **21**.
 
 `EcomGroups` 21 is **16 browsable storefront groups + 5 PIM groups**, and the two trees sit in
@@ -191,6 +192,14 @@ sets the password, proves sign-in and stores the credential outside the repo. Th
 same for a local and an online build, and merge never overwrites the password it set. The
 buyer's second profile `100105` needs no password: DW authenticates the Login row of a user
 name, which is `100101` (see [Switch account](#switch-account-one-login-two-profiles)).
+
+## The order with a reference and tracking (6.8.0)
+
+Order `TCO-0027`, the buyer's most recent completed order, carries a customer reference (`PO-48213`) and a
+tracking number on carrier `EcomTrackAndTrace` 100195, so the order page shows both. Every other sample order
+has neither, so the same page shows that nothing appears when an order has nothing. No sample order has a
+document: documents are an order field of the file type, which the Serializer does not create.
+A customer copy writes its own orders and does not carry the carrier row.
 
 ## The pick-up point (6.7.0)
 
