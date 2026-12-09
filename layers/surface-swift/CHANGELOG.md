@@ -1,5 +1,29 @@
 ﻿# Changelog — surface-swift
 
+## 1.23.0 (2026-12-09)
+
+**MINOR. A product list row shows two or three specifications in place of the description (Foundry
+#1765 step 5, owner ruling `plp-step5-build-now-2026-12-03`).**
+
+- New overlay file `Templates/Designs/Swift-v2/Paragraph/Swift-v2_ProductShortDescription.cshtml`, an
+  override of the stock Swift 2.5.0 file. In a product list row it reads the field display group
+  `tc_list` (`GetProductDisplayGroupFieldsByGroupSystemNames`) and shows up to three of its fields that
+  carry a value on the product, in the group's order, as a definition list ("label: value"). The
+  description stays in the row as `schema.org` metadata (`<meta itemprop="disambiguatingDescription">`).
+  With no `tc_list` group, no member field on the product's category or no value, the row shows the
+  description as stock does. Outside a list row (the product page, a related products card) the
+  output is the stock markup.
+- `Swift-v2_ProductListItemRepeater.cshtml` sets the context item `TcListRow` while it renders its rows
+  and removes it after the last one; that is how the template knows it is in a list row.
+- The cell states which way it went, for the Foundry measurement `PLP-SPECS-01`:
+  `data-td-list-specs="shown"` with `data-td-list-specs-count`, `"empty"` (fields marked, no value on
+  this product) or `"none"` (no field marked).
+- `surface.contract-notes.json` `listFieldDisplayGroupBound`: surface-swift names `tc_list` and creates
+  none; sample-data 6.9.0 ships it, a customer data layer from `specFields[].list`.
+
+The layout of the row is theme-default 2.12.0's (block #41). Editions base-swift, cpq-demo and
+swift-demo re-pinned.
+
 ## 1.22.0 (2026-12-08)
 
 **MINOR. Four standard account functions: reorder, customer-managed users, usable favourites, fuller order

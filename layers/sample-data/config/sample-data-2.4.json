@@ -247,7 +247,7 @@
       "mode": "Merge",
       "providerType": "SqlTable",
       "table": "EcomFieldDisplayGroups",
-      "where": "FieldDisplayGroupSystemName = 'tc_specs'",
+      "where": "(FieldDisplayGroupSystemName = 'tc_specs' OR FieldDisplayGroupSystemName = 'tc_list')",
       "_why": "Merge by identity id. Harvest only AFTER the source-host rekey to 100120 (plan.md (b) step 12): the id is referenced by int columns in the next two tables and is never remapped by the engine."
     },
     {
@@ -255,7 +255,7 @@
       "mode": "Merge",
       "providerType": "SqlTable",
       "table": "EcomFieldDisplayGroupTranslation",
-      "where": "FieldDisplayGroupTranslationGroupSystemName = 'tc_specs'",
+      "where": "(FieldDisplayGroupTranslationGroupSystemName = 'tc_specs' OR FieldDisplayGroupTranslationGroupSystemName = 'tc_list')",
       "_why": "Merge: carries the rekeyed group id in FieldDisplayGroupTranslationGroupId."
     },
     {
@@ -264,7 +264,7 @@
       "providerType": "SqlTable",
       "table": "EcomFieldDisplayGroupFields",
       "where": "FieldDisplayGroupFieldSystemName LIKE 'ProductCategory|tc[_]%'",
-      "_why": "Merge: 28 qualified members; key embeds the rekeyed group id; '|' is sanitised to '_' in file names only (FlatFileStore.cs:133-141)."
+      "_why": "Merge: 28 qualified members of tc_specs and, since 6.9.0, 12 of tc_list; key embeds the rekeyed group id; '|' is sanitised to '_' in file names only (FlatFileStore.cs:133-141)."
     },
     {
       "name": "sample-data EcomDetailsGroup",

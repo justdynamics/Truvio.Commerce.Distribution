@@ -1,0 +1,9 @@
+﻿"ownership":
+  "mode": "merge"
+"FieldDisplayGroupId": 100121
+"FieldDisplayGroupName": "In the product list"
+"FieldDisplayGroupFieldIds": "ProductCategory|tc_commerce|tcPriceUnit,ProductCategory|tc_commerce|tcMinimumOrderQuantity,ProductCategory|tc_commerce|tcWarrantyTerm,ProductCategory|tc_content|tcDatasheetCode,ProductCategory|tc_content|tcRevision,ProductCategory|tc_content|tcCertification,ProductCategory|tc_product_structure|tcDimensions,ProductCategory|tc_product_structure|tcNetWeight,ProductCategory|tc_product_structure|tcMaterialClass,ProductCategory|tc_users|tcAccountTerms,ProductCategory|tc_users|tcOrderChannel,ProductCategory|tc_users|tcAssortmentScope"
+"FieldDisplayGroupSortIndex": 2
+"FieldDisplayGroupShopIds": 
+"FieldDisplayGroupAvailableInFrontend": true
+"FieldDisplayGroupSystemName": "tc_list"

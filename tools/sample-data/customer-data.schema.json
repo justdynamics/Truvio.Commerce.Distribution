@@ -232,7 +232,7 @@
         "groups": {
           "type": "array",
           "minItems": 1,
-          "description": "The storefront tree, two levels. A top group is one data model and one product category in the PIM; its specFields are the spec table and the completeness fields of every product under it.",
+          "description": "The storefront tree, two levels. A top group is one data model and one product category in the PIM; its specFields are the spec table and the completeness fields of every product under it, and the ones marked list are what its product list rows show in place of the description.",
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -281,6 +281,10 @@
                     "facet": {
                       "type": "boolean",
                       "description": "The field the storefront index offers as the facet of this product category (one per top group)."
+                    },
+                    "list": {
+                      "type": "boolean",
+                      "description": "Show this field in the product list row in place of the description, as label: value (Foundry #1765). Mark two or three per top group; more than three is refused. A top group with none marked shows the description."
                     }
                   }
                 }

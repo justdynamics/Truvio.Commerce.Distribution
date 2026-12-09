@@ -67,6 +67,7 @@ Paths are relative to the layer root. Every row file is one row: the file name i
 | Prices: list, customer group, quantity tiers, contract | `merge/_sql/EcomPrices/TC-PRICE-*.yml` (221) | `PriceAmount`, `PriceQuantity`, `PriceCurrency` (USD; see [Currency](#currency)) |
 | Variant axes and options | `merge/_sql/EcomVariantGroups/`, `merge/_sql/EcomVariantsOptions/` | `VariantGroupName`, `VariantOptionName` |
 | Specification fields and values | `merge/_sql/EcomProductCategory*/`, `EcomProductCategoryField*/`, `EcomProductCategoryFieldValue/` | category and field labels (`*Name`, `*Label`), `FieldValueValue` |
+| The product page spec table and the product list row (6.9.0) | `merge/_sql/EcomFieldDisplayGroups/100120.yml` (`tc_specs`) and `100121.yml` (`tc_list`), `EcomFieldDisplayGroupTranslation/`, `EcomFieldDisplayGroupFields/<group id>$$ProductCategory_<category>_<field>.yml` | the members of each group; `FieldDisplayGroupFieldIds` written from them. See [The product list row](#the-product-list-row) |
 | Images and documents per product | `merge/_sql/EcomDetails/TC-DETAIL-*`, `TC-DOC-*`, `TC-GAL-*`, `TC-HOVER-*` | `DetailValue` (a `/Files/...` path), `DetailsName`, `DetailsKeywords`, `DetailDescription` |
 | Related products | `merge/_sql/EcomProductsRelated/`, `EcomProductsRelatedGroups/` | related group names; the pairs themselves are keys |
 | Bundles and BOM slots | `merge/_sql/EcomProductItems/TC-BOM-*.yml` | `ProductItemName`; the slot keys stay |
@@ -112,6 +113,41 @@ the keys.
 | `TCSHOP-PIM` and its name `Truvio PIM` | The index field `DATAMODEL_Truvio_PIM` is derived from the shop name and the workspace level `100171` reads it. Renaming the shop means renaming that level's field too. |
 | The `TC*` key families (`TCGRP-*`, `TCDM-*`, `TCPROD*`, `TCVG-*`, `TCVGR-*`, `TCVO-*`, `TC-PRICE-*`, `TC-BOM-*`, `TC-DETAIL-*`, `TC-DOC-*`, `TC-GAL-*`, `TC-HOVER-*`, `TCREL-*`, `TCO-*`, `TCFIELD-*`, `TCASRT-*`, `tc_*`) | Every predicate in `config/sample-data-2.4.json` fences its rows with a `where` on these prefixes. A key outside the fence is neither harvested nor recognised as this layer's. |
 | The reserved int ids (`layer.json` `costHints.reservedKeyNote`) | Written verbatim with `IDENTITY_INSERT`; other rows point at them. |
+
+## The product list row
+
+Since sample-data 6.9.0 and surface-swift 1.23.0 (Foundry #1765 step 5) a product list row shows two or
+three specifications, as "label: value", in place of the description. The fields are the members of the
+field display group `tc_list` (id 100121); surface-swift's short description template reads that group in
+a list row and shows up to three of its fields that carry a value on the product, in the group's order.
+A row whose product has no value in any of them shows its description, and so does every row when the
+copy carries no `tc_list` group.
+
+In the customer data file, mark the fields on the top group with `"list": true`:
+
+```json
+{"key": "fasteners", "name": "Fasteners", "specFields": [
+  {"key": "material", "label": "Material", "facet": true, "list": true},
+  {"key": "size", "label": "Size", "list": true},
+  {"key": "packSize", "label": "Pack size", "list": true},
+  {"key": "standard", "label": "Standard"}
+]}
+```
+
+- Two or three per top group. More than three is refused (the row shows three at most); one is
+  accepted with a warning.
+- Pick short values that tell products apart: a size, a material, a pack. Not what the row already
+  shows (stock, price, the item number), and not a sentence: three items should fit one line at desktop
+  width, and the row clamps them to two lines on a phone.
+- The generator writes the `tc_list` member rows in input order and its `FieldDisplayGroupFieldIds`
+  from them; with no field marked the copy carries no `tc_list` group and its configRow is dropped.
+  The report prints the fields per top group.
+
+By hand: keep `EcomFieldDisplayGroups/100121.yml` and its translation, and give it one
+`EcomFieldDisplayGroupFields` row per field (`FieldDisplayGroupFieldGroupId` 100121,
+`FieldDisplayGroupFieldSystemName` `ProductCategory|<category>|<field>`, a sort order), then write the
+same names, comma separated, into the group's `FieldDisplayGroupFieldIds`. On a live site a merchandiser
+changes them in Settings > Ecommerce > Field display groups.
 
 ## Re-keying safely
 

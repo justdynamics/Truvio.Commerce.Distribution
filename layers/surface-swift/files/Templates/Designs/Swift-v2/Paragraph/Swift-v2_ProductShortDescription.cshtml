@@ -1,0 +1,110 @@
+@inherits Dynamicweb.Rendering.ViewModelTemplate<Dynamicweb.Frontend.ParagraphViewModel>
+@*
+	Swift-v2_ProductShortDescription - an OVERRIDE of the stock Swift 2.5.0 file of the same path (surface-swift
+	1.23.0, Foundry #1765 step 5). Paragraphs name this template, so it takes effect the moment the layer is on disk.
+
+	WHAT IT ADDS. In a product list row, two or three specifications in place of the vendor's sentence. The fields
+	are the members of the field display group with system name tc_list ("In the product list"), which a data layer
+	ships: the sample-data layer marks three per product category, and a customer data file marks them with
+	catalogue.groups[].specFields[].list. A merchandiser changes them in Settings > Ecommerce > Field display groups.
+
+	HOW. The list repeater (Swift-v2_ProductListItemRepeater.cshtml, this layer) sets the context item TcListRow
+	while it renders its rows. Only there, and only when the product carries a value in at least one tc_list field,
+	the cell shows up to three of them as "label: value" in the group's order. The description stays in the row as
+	schema.org metadata. With no tc_list group, no member field on the product's category or no value, the row shows
+	the description as stock does. Outside a list row (the product page, a related products card) the output is
+	the stock markup: the branch is not taken.
+
+	The cell says which way it went, for the measurement (Foundry PLP-SPECS-01): data-td-list-specs="shown" with
+	data-td-list-specs-count, "empty" (fields marked, no value on this product) or "none" (no field marked).
+*@
+@using Dynamicweb.Ecommerce.ProductCatalog
+
+@functions {
+	const int MaxListSpecs = 3;
+
+	static string SpecText(FieldValueViewModel field)
+	{
+		if (field?.Value is null)
+		{
+			return string.Empty;
+		}
+		if (field.Value is List<FieldOptionValueViewModel> options)
+		{
+			return string.Join(", ", options.Select(o => o?.Name).Where(n => !string.IsNullOrWhiteSpace(n)));
+		}
+		return field.Value.ToString()?.Trim() ?? string.Empty;
+	}
+}
+
+@{
+	ProductViewModel product = null;
+	if (Dynamicweb.Context.Current.Items.Contains("ProductDetails"))
+	{
+		product = (ProductViewModel)Dynamicweb.Context.Current.Items["ProductDetails"];
+	} else if (Pageview.IsVisualEditorMode) {
+		product = new ProductViewModel();
+		product.ShortDescription = Translate("Find the perfect product for a greener lifestyle");
+	}
+
+	bool inListRow = Dynamicweb.Context.Current.Items.Contains("TcListRow") && Dynamicweb.Context.Current.Items["TcListRow"] is true;
+	string listState = "none";
+	var specs = new List<KeyValuePair<string, string>>();
+
+	if (inListRow && product is object && !string.IsNullOrEmpty(product.Id))
+	{
+		List<FieldGroupViewModel> listGroups = null;
+		try
+		{
+			listGroups = product.GetProductDisplayGroupFieldsByGroupSystemNames(new[] { "tc_list" }, true)?.ToList();
+		}
+		catch (Exception)
+		{
+			listGroups = null;
+		}
+
+		foreach (var group in listGroups ?? new List<FieldGroupViewModel>())
+		{
+			foreach (var field in group?.Fields ?? new List<FieldValueViewModel>())
+			{
+				listState = "empty";
+				string text = SpecText(field);
+				if (!string.IsNullOrEmpty(text) && specs.Count < MaxListSpecs && !string.IsNullOrWhiteSpace(field.Name))
+				{
+					specs.Add(new KeyValuePair<string, string>(field.Name, text));
+				}
+			}
+		}
+		if (specs.Count > 0)
+		{
+			listState = "shown";
+		}
+	}
+}
+
+@if (product is object)
+{
+	if (inListRow && specs.Count > 0)
+	{
+		<div class="mb-0-last-child item_@Model.Item.SystemName.ToLower() td-list-specs" data-td-list-specs="shown" data-td-list-specs-count="@specs.Count">
+			@if (!string.IsNullOrWhiteSpace(product.ShortDescription))
+			{
+				<meta itemprop="disambiguatingDescription" content="@System.Text.RegularExpressions.Regex.Replace(product.ShortDescription, "<[^>]+>", " ").Trim()">
+			}
+			<dl class="td-list-specs__list">
+				@foreach (var spec in specs)
+				{
+					<div class="td-list-specs__item" data-td-list-spec><dt>@spec.Key</dt><dd>@spec.Value</dd></div>
+				}
+			</dl>
+		</div>
+	}
+	else if (inListRow)
+	{
+		<div class="mb-0-last-child item_@Model.Item.SystemName.ToLower()" itemprop="disambiguatingDescription" data-td-list-specs="@listState">@product.ShortDescription</div>
+	}
+	else
+	{
+		<div class="mb-0-last-child item_@Model.Item.SystemName.ToLower()" itemprop="disambiguatingDescription">@product.ShortDescription</div>
+	}
+}

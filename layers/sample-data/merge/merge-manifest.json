@@ -1743,6 +1743,7 @@
       "entryId": "sql/EcomFieldDisplayGroups",
       "files": [
         "_sql/EcomFieldDisplayGroups/100120.yml",
+        "_sql/EcomFieldDisplayGroups/100121.yml",
         "_sql/EcomFieldDisplayGroups/_meta.yml"
       ]
     },
@@ -1757,6 +1758,7 @@
       "schemaSync": null,
       "entryId": "sql/EcomFieldDisplayGroupTranslation",
       "files": [
+        "_sql/EcomFieldDisplayGroupTranslation/tc_list$$ENU.yml",
         "_sql/EcomFieldDisplayGroupTranslation/tc_specs$$ENU.yml",
         "_sql/EcomFieldDisplayGroupTranslation/_meta.yml"
       ]
@@ -1800,6 +1802,18 @@
         "_sql/EcomFieldDisplayGroupFields/100120$$ProductCategory_tc_users_tcCustomerNumber.yml",
         "_sql/EcomFieldDisplayGroupFields/100120$$ProductCategory_tc_users_tcOrderChannel.yml",
         "_sql/EcomFieldDisplayGroupFields/100120$$ProductCategory_tc_users_tcStockStatus.yml",
+        "_sql/EcomFieldDisplayGroupFields/100121$$ProductCategory_tc_commerce_tcMinimumOrderQuantity.yml",
+        "_sql/EcomFieldDisplayGroupFields/100121$$ProductCategory_tc_commerce_tcPriceUnit.yml",
+        "_sql/EcomFieldDisplayGroupFields/100121$$ProductCategory_tc_commerce_tcWarrantyTerm.yml",
+        "_sql/EcomFieldDisplayGroupFields/100121$$ProductCategory_tc_content_tcCertification.yml",
+        "_sql/EcomFieldDisplayGroupFields/100121$$ProductCategory_tc_content_tcDatasheetCode.yml",
+        "_sql/EcomFieldDisplayGroupFields/100121$$ProductCategory_tc_content_tcRevision.yml",
+        "_sql/EcomFieldDisplayGroupFields/100121$$ProductCategory_tc_product_structure_tcDimensions.yml",
+        "_sql/EcomFieldDisplayGroupFields/100121$$ProductCategory_tc_product_structure_tcMaterialClass.yml",
+        "_sql/EcomFieldDisplayGroupFields/100121$$ProductCategory_tc_product_structure_tcNetWeight.yml",
+        "_sql/EcomFieldDisplayGroupFields/100121$$ProductCategory_tc_users_tcAccountTerms.yml",
+        "_sql/EcomFieldDisplayGroupFields/100121$$ProductCategory_tc_users_tcAssortmentScope.yml",
+        "_sql/EcomFieldDisplayGroupFields/100121$$ProductCategory_tc_users_tcOrderChannel.yml",
         "_sql/EcomFieldDisplayGroupFields/_meta.yml"
       ]
     },
