@@ -35,41 +35,41 @@
       "ruling": "std-q31-gateproven-from-record"
     },
     "editions": {
-      "dap-portal": "20261209-072511",
-      "headless-demo": "20261209-073050",
-      "swift-demo": "20261209-072003"
+      "dap-portal": "20261209-145830",
+      "headless-demo": "20261209-150605",
+      "swift-demo": "20261209-145146"
     },
     "releases": {
       "dap-portal": {
         "tag": "editions/dap-portal/2.5.0",
-        "runId": "20261209-072511",
+        "runId": "20261209-145830",
         "host": "foundry-dap.mydwsite4.com",
-        "ts": "2026-12-09T07:28:08Z",
-        "resultsDigest": "sha256:e0a698c945a12a04fa07da93ade1b9ed43fefd44d059e41b9b511d7463254c5f",
+        "ts": "2026-12-09T15:02:18Z",
+        "resultsDigest": "sha256:4a6c455648f4a979daaabeb6c51cb85c51f64691ea169b492bcbe9b19d02bdcd",
         "legacy": false
       },
       "headless-demo": {
         "tag": "editions/headless-demo/3.4.0",
-        "runId": "20261209-073050",
+        "runId": "20261209-150605",
         "host": "foundry-blank-dw10-iteration",
-        "ts": "2026-12-09T07:32:52Z",
-        "resultsDigest": "sha256:fac8901cb363901baf35e7c33307a2b7572983edb59b6e5c6b04e7e4db75daf6",
+        "ts": "2026-12-09T15:08:20Z",
+        "resultsDigest": "sha256:8b7822d10f0350606620fbdf9a5181bd69a8102b4d8430599bdb524a9bceedaf",
         "legacy": false
       },
       "swift-demo": {
         "tag": "editions/swift-demo/5.5.0",
-        "runId": "20261209-072003",
+        "runId": "20261209-145146",
         "host": "foundry.mydwsite4.com",
-        "ts": "2026-12-09T07:22:46Z",
-        "resultsDigest": "sha256:899ec9e55d12ee03d0d990776fe6bdb05981e88d9ba53e62b76f955a4734a129",
+        "ts": "2026-12-09T14:55:14Z",
+        "resultsDigest": "sha256:1e3093fea2082cc4148e35ba0ef635610faf44293a946ff3983d26bc431da4b2",
         "legacy": false
       }
     },
     "proofs": {
       "dap-portal": {
-        "runId": "20261209-072511",
+        "runId": "20261209-145830",
         "release": "editions/dap-portal/2.5.0",
-        "distributionCommit": "fee103b36948141800b85cdaebd00b61c2cdfe47",
+        "distributionCommit": "ca3b0c63534fd547c0e3bcf608ac20da04b436ea",
         "algorithm": "layer-tree/v1",
         "provenTree": {
           "base": {
@@ -77,23 +77,23 @@
             "hash": "sha256:8364ebeaa265b6f4b605ab7827d321f6c09603c2554396d23ef0432c98edcb8c"
           },
           "sample-data": {
-            "version": "6.8.0",
-            "hash": "sha256:8a15a1d3bdb9fdcae1d52efc70dc9d3708dd16603ab99c804d73c32c6f3deaa7"
+            "version": "6.9.0",
+            "hash": "sha256:212479c1904ae26b2127ddf99c455d670a1583ed41d5faf45421ac545f3454d1"
           },
           "surface-dap-portal": {
             "version": "1.1.2",
             "hash": "sha256:f0dadf1e0cd55dbf13f116ac96f23299340f54701600559d58504da04ccfa837"
           },
           "theme-default": {
-            "version": "2.11.1",
-            "hash": "sha256:35380c6398a85b6f79c9e4ea3ab68c86e00c395f29932d9b449346992d57e99c"
+            "version": "2.12.0",
+            "hash": "sha256:a33ad1b8d799fa51866cecbf8c9dac7f1609d1918d81709c6aa964f87311bd9c"
           }
         }
       },
       "headless-demo": {
-        "runId": "20261209-073050",
+        "runId": "20261209-150605",
         "release": "editions/headless-demo/3.4.0",
-        "distributionCommit": "fee103b36948141800b85cdaebd00b61c2cdfe47",
+        "distributionCommit": "ca3b0c63534fd547c0e3bcf608ac20da04b436ea",
         "algorithm": "layer-tree/v1",
         "provenTree": {
           "base": {
@@ -101,8 +101,8 @@
             "hash": "sha256:8364ebeaa265b6f4b605ab7827d321f6c09603c2554396d23ef0432c98edcb8c"
           },
           "sample-data": {
-            "version": "6.8.0",
-            "hash": "sha256:8a15a1d3bdb9fdcae1d52efc70dc9d3708dd16603ab99c804d73c32c6f3deaa7"
+            "version": "6.9.0",
+            "hash": "sha256:212479c1904ae26b2127ddf99c455d670a1583ed41d5faf45421ac545f3454d1"
           },
           "surface-headless": {
             "version": "2.4.2",
@@ -111,9 +111,9 @@
         }
       },
       "swift-demo": {
-        "runId": "20261209-072003",
+        "runId": "20261209-145146",
         "release": "editions/swift-demo/5.5.0",
-        "distributionCommit": "fee103b36948141800b85cdaebd00b61c2cdfe47",
+        "distributionCommit": "ca3b0c63534fd547c0e3bcf608ac20da04b436ea",
         "algorithm": "layer-tree/v1",
         "provenTree": {
           "base": {
@@ -145,16 +145,16 @@
             "hash": "sha256:2610876e8994f5da87a2f368f3a73fc5685c95c80831ce234f0e9f1e6f5ad853"
           },
           "sample-data": {
-            "version": "6.8.0",
-            "hash": "sha256:8a15a1d3bdb9fdcae1d52efc70dc9d3708dd16603ab99c804d73c32c6f3deaa7"
+            "version": "6.9.0",
+            "hash": "sha256:212479c1904ae26b2127ddf99c455d670a1583ed41d5faf45421ac545f3454d1"
           },
           "surface-swift": {
-            "version": "1.22.0",
-            "hash": "sha256:c4355dd593209ea3b2bf87b3fe7fb614736f5f1f59bc1989f6ffe83ec618f390"
+            "version": "1.23.0",
+            "hash": "sha256:06b1dc98e4b9cb9d5829f40135f9df8e455031c899f46492eae82b5b105eaa52"
           },
           "theme-default": {
-            "version": "2.11.1",
-            "hash": "sha256:35380c6398a85b6f79c9e4ea3ab68c86e00c395f29932d9b449346992d57e99c"
+            "version": "2.12.0",
+            "hash": "sha256:a33ad1b8d799fa51866cecbf8c9dac7f1609d1918d81709c6aa964f87311bd9c"
           }
         }
       }
