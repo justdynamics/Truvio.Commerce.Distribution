@@ -252,6 +252,7 @@ try {
 
     # ---- content ---------------------------------------------------------------------------------
     if ($Stage -contains 'content') {
+        $deserialized = $false; $restartedAfterContent = $false
         $composition = New-Composition -Plan $plan -Report $report -AreaId $(if ($plan.hasSurface) { $AreaId } else { 0 })
         if ($null -eq $composition) { Add-DeployRow $report 'compose' 'SKIP' 'no composed layer ships serialized content' }
         else {
@@ -290,6 +291,7 @@ try {
             foreach ($m in $modes) {
                 if (-not (Invoke-Deserialize -HostUrl $HostUrl -ApiKey $key -Report $report -Mode $m -DryRun -Strict $strict)) { Complete-Run }
                 if (-not (Invoke-Deserialize -HostUrl $HostUrl -ApiKey $key -Report $report -Mode $m -Strict $strict)) { Complete-Run }
+                $deserialized = $true
             }
             if (-not $strict) { Add-DeployRow $report 'content:strict' 'WARN' 'deserialized with strict mode off (-NonStrict); name this exception in the run record' }
         }
@@ -318,7 +320,15 @@ try {
                 foreach ($p in $plan.personas) { if (-not (Set-DwUserPassword -HostUrl $HostUrl -ApiKey $key -Report $report -UserId $p.id -Label $p.userName -Password $secure)) { Complete-Run } }
                 # The user cache holds the old state until the application starts again.
                 if (-not (Invoke-HostRestart @restartArgs -Reason 'load the persona passwords')) { Complete-Run }
+                $restartedAfterContent = $true
             }
+        }
+        # A storefront's areas, pages and URLs are cached from the application start: until it starts again a
+        # page the deserialize created can answer 404 (the first Azure DevOps run, swift-demo without persona
+        # passwords: /en-us/home 404 while /en-us/shop answered). One restart after the content, unless the
+        # persona passwords already caused one.
+        if ($deserialized -and $plan.hasSurface -and -not $restartedAfterContent) {
+            if (-not (Invoke-HostRestart @restartArgs -Reason 'load the delivered areas, pages and URLs')) { Complete-Run }
         }
     }
 
