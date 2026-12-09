@@ -1,6 +1,6 @@
 ﻿# Changelog — surface-swift
 
-## 1.22.0 (2026-12-03)
+## 1.23.0 (2026-12-09)
 
 **MINOR. A product list row shows two or three specifications in place of the description (Foundry
 #1765 step 5, owner ruling `plp-step5-build-now-2026-12-03`).**
@@ -19,10 +19,35 @@
   `data-td-list-specs="shown"` with `data-td-list-specs-count`, `"empty"` (fields marked, no value on
   this product) or `"none"` (no field marked).
 - `surface.contract-notes.json` `listFieldDisplayGroupBound`: surface-swift names `tc_list` and creates
-  none; sample-data 6.8.0 ships it, a customer data layer from `specFields[].list`.
+  none; sample-data 6.9.0 ships it, a customer data layer from `specFields[].list`.
 
 The layout of the row is theme-default 2.12.0's (block #41). Editions base-swift, cpq-demo and
 swift-demo re-pinned.
+
+## 1.22.0 (2026-12-08)
+
+**MINOR. Four standard account functions: reorder, customer-managed users, usable favourites, fuller order
+details** (owner ruling `distribution-first-batch-2026-12-08`). My invoices is not part of it.
+
+- **Reorder.** `Orders_List.cshtml` (row menu) and `Orders_Details.cshtml` (button; a new override of the Swift
+  2.5 file) post the platform's own `CustomerCenterCmd=OrderReorder`. It works from an empty cart. The three
+  order paragraphs set `ShoppingCartLink`, so the customer lands on the cart. The button shows only on an
+  order the platform lets this user reorder: their own, or one with their customer number.
+- **Customer-managed users.** Account > Users uses `Users_ListManage.cshtml` (new): role, status, Invite user and
+  Resend invitation. The new page Account > Users > Invite user runs the `UserCreate` app with
+  `UserCreate_Invite.cshtml` and the mail `UserInviteColleague.cshtml`. The app takes the customer number
+  and account from the signed-in user and accepts only the roles named in `UserSelectableGroups`
+  (Customers 1325, Account Admin 1270). The list shows inactive users, because an invited user is inactive
+  until the password is set. The `UserGroups` app was not used here: its commands take any group id the
+  browser sends, so an account admin could reach another account.
+- **Favourites** (Foundry #1870). Overrides of the Swift 2.5 `FavoriteLists.cshtml` (name and number under
+  each picture) and `FavoriteDetail.cshtml` (a quantity box beside Add to cart; the heart moved onto the
+  picture; the cards fit a 390 px screen).
+- **Order details.** `Orders_Details.cshtml` shows the customer's reference, the tracking link, and a Documents
+  card with every order field of the file type that has a value. An order without them shows nothing.
+  A document is served from its `/Files` address, so a confidential one needs a protected folder.
+
+Behaviour checks: `tools/flows/account-functions.json`.
 
 ## 1.21.0 (2026-12-03)
 

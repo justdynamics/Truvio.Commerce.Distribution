@@ -1,0 +1,43 @@
+﻿"ownership":
+  "mode": "merge"
+"tableName": "EcomTrackAndTrace"
+"nameColumn": ""
+"compareColumns": ""
+"keyColumns":
+- "TrackAndTraceId"
+"identityColumns":
+- "TrackAndTraceId"
+"allColumns":
+- "TrackAndTraceId"
+- "TrackAndTraceName"
+- "TrackAndTraceURL"
+- "TrackAndTraceParameters"
+"columnDefinitions":
+- "name": "TrackAndTraceId"
+  "dataType": "int"
+  "maxLength": 0
+  "precision": 10
+  "scale": 0
+  "isNullable": false
+  "isIdentity": true
+- "name": "TrackAndTraceName"
+  "dataType": "nvarchar"
+  "maxLength": 255
+  "precision": 0
+  "scale": 0
+  "isNullable": false
+  "isIdentity": false
+- "name": "TrackAndTraceURL"
+  "dataType": "nvarchar"
+  "maxLength": -1
+  "precision": 0
+  "scale": 0
+  "isNullable": false
+  "isIdentity": false
+- "name": "TrackAndTraceParameters"
+  "dataType": "nvarchar"
+  "maxLength": -1
+  "precision": 0
+  "scale": 0
+  "isNullable": true
+  "isIdentity": false

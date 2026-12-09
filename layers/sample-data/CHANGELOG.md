@@ -1,12 +1,12 @@
 # Changelog — sample-data
 
-## 6.8.0 (2026-12-03)
+## 6.9.0 (2026-12-09)
 
 **MINOR. The fields a product list row shows in place of the description (Foundry #1765 step 5,
 owner ruling `plp-step5-build-now-2026-12-03`).**
 
 A new field display group, `tc_list` "In the product list" (`EcomFieldDisplayGroups` 100121, available
-in the frontend), holds three specification fields per product category. surface-swift 1.22.0 shows
+in the frontend), holds three specification fields per product category. surface-swift 1.23.0 shows
 the ones a product carries a value for, as "label: value", in its list row instead of the description:
 
 | Category | Fields in the row |
@@ -31,7 +31,14 @@ merchandiser changes the list fields in Settings > Ecommerce > Field display gro
   The copy carries `tc_list` with the marked fields in input order, or no `tc_list` at all when none
   is marked, so every row shows its description. See REWRITE.md, "The product list row".
 
-sample-data 6.7.0 -> 6.8.0 (2,248 rows in 47 tables). Not gate-proven.
+sample-data 6.8.0 -> 6.9.0 (2,249 rows in 48 tables). Not gate-proven.
+
+## 6.8.0 (2026-12-08)
+
+**MINOR. One order with a customer reference and a tracking link.** `TCO-0027` gets `OrderReference` `PO-48213`
+and tracking number `TC-SHIP-000027` on the new `EcomTrackAndTrace` row 100195 (Merge, fenced to that id), for
+the order page of surface-swift 1.22.0. The ledger gains `orders.track-and-trace`, also in the swift-demo,
+dap-portal and headless-demo editions; a customer copy drops it with the row. 2,235 rows in 48 tables.
 
 ## 6.7.0 (2026-12-03)
 

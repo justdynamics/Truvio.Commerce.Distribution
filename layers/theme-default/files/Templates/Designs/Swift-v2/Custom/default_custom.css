@@ -2893,7 +2893,7 @@ main [data-dw-itemtype="swift-v2_relatedproductslist"] .table-responsive + .text
  * it: the description, a sentence that says the same of every product in a group. A
  * buyer comparing twelve rows compares figures, not sentences.
  *
- * WHAT THIS BLOCK DOES. surface-swift 1.22.0 renders two or three specifications of
+ * WHAT THIS BLOCK DOES. surface-swift 1.23.0 renders two or three specifications of
  * the field display group tc_list in the description cell of a list row, as a
  * definition list ([data-td-list-specs="shown"]). This block sets them in the same
  * place and the same small muted type the description had, on the same two-line

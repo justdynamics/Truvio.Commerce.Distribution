@@ -15,7 +15,7 @@
 "OrderTransactionStatus": 
 "OrderTransactionAmount": 0
 "OrderTransactionPayGatewayCode": 
-"OrderTrackTraceNumber": 
+"OrderTrackTraceNumber": "TC-SHIP-000027"
 "OrderShippingMethod": "Standard ground"
 "OrderShippingMethodFee": 0
 "OrderPaymentMethod": "On account (Net 30)"
@@ -101,8 +101,8 @@
 "OrderCustomerAccepted": 
 "OrderDebuggingInfo": 
 "OrderHasSetUserDetails": 
-"OrderTrackAndTraceId": 
-"OrderTrackAndTraceParameters": 
+"OrderTrackAndTraceId": 100195
+"OrderTrackAndTraceParameters": "TC-SHIP-000027"
 "OrderIntegrationOrderId": 
 "OrderRequisition": 
 "OrderAXOrderId": 
@@ -159,7 +159,7 @@
 "OrderDiscountPercentage": 0
 "OrderDiscountAmount": 0
 "OrderVATCountryCode": 
-"OrderReference": 
+"OrderReference": "PO-48213"
 "OrderShippingDate": 
 "OrderPaymentMethodCode": 
 "OrderPaymentMethodTermsCode": "NET30"

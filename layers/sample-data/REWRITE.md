@@ -67,7 +67,7 @@ Paths are relative to the layer root. Every row file is one row: the file name i
 | Prices: list, customer group, quantity tiers, contract | `merge/_sql/EcomPrices/TC-PRICE-*.yml` (221) | `PriceAmount`, `PriceQuantity`, `PriceCurrency` (USD; see [Currency](#currency)) |
 | Variant axes and options | `merge/_sql/EcomVariantGroups/`, `merge/_sql/EcomVariantsOptions/` | `VariantGroupName`, `VariantOptionName` |
 | Specification fields and values | `merge/_sql/EcomProductCategory*/`, `EcomProductCategoryField*/`, `EcomProductCategoryFieldValue/` | category and field labels (`*Name`, `*Label`), `FieldValueValue` |
-| The product page spec table and the product list row (6.8.0) | `merge/_sql/EcomFieldDisplayGroups/100120.yml` (`tc_specs`) and `100121.yml` (`tc_list`), `EcomFieldDisplayGroupTranslation/`, `EcomFieldDisplayGroupFields/<group id>$$ProductCategory_<category>_<field>.yml` | the members of each group; `FieldDisplayGroupFieldIds` written from them. See [The product list row](#the-product-list-row) |
+| The product page spec table and the product list row (6.9.0) | `merge/_sql/EcomFieldDisplayGroups/100120.yml` (`tc_specs`) and `100121.yml` (`tc_list`), `EcomFieldDisplayGroupTranslation/`, `EcomFieldDisplayGroupFields/<group id>$$ProductCategory_<category>_<field>.yml` | the members of each group; `FieldDisplayGroupFieldIds` written from them. See [The product list row](#the-product-list-row) |
 | Images and documents per product | `merge/_sql/EcomDetails/TC-DETAIL-*`, `TC-DOC-*`, `TC-GAL-*`, `TC-HOVER-*` | `DetailValue` (a `/Files/...` path), `DetailsName`, `DetailsKeywords`, `DetailDescription` |
 | Related products | `merge/_sql/EcomProductsRelated/`, `EcomProductsRelatedGroups/` | related group names; the pairs themselves are keys |
 | Bundles and BOM slots | `merge/_sql/EcomProductItems/TC-BOM-*.yml` | `ProductItemName`; the slot keys stay |
@@ -116,7 +116,7 @@ the keys.
 
 ## The product list row
 
-Since sample-data 6.8.0 and surface-swift 1.22.0 (Foundry #1765 step 5) a product list row shows two or
+Since sample-data 6.9.0 and surface-swift 1.23.0 (Foundry #1765 step 5) a product list row shows two or
 three specifications, as "label: value", in place of the description. The fields are the members of the
 field display group `tc_list` (id 100121); surface-swift's short description template reads that group in
 a list row and shows up to three of its fields that carry a value on the product, in the group's order.

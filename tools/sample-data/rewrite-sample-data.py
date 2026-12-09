@@ -2469,6 +2469,7 @@ class Generator:
             'orders.quotes': bool(h.get('quotes')),
             'orders.named-carts': bool(h.get('carts')),
             'orders.favorite-lists': bool(h.get('favourites')),
+            'orders.track-and-trace': bool(self.out.get('EcomTrackAndTrace')),
         }
 
     # ----------------------------------------------------------------- checks on the result
