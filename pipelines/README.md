@@ -9,7 +9,7 @@ Dynamicweb Cloud, an Azure App Service and an IIS server.
 | Item | What it is | Version | State |
 |---|---|---|---|
 | [`core`](core/README.md) | The deploy script every engine runs: `Deploy-Edition.ps1` and its module. PowerShell 7, no other dependency. | 1.0.0 | Proven: delivered the PIM-only composition (with and without a solution on top) and the Swift storefront with sample data onto blank hosts. |
-| [`azure`](azure/README.md) | Azure Pipelines templates: one stage per environment, each a deployment job on an Azure DevOps Environment, running the core. | 1.0.0 | Not yet run in Azure DevOps. |
+| [`azure`](azure/README.md) | Azure Pipelines templates: one stage per environment, each a deployment job on an Azure DevOps Environment, running the core. | 1.0.0 | Proven in Azure DevOps on a self-hosted agent: the PIM example through test and acceptance, the Swift example on test. |
 
 Each item states what has been measured in the `proof` block of its `pipeline.json`. A pipeline item
 is tooling, not content: it is not part of `layers/INDEX.json` `gateProven` and proves no edition.

@@ -7,5 +7,23 @@ job on an Azure DevOps Environment; `steps/deploy-edition.yml` runs the deploy c
 steps and publishes its reports and logs. Two example pipelines: a PIM-only solution and a Swift
 storefront.
 
-Not measured in this release: the templates have not run in Azure DevOps. The YAML parses; the
-script it calls is proven by `pipelines/core` 1.0.0.
+Measured in Azure DevOps on 2026-12-09, before the release (organisation JustDynamicsNL, project
+`truvio-pipelines-test`, a self-hosted Windows agent on the web server, blank Dynamicweb 10.30.10 IIS
+hosts restarted by command, the Distribution read from an Azure Repos copy of this branch):
+
+- `pim-deploy` (the PIM example, `base-only` with the example solution, stages test and acceptance,
+  an Approvals check on acceptance): 20261209.3 green, 740 rows created on each host and the eleven
+  row counts of the edition read back as declared, four completeness rules, the index setting and the
+  Completeness switch in place; 20261209.4 and 20261209.5 green again with nothing created. Each stage
+  published `deploy-deploy_<stage>-1`.
+- `shop-deploy` (the Swift example's test stage, `swift-demo`, no persona password): 20261209.1 found
+  `/en-us/home` answering 404 at verify, fixed in `pipelines/core` 1.0.0 (a restart after a
+  storefront's content); 20261209.2 green on a fresh host, 1,251 + 2,535 rows created, 97 products,
+  21 groups and 96 countries as declared, the five critical paths 200.
+- `pim-deploy` 20261209.1 on `vmImage: windows-latest` was refused: the organisation has no
+  Microsoft-hosted parallelism. 20261209.2 failed on the agent, not the templates (an agent started
+  with a PowerShell 7 session's `PSModulePath`; see the README's Agents section).
+
+No change to the YAML was needed. Not measured in this release: the `type: github` repository
+resource with a GitHub service connection, a Microsoft-hosted agent, a restart through the Dynamicweb
+Cloud control file, and a Linux agent.

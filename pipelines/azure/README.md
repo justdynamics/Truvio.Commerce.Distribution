@@ -7,9 +7,19 @@ Two templates that run the [deploy core](../core/README.md) from Azure Pipelines
 - [`steps/deploy-edition.yml`](steps/deploy-edition.yml): the steps of one delivery, for a pipeline
   that brings its own stages and jobs.
 
-**State: not yet run in Azure DevOps.** The script the steps call has delivered the PIM-only
-composition and the Swift storefront end to end; the YAML around it parses and is otherwise unmeasured. The first run in an
-Azure DevOps organisation is the proof this item still owes.
+**State: proven in Azure DevOps on 2026-12-09, on a self-hosted agent.** In the organisation
+JustDynamicsNL, project `truvio-pipelines-test`, a Windows agent on the web server (pool Default,
+restart: command) ran the PIM example against blank Dynamicweb 10.30.10 IIS hosts: a test stage and
+an acceptance stage behind an Approvals check, green three times (`pim-deploy` 20261209.3, .4 and .5),
+the eleven row counts of `base-only` and the example solution's four completeness rules read back on
+both hosts, and a rerun created nothing. The Swift example's test stage delivered `swift-demo` onto a
+fresh host (`shop-deploy` 20261209.2): 97 products, 21 groups and 96 countries as declared, the five
+critical paths 200. Each stage published its `deploy-<stage>-<attempt>` artifact.
+
+Unmeasured: the Distribution was read from an Azure Repos copy (`type: git`), so the `type: github`
+resource with a GitHub service connection has not run; nor has a Microsoft-hosted agent (that
+organisation has no hosted parallelism and the run was refused), a restart through the Dynamicweb
+Cloud control file, or a Linux agent.
 
 ## Set up a solution's pipeline
 
@@ -28,6 +38,10 @@ In the Azure DevOps project of the solution:
    into the solution repository as `azure-pipelines.yml`, set the names from steps 1 to 3, and
    create a pipeline from it. The first run asks once for permission to use the service connection,
    the variable groups and the Environments.
+
+A copy of the Distribution in the project's own Azure Repos works without a service connection:
+declare it as `type: git` with `name: <project>/<repository>` and the same `ref`. Push the tag you
+pin into that copy as well.
 
 The same with the Azure CLI (`az extension add --name azure-devops`), for a project `acme`:
 
@@ -80,8 +94,11 @@ Distribution. Until a tag exists for a version under review, a branch ref works 
 
 ## Agents
 
-The default is a Microsoft-hosted Windows agent, which is what the deploy core has been run on. It
-reaches any host with a public address. A host behind a firewall needs a self-hosted agent that can
-reach it; an agent on the web server itself can also restart the application
-(`restart: command`). The plan and the composition are tested on Linux; a whole delivery from a
-Linux agent has not been run.
+The default is a Microsoft-hosted Windows agent. It reaches any host with a public address; it has
+not run these templates yet (see State). A host behind a firewall needs a self-hosted agent that can
+reach it; an agent on the web server itself can also restart the application (`restart: command`),
+which is how the templates were proven. Such an agent runs the steps with `pwsh`. Started by hand
+from a PowerShell 7 session it inherits that session's `PSModulePath`; on the proving machine `pwsh`
+then loaded Windows PowerShell's modules and every step failed on `ConvertTo-SecureString`. Start it
+with the machine's own `PSModulePath`, or as a service. The
+plan and the composition are tested on Linux; a whole delivery from a Linux agent has not been run.

@@ -22,5 +22,12 @@ restarted by command:
   database read back 97 products, 21 groups and 96 countries, as the edition declares; the five
   critical paths answered 200 and the shop page listed products.
 
+Fixed before the release, found by the first Azure DevOps run (2026-12-09, `pipelines/azure`):
+the content stage restarts a storefront host once after its deserialize, unless setting the persona
+passwords already did. Without `DW_PERSONA_PASSWORD` the pages the deserialize created were not
+routable until the next start, and `/en-us/home` answered 404 at verify. The 2026-11-27 measurement
+had set the passwords, so it restarted for them. A PIM-only composition is unchanged. Proven on a
+fresh host by the Swift example in Azure DevOps (`swift-demo`, critical paths 200).
+
 Not measured in this release: a restart through the Dynamicweb Cloud control file, and a delivery
 from a Linux agent (the plan and the composition are unit-tested on Linux).
