@@ -1,0 +1,16 @@
+{
+  "name": "azure",
+  "version": "1.0.0",
+  "kind": "pipeline-template",
+  "engine": "azure-pipelines",
+  "description": "Azure Pipelines templates that deliver a Distribution edition onto a Dynamicweb 10 host: one stage per environment, each a deployment job bound to an Azure DevOps Environment, running the deploy core.",
+  "entry": "deploy-edition.yml",
+  "requires": {
+    "core": "1.0.0"
+  },
+  "proof": {
+    "state": "proven",
+    "date": "2026-12-09",
+    "statement": "Run in Azure DevOps (organisation JustDynamicsNL, project truvio-pipelines-test) on a self-hosted Windows agent on the web server, against blank Dynamicweb 10.30.10 IIS hosts restarted by command. The PIM example (base-only with the example PIM solution) ran green through a test stage and an acceptance stage behind an Approvals check, three times (pim-deploy 20261209.3, .4, .5), the eleven row counts the edition declares read back on both hosts, and a rerun created nothing. The Swift example's test stage (swift-demo) ran green on a fresh host (shop-deploy 20261209.2): 97 products, 21 groups and 96 countries as declared, the five critical paths 200. The Distribution was read as an Azure Repos repository resource (type git); the type github resource with a service connection, a Microsoft-hosted agent (the organisation has no hosted parallelism), a restart through the Dynamicweb Cloud control file and a Linux agent are unmeasured."
+  }
+}
