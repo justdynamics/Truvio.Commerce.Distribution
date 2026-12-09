@@ -26,10 +26,10 @@
         {
           "tag": "editions/dap-portal/2.5.0",
           "proven": {
-            "ts": "2026-12-03T14:39:18+00:00",
-            "runId": "20261203-143613",
+            "ts": "2026-12-09T07:28:08+00:00",
+            "runId": "20261209-072511",
             "host": "foundry-dap.mydwsite4.com",
-            "resultsDigest": "sha256:2ef637db6856d78a5f6a065539d33f59beced98fc372b1fcd668215cb9e21464"
+            "resultsDigest": "sha256:e0a698c945a12a04fa07da93ade1b9ed43fefd44d059e41b9b511d7463254c5f"
           },
           "legacy": null,
           "confirmed": null
@@ -72,10 +72,10 @@
         {
           "tag": "editions/headless-demo/3.4.0",
           "proven": {
-            "ts": "2026-12-03T14:44:05+00:00",
-            "runId": "20261203-144209",
+            "ts": "2026-12-09T07:32:52+00:00",
+            "runId": "20261209-073050",
             "host": "foundry-blank-dw10-iteration",
-            "resultsDigest": "sha256:06fabfc239e5a13d4b05a129d55191615df35e976ef8ed2f2a1b356f7ef7deeb"
+            "resultsDigest": "sha256:fac8901cb363901baf35e7c33307a2b7572983edb59b6e5c6b04e7e4db75daf6"
           },
           "legacy": null,
           "confirmed": null
@@ -103,10 +103,10 @@
         {
           "tag": "editions/swift-demo/5.5.0",
           "proven": {
-            "ts": "2026-12-03T14:33:33+00:00",
-            "runId": "20261203-143018",
+            "ts": "2026-12-09T07:22:46+00:00",
+            "runId": "20261209-072003",
             "host": "foundry.mydwsite4.com",
-            "resultsDigest": "sha256:7a810e6387597f658e06f6be409ce2308a24c14da5eb303a45a92089f69f2996"
+            "resultsDigest": "sha256:899ec9e55d12ee03d0d990776fe6bdb05981e88d9ba53e62b76f955a4734a129"
           },
           "legacy": null,
           "confirmed": null
