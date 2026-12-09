@@ -1,5 +1,164 @@
 # Changelog — sample-data
 
+## 6.9.0 (2026-12-09)
+
+**MINOR. The fields a product list row shows in place of the description (Foundry #1765 step 5,
+owner ruling `plp-step5-build-now-2026-12-03`).**
+
+A new field display group, `tc_list` "In the product list" (`EcomFieldDisplayGroups` 100121, available
+in the frontend), holds three specification fields per product category. surface-swift 1.23.0 shows
+the ones a product carries a value for, as "label: value", in its list row instead of the description:
+
+| Category | Fields in the row |
+|---|---|
+| `tc_commerce` | Price Unit, Minimum Order Quantity, Warranty Term |
+| `tc_content` | Datasheet Code, Revision, Certification |
+| `tc_product_structure` | Dimensions, Net Weight, Material Class |
+| `tc_users` | Account Terms, Order Channel, Assortment Scope |
+
+Short values were chosen so three fit one line at 1440, and none repeats what the row already shows
+(stock, price, the item number). The product page's spec table (`tc_specs`) is unchanged. A
+merchandiser changes the list fields in Settings > Ecommerce > Field display groups.
+
+- Rows: `EcomFieldDisplayGroups/100121.yml` (its `FieldDisplayGroupFieldIds` written from its twelve
+  member rows), `EcomFieldDisplayGroupTranslation/tc_list$$ENU.yml`, twelve
+  `EcomFieldDisplayGroupFields/100121$$ProductCategory_*.yml`.
+- Inventories: the two display group predicates take `tc_specs` OR `tc_list` (the member
+  predicate's `tc[_]%` fence already covers them), merge manifest, a `tc_list` configRow,
+  `expectedRows` (2 / 2 / 40) and the reserved id 100121 in `reservedKeyNote`.
+- The generator (`tools/sample-data/rewrite-sample-data.py`) carries it: `catalogue.groups[].specFields[].list`
+  in the customer data file marks a field for the row (three per top group at most; more is refused).
+  The copy carries `tc_list` with the marked fields in input order, or no `tc_list` at all when none
+  is marked, so every row shows its description. See REWRITE.md, "The product list row".
+
+sample-data 6.8.0 -> 6.9.0 (2,249 rows in 48 tables). Not gate-proven.
+
+## 6.8.0 (2026-12-08)
+
+**MINOR. One order with a customer reference and a tracking link.** `TCO-0027` gets `OrderReference` `PO-48213`
+and tracking number `TC-SHIP-000027` on the new `EcomTrackAndTrace` row 100195 (Merge, fenced to that id), for
+the order page of surface-swift 1.22.0. The ledger gains `orders.track-and-trace`, also in the swift-demo,
+dap-portal and headless-demo editions; a customer copy drops it with the row. 2,235 rows in 48 tables.
+
+## 6.7.0 (2026-12-03)
+
+**MINOR. The pick-up point the Customer pickup method offers (Foundry #1704, owner ruling
+`sample-pickup-points-yes-2026-12-03`).**
+
+base 4.7.0 gives the Customer pickup method (`SHIP5`, the `StockLocationShippingProvider` on
+`STOCKLOCCAT1`) its provider template, but the provider lists only a `STOCKLOCCAT1` location whose
+`EcomStockLocation.StockLocationUserId` names a user with an address, and the base's locations 1-3
+carry 0. The coordinator's decision: the sample-data layer owns the link. The base's
+`EcomStockLocation` and `EcomStockLocationTranslations` are base-owned whole-table Replace sets, so
+this layer never touches rows 1-3 and mints its own beside them:
+
+- `EcomStockLocation` `100190`: `Downtown pick-up point`, category `STOCKLOCCAT1`, external id
+  `TC-PICKUP-DOWNTOWN`, `StockLocationUserId` `100107`.
+- `EcomStockLocationTranslations` `100190$$ENU`: the same name, which is what Dynamicweb renders.
+- `AccessUser` `100107`, the store: `Truvio Commerce Downtown Store`, company `Truvio Commerce`,
+  `pickup@truvio-demo.example` (also its user name), 200 Market Street, 62701 Springfield, IL,
+  United States (`US`). A plain user (`AccessUserType` 5) with no password, no login and no group.
+- Two Merge predicates fenced to `100190` (after the `AccessUser` predicate, location before its
+  translation), the `AccessUser` fence widened to `100107`, two `_meta.yml` files (the base's, with
+  the merge ownership header), the manifest entries, a configRow on the location and its link,
+  README (The pick-up point) and REWRITE.md.
+- 2,234 rows in 47 tables (`AccessUser` 6 -> 7, two new tables with one row each). No other row
+  changes; the stock units stay on the base's location 3.
+- `base.contract.json` (3.7.0, unreleased in the same change) names the subject in
+  `sampleData.guaranteedRows.pickupPoint`, and the `SHIP5` entry, `stockLocations.note` and
+  `idRules.intIdentityNote` name `100190` and `100107`.
+- `tools/sample-data/rewrite-sample-data.py` carries the three rows into a customer copy. The
+  store user takes the copy's company, `<company> Downtown Store` and `pickup@<emailDomain>`, and
+  the first staff group's address when it has one, so a copy carries no sample token in
+  `AccessUser`. New test `test_pick_up_point_is_carried_with_a_neutral_store_user`.
+- Not gate-proven yet, and not seen in a live checkout: an edition with sample data needs a
+  re-prove on this version.
+
+## 6.6.7 (2026-12-02)
+
+**PATCH. Every storefront role group holds the public assortment (Foundry #1834).**
+
+With `UseAssortments` on, `AssortmentService.GetAssortmentIdsByUser` gives a signed-in user only
+the assortments granted to the user or one of its groups. `TCASRT-PUBLIC` was granted to the two
+account groups and `Customers` 1325. A sales representative in the `CSR` group 1292 and in no
+account group held no assortment: the shop listed no product and the header showed no product
+menu until he impersonated a customer. The layer's own CSR `100102` and account admin `100103` sit
+in `100100` too, so they were not affected; a customer demo's CSR (in 1292 only) was.
+
+- Two new `EcomAssortmentPermissions` merge rows: `TCASRT-PUBLIC` to `1270` Account Admin
+  (`100507`) and to `1292` CSR (`100508`), the same shape as the `1325` grant. The dealer assortment
+  `TCASRT-DEALER` keeps its one grant to `100100`.
+- A configRow on the `1292` grant, the merge manifest entry, the predicate rationale, README
+  (Assortments) and REWRITE.md.
+- 2,231 rows in 45 tables. No id change, no other row change.
+- `base.contract.json` `sampleData.guaranteedRows.assortment.publicAssortment.permissionAccessUserIds`
+  still names the three grants it guarantees (`100100`, `100106`, `1325`); the two role-group grants
+  are this layer's addition beside them.
+- A copy written by `tools/sample-data/rewrite-sample-data.py` carries no assortment, so it is
+  unchanged.
+- Not gate-proven yet: an edition with sample data needs a re-prove on this version.
+
+## 6.6.6 (2026-12-01)
+
+**PATCH. The demo return is listed on My returns (Foundry #1820).**
+
+The storefront returns list (`ReturnMerchandiseAuthorization.GetRmas`, DW 10.30.8) inner-joins
+`EcomRmaComments` and sorts on the newest comment date. `PACK-RMA-0001` shipped without a comment,
+so a signed-in buyer read "No Requests found" while the return existed in the backend.
+
+- New merge table `EcomRmaComments`, one row: `100301`, the `Created` comment of `PACK-RMA-0001`
+  (`RmaCommentNewRmaState` 1, the return's state), dated three days after `TCO-0001` was completed.
+  The id is reserved per table, like `EcomRmaOrderLines` `100301`, and written with `IDENTITY_INSERT`.
+- Column shape from the `EcomRmaComments` create script in `Dynamicweb.Ecommerce` 10.30.8 (six
+  columns); not harvested from a host.
+- Predicate `sample-data EcomRmaComments` in `config/sample-data-2.4.json` (45 predicates), a
+  configRow on the row, and the merge manifest entry.
+- 2,229 rows in 45 tables. No id change, no other row change.
+- Not gate-proven yet: an edition with sample data needs a re-prove on this version.
+
+## 6.6.5 (2026-12-01)
+
+**PATCH. The demo clock moves nothing into the future (Foundry #1762).**
+
+On a site built today the first `usp_DemoClockShift` run (delta = today minus the harvest day)
+also shifted the rows the delivery wrote today, and the harvest rows kept their late time of
+day. Every paragraph rendered empty, the product list was empty and no persona could sign in
+until that hour; each nightly run repeated it.
+
+- `_demoClockExclusion` gains `Paragraph`, `GridRow`, `Page` and `Area`: the delivery writes the
+  content tree on the build day, not the harvest day. `VersionData` was already excluded.
+  Re-applying the script adds the four rows to an existing site.
+- `usp_DemoClockShift` clamps a shifted value to now when it would land after now and was in the
+  past before the shift: on or before the anchor day, or written today before the run. A value
+  after the anchor day that is not from today (an expiry, an expected delivery) shifts unclamped,
+  as before. The gift card guard is unchanged.
+- The anchor stays the harvest day 2026-09-13; the generator is unchanged.
+- Measured offline on a throwaway database with the same column shapes, anchor 2026-09-13 and
+  harvest time 23:58, run at 22:49: 6.6.3 left 17 values in the future after the first run and
+  18 after a nightly run; 6.6.5 left 0 and 0. Expected delivery still moved 79 days ahead, the
+  old order kept its gap, the cancelled gift card stayed frozen.
+- Not gate-proven yet: an edition with sample data needs a re-prove.
+
+## 6.6.4 (2026-12-01)
+
+**PATCH. The four data-model categories are CategoryFields (Foundry #1798).**
+
+- `EcomProductCategory` `tc_commerce`, `tc_content`, `tc_product_structure` and `tc_users`:
+  `CategoryType` 1 -> 0. `1` is PropertyFields, whose fields are available to every product; the
+  four categories are bound to data models (`EcomGroups.ProductCategoryId` on the `GroupType` 2
+  groups), which needs CategoryFields (`0`). With `1`, the product screen of every data model listed
+  all four categories, each titled "(Product property category)" and empty, plus its own category
+  twice. Measured on a host built on 6.6.3: setting the type to CategoryFields on the four
+  categories left their field rows (5 each) and value rows unchanged, and each product showed only
+  its own category, once.
+- `reference_category` (base-owned, `CategoryType` 2) is unchanged.
+- `rewrite-sample-data.py` copies these rows from the layer, so a customer copy generated from this
+  version carries `0` too. A generator test now holds every category a data model binds to `0`.
+- 2,228 rows in 44 tables; no id change, no other row change.
+- `merge` is destination-wins: a host already delivered with 6.6.3 keeps `1` on a re-deserialize.
+  Fix such a host in the admin (category type CategoryFields), which keeps fields and values.
+- Not gate-proven yet: an edition with sample data needs a re-prove on this version.
+
 ## 6.6.3 (2026-11-12)
 
 **PATCH. The `Images` name moves to the base (Foundry #1629).**

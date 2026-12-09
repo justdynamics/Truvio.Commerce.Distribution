@@ -17,17 +17,17 @@
     <SortBy>Id</SortBy>
     <SortOrder>Ascending</SortOrder>
     <RedirectAfterImpersonation>Default.aspx?Id=24</RedirectAfterImpersonation>
-    <CreateUserTemplate></CreateUserTemplate>
-    <UserGroups></UserGroups>
+    <CreateUserTemplate>UserGroupUser_Invite.cshtml</CreateUserTemplate>
+    <UserGroups>1325</UserGroups>
     <UserSelectableGroups></UserSelectableGroups>
-    <EmailTemplate></EmailTemplate>
+    <EmailTemplate>UserInviteEmailConfirmation.cshtml</EmailTemplate>
     <SenderName>DynamicWeb</SenderName>
     <SenderEmail>noreply@dynamicweb.dk</SenderEmail>
     <EmailSubject>Confirm your account</EmailSubject>
     <RedirectAfterSubmission></RedirectAfterSubmission>
     <RedirectAfterApproval></RedirectAfterApproval>
-    <LoginPageId></LoginPageId>
-    <CreatePasswordPageId></CreatePasswordPageId>
+    <LoginPageId>Default.aspx?Id=65</LoginPageId>
+    <CreatePasswordPageId>Default.aspx?Id=64</CreatePasswordPageId>
   </Settings>
 "fields":
   "GlobalRecordPageGuid": "be656b29-646b-43c3-80a5-19fc553ab6d5"

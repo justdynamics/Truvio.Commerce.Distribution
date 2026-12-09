@@ -10,7 +10,7 @@ decision D-D); the pricing half moved to `feature-pricing`.
 | Capability | How | Artifact |
 |------------|-----|----------|
 | Quick-order pad (CAND-01) | SKU + quantity grid with paste-from-Excel/CSV (tab-separated first, comma/semicolon fallback), feed-based SKU validation, one-click `cartcmd=addmulti` cart fill — all client-side parsing, zero custom server code | `templates/Designs/Swift-v2/Paragraph/PackQuickOrderPad.cshtml`, `itemtypes/ItemType_PackQuickOrderPad.xml`, Quick Order page fragment, shipped in the `Swift 2` (area 3, `/en-us/quick-order`) nav tree, navigationTag `QuickOrderPadPage` |
-| Editable buy-it-again (empty-cart safe) | **The stock Express Buy `?OrderID=` prefill flow the base/surface already routes to** — `OrderViewSearchList.cshtml` renders the Reorder button to `ExpressBuyPage?OrderID=<id>`; the flow prefills an editable quantity grid and submits `cartcmd=addmulti`, which needs no active cart. The layer PROVES this flow (probes on `/en-us/express-buy`), it does not rebuild it | `layer.json` asserts (`http-body-contains` on Express Buy, criticalPath) |
+| Express Buy with an order's lines | The stock Express Buy page prefills an editable quantity grid when it is opened with `?OrderID=<id>` and submits `cartcmd=addmulti`, which needs no active cart. No page of this composition links to it that way. **The Reorder button on My orders is surface-swift's** (1.22.0, `CustomerCenterCmd=OrderReorder`), not this layer's. This layer only checks that Express Buy renders | `layer.json` asserts (`http-body-contains` on Express Buy, criticalPath) |
 
 ## Zero custom code
 

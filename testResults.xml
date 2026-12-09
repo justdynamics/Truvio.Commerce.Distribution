@@ -1,0 +1,80 @@
+﻿<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<test-results xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="nunit_schema_2.5.xsd" name="Pester" total="35" errors="0" failures="0" not-run="0" inconclusive="0" ignored="0" skipped="0" invalid="0" date="2026-12-03" time="00:07:00">
+  <environment cwd="F:\code\_worktrees\dist-gp-ser" nunit-version="2.5.8.0" machine-name="DWSALESWEB" clr-version="10.0.14" os-version="10.0.26100" platform="Microsoft Windows Server 2025 Datacenter Azure Edition|C:\Windows|\Device\Harddisk0\Partition3" user-domain="AADDSDWUSA" user="jsj" />
+  <culture-info current-culture="en-US" current-uiculture="en-US" />
+  <test-suite type="TestFixture" name="Pester" executed="True" result="Success" success="True" time="12.3342" asserts="0" description="Pester">
+    <results>
+      <test-suite type="TestFixture" name="F:\code\_worktrees\dist-gp-ser\tools\ci\tests\VersionSpine.Tests.ps1" executed="True" result="Success" success="True" time="12.3342" asserts="0" description="F:\code\_worktrees\dist-gp-ser\tools\ci\tests\VersionSpine.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Compare-SpineVersion - SemVer 2.0 with NuGet prerelease labels" executed="True" result="Success" success="True" time="0.8779" asserts="0" description="Compare-SpineVersion - SemVer 2.0 with NuGet prerelease labels">
+            <results>
+              <test-case description="compares core segments numerically, never as strings (10.8.4 &lt; 10.28.12)" name="Compare-SpineVersion - SemVer 2.0 with NuGet prerelease labels.compares core segments numerically, never as strings (10.8.4 &lt; 10.28.12)" time="0.5444" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="ranks a prerelease BELOW its release" name="Compare-SpineVersion - SemVer 2.0 with NuGet prerelease labels.ranks a prerelease BELOW its release" time="0.0282" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="reads prerelease labels case-insensitively, as NuGet does (0.6.0-BETA == 0.6.0-beta)" name="Compare-SpineVersion - SemVer 2.0 with NuGet prerelease labels.reads prerelease labels case-insensitively, as NuGet does (0.6.0-BETA == 0.6.0-beta)" time="0.033" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="compares numeric identifiers numerically and ranks them below alphanumerics" name="Compare-SpineVersion - SemVer 2.0 with NuGet prerelease labels.compares numeric identifiers numerically and ranks them below alphanumerics" time="0.0474" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="ignores build metadata and a leading v" name="Compare-SpineVersion - SemVer 2.0 with NuGet prerelease labels.ignores build metadata and a leading v" time="0.0224" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="the shipped spine" executed="True" result="Success" success="True" time="1.351" asserts="0" description="the shipped spine">
+            <results>
+              <test-case description="passes every check against the shipped contract and gateProven" name="the shipped spine.passes every check against the shipped contract and gateProven" time="0.2611" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="names Dynamicweb.MCP as the retired PREDECESSOR of the MCP add-in, never as an alias" name="the shipped spine.names Dynamicweb.MCP as the retired PREDECESSOR of the MCP add-in, never as an alias" time="0.0439" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="states the MCP layers floor 0.6.3-beta, with the Foundry #1666 consumer reason" name="the shipped spine.states the MCP layers floor 0.6.3-beta, with the Foundry #1666 consumer reason" time="0.0332" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="states the MCP skills floor 0.6.0-beta, with the owner reason" name="the shipped spine.states the MCP skills floor 0.6.0-beta, with the owner reason" time="0.0877" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="gives every floor a reason ref" name="the shipped spine.gives every floor a reason ref" time="0.032" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="S2 reasons and S1 ids" executed="True" result="Success" success="True" time="1.6285" asserts="0" description="S2 reasons and S1 ids">
+            <results>
+              <test-case description="FAILs a floor with no reason ref" name="S2 reasons and S1 ids.FAILs a floor with no reason ref" time="0.0886" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs a reason ref that names neither an issue/PR nor a commit" name="S2 reasons and S1 ids.FAILs a reason ref that names neither an issue/PR nor a commit" time="0.1007" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs an alias claimed by two components, a predecessor included" name="S2 reasons and S1 ids.FAILs an alias claimed by two components, a predecessor included" time="0.076" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="S3 a floor never exceeds current" executed="True" result="Success" success="True" time="1.8173" asserts="0" description="S3 a floor never exceeds current">
+            <results>
+              <test-case description="FAILs a floor above the proven version" name="S3 a floor never exceeds current.FAILs a floor above the proven version" time="0.0614" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs a ring floor newer than the current ring" name="S3 a floor never exceeds current.FAILs a ring floor newer than the current ring" time="0.0563" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs a floor on a component with no current version" name="S3 a floor never exceeds current.FAILs a floor on a component with no current version" time="0.0575" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="S4 current never runs ahead of gateProven" executed="True" result="Success" success="True" time="1.9603" asserts="0" description="S4 current never runs ahead of gateProven">
+            <results>
+              <test-case description="FAILs a gateProven-sourced current above gateProven" name="S4 current never runs ahead of gateProven.FAILs a gateProven-sourced current above gateProven" time="0.0674" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="PASSes a current that lags gateProven, and says so (a lag is not a defect)" name="S4 current never runs ahead of gateProven.PASSes a current that lags gateProven, and says so (a lag is not a defect)" time="0.0651" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="S5 the base contract copies the layers floors" executed="True" result="Success" success="True" time="2.3331" asserts="0" description="S5 the base contract copies the layers floors">
+            <results>
+              <test-case description="FAILs a contract floor that differs from the spine" name="S5 the base contract copies the layers floors.FAILs a contract floor that differs from the spine" time="0.0755" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs a contract that names an app by its alias, pointing at the canonical id" name="S5 the base contract copies the layers floors.FAILs a contract that names an app by its alias, pointing at the canonical id" time="0.0935" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs a contract that names the retired predecessor, naming the current package" name="S5 the base contract copies the layers floors.FAILs a contract that names the retired predecessor, naming the current package" time="0.0572" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs a contract app with no spine floor behind it" name="S5 the base contract copies the layers floors.FAILs a contract app with no spine floor behind it" time="0.0744" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs a dw floor the contract did not copy" name="S5 the base contract copies the layers floors.FAILs a dw floor the contract did not copy" time="0.0609" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="S6 the floor rule: a floor rises only when a consumer depends on the fix" executed="True" result="Success" success="True" time="3.0238" asserts="0" description="S6 the floor rule: a floor rises only when a consumer depends on the fix">
+            <results>
+              <test-case description="FAILs a raised floor that keeps the base reason ref" name="S6 the floor rule: a floor rises only when a consumer depends on the fix.FAILs a raised floor that keeps the base reason ref" time="0.0869" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="PASSes the same raise when it cites a new consumer reason" name="S6 the floor rule: a floor rises only when a consumer depends on the fix.PASSes the same raise when it cites a new consumer reason" time="0.074" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="PASSes the MCP layers floor raise 0.6.0-beta -&gt; 0.6.3-beta, which cites its consumer (Foundry #1666)" name="S6 the floor rule: a floor rises only when a consumer depends on the fix.PASSes the MCP layers floor raise 0.6.0-beta -&gt; 0.6.3-beta, which cites its consumer (Foundry #1666)" time="0.0928" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs the same MCP raise when it keeps the 0.6.0-beta reason ref" name="S6 the floor rule: a floor rises only when a consumer depends on the fix.FAILs the same MCP raise when it keeps the 0.6.0-beta reason ref" time="0.0674" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="PASSes a floor that is lowered or unchanged with the same ref" name="S6 the floor rule: a floor rises only when a consumer depends on the fix.PASSes a floor that is lowered or unchanged with the same ref" time="0.0988" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs a ring moved to a NEWER ring with the base reason ref" name="S6 the floor rule: a floor rises only when a consumer depends on the fix.FAILs a ring moved to a NEWER ring with the base reason ref" time="0.0652" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="does not count a prerelease case change as a raise (0.6.3-BETA == 0.6.3-beta)" name="S6 the floor rule: a floor rises only when a consumer depends on the fix.does not count a prerelease case change as a raise (0.6.3-BETA == 0.6.3-beta)" time="0.0783" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="FAILs closed when the merge base could not be read" name="S6 the floor rule: a floor rises only when a consumer depends on the fix.FAILs closed when the merge base could not be read" time="0.0533" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="PASSes when the base carries no spine yet (every floor is new and carries its own reason)" name="S6 the floor rule: a floor rises only when a consumer depends on the fix.PASSes when the base carries no spine yet (every floor is new and carries its own reason)" time="0.0485" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="Get-BaseSpine - reading the spine at the merge base" executed="True" result="Success" success="True" time="10.0256" asserts="0" description="Get-BaseSpine - reading the spine at the merge base">
+            <results>
+              <test-case description="reads a present spine" name="Get-BaseSpine - reading the spine at the merge base.reads a present spine" time="1.75" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="reports absent when the base predates the spine" name="Get-BaseSpine - reading the spine at the merge base.reports absent when the base predates the spine" time="1.2974" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="reports unresolved for a ref that does not exist" name="Get-BaseSpine - reading the spine at the merge base.reports unresolved for a ref that does not exist" time="0.4268" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+    </results>
+  </test-suite>
+</test-results>

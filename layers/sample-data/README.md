@@ -67,7 +67,7 @@ stays in `theme-default` (SPEC-06).
 
 Every row is **serialized SqlTable YAML** under [`merge/_sql/<Table>/`](merge/_sql/), one file
 per row key, listed in [`merge/merge-manifest.json`](merge/merge-manifest.json) and fenced by
-the 44 merge predicates in [`config/sample-data-2.4.json`](config/sample-data-2.4.json), which
+the 47 merge predicates in [`config/sample-data-2.4.json`](config/sample-data-2.4.json), which
 Compose-Edition unions into the composed `Serializer.config.json`. The rows land through the
 ordinary merge deserialize, so an online build (URL + Admin API key, no SQL channel) delivers
 the layer exactly as a local one does.
@@ -79,13 +79,15 @@ the layer exactly as a local one does.
 | Prices, BOM, stock | `EcomPrices`, `EcomProductItems`, `EcomStockUnit` | 292 |
 | Category fields and specs | `EcomProductCategory`, `EcomProductCategoryTranslation`, `EcomProductCategoryField`, `EcomProductCategoryFieldTranslation`, `EcomProductCategoryFieldValue`, `EcomFieldDisplayGroups`, `EcomFieldDisplayGroupTranslation`, `EcomFieldDisplayGroupFields` | 577 |
 | Imagery, documents, relations | `EcomDetailsGroup`, `EcomDetailsGroupTranslation`, `EcomDetails`, `EcomProductsRelatedGroups`, `EcomProductsRelated` | 710 |
-| Identities, orders, quotes, carts, returns | `AccessUser`, `AccessUserGroupRelation`, `AccessUserSecondaryRelation`, `EcomOrders`, `EcomOrderLines`, `EcomRmas`, `EcomRmaOrderLines` | 115 |
+| Identities, orders, quotes, carts, returns | `AccessUser`, `AccessUserGroupRelation`, `AccessUserSecondaryRelation`, `EcomOrders`, `EcomOrderLines`, `EcomRmas`, `EcomRmaOrderLines`, `EcomRmaComments` | 117 |
+| Order tracking | `EcomTrackAndTrace` | 1 |
+| Pick-up point | `EcomStockLocation`, `EcomStockLocationTranslations` | 2 |
 | Favourite lists | `EcomCustomerFavoriteLists`, `EcomCustomerFavoriteProducts` | 11 |
 | Product field settings | `EcomProductField` | 6 |
 | PIM structure | `EcomShops`, `EcomShopLanguageRelation`, `EcomCompletionRules`, `DynamicStructures`, `DynamicStructureLevels` | 9 |
-| Assortments | `EcomAssortments`, `EcomAssortmentGroupRelations`, `EcomAssortmentPermissions`, `EcomAssortmentItems` | 115 |
+| Assortments | `EcomAssortments`, `EcomAssortmentGroupRelations`, `EcomAssortmentPermissions`, `EcomAssortmentItems` | 117 |
 
-2,228 rows in 44 tables. The per-table figures are `layer.json` `costHints.expectedRows`; the
+2,235 rows in 48 tables. The per-table figures are `layer.json` `costHints.expectedRows`; the
 counts an edition asserts are `EcomProducts` **97** and `EcomGroups` **21**.
 
 `EcomGroups` 21 is **16 browsable storefront groups + 5 PIM groups**, and the two trees sit in
@@ -191,6 +193,35 @@ same for a local and an online build, and merge never overwrites the password it
 buyer's second profile `100105` needs no password: DW authenticates the Login row of a user
 name, which is `100101` (see [Switch account](#switch-account-one-login-two-profiles)).
 
+## The order with a reference and tracking (6.8.0)
+
+Order `TCO-0027`, the buyer's most recent completed order, carries a customer reference (`PO-48213`) and a
+tracking number on carrier `EcomTrackAndTrace` 100195, so the order page shows both. Every other sample order
+has neither, so the same page shows that nothing appears when an order has nothing. No sample order has a
+document: documents are an order field of the file type, which the Serializer does not create.
+A customer copy writes its own orders and does not carry the carrier row.
+
+## The pick-up point (6.7.0)
+
+The base's Customer pickup method (`SHIP5`, the `StockLocationShippingProvider` on
+`STOCKLOCCAT1`) lists only a stock location that names a user with an address in
+`EcomStockLocation.StockLocationUserId`, and the base's own locations 1-3 carry 0
+(Foundry #1704, ruling `sample-pickup-points-yes-2026-12-03`). This layer ships the one location
+the checkout offers, beside the base's rows and never over them:
+
+| Row | Key | Values |
+|---|---|---|
+| `EcomStockLocation` | `100190` | `Downtown pick-up point`, category `STOCKLOCCAT1`, external id `TC-PICKUP-DOWNTOWN`, `StockLocationUserId` `100107` |
+| `EcomStockLocationTranslations` | `100190$$ENU` | `Downtown pick-up point`, the name Dynamicweb renders |
+| `AccessUser` | `100107` | the store: `Truvio Commerce Downtown Store`, company `Truvio Commerce`, `pickup@truvio-demo.example`, 200 Market Street, 62701 Springfield, IL, United States (`US`) |
+
+The store user is a plain user (`AccessUserType` 5) with no password, no login and no group, so
+it signs in nowhere and no account's Users list shows it. `EcomStockLocation` and its translations
+are base-owned whole-table Replace sets, so both predicates are Merge fenced to `100190`, the same
+shape as the PIM shop `TCSHOP-PIM` beside `SHOP1`. No stock unit points at `100190`: the
+product stock stays on the base's location 3. Rendered in checkout only after a live delivery;
+not proven by a gate run yet.
+
 ## Switch account: one login, two profiles
 
 Swift 2.5.0 shows a **Switch account** button in the Customer Center for a user with more than
@@ -285,7 +316,9 @@ id to its parent's `BomOrderLines`, so the order total is the parent line alone,
 
 `TCO-0001` is the completed order the RMA flow returns against: the layer ships the return
 request `PACK-RMA-0001` and its `EcomRmaOrderLines` link (id `100301`) pointing at its first line.
-Both rows came from the retired `feature-rma` layer in 6.0.0 with their keys unchanged; the
+Since 6.6.6 the return also carries its `Created` comment (`EcomRmaComments` `100301`): the
+storefront returns list inner-joins the comments and sorts on the newest one, so a return without
+a comment row is never listed (Foundry #1820). The first two rows came from the retired `feature-rma` layer in 6.0.0 with their keys unchanged; the
 `PACK-` prefix predates the move and stays, because a re-key would leave the old row on every
 host already delivered.
 
@@ -307,7 +340,7 @@ These are the rows a shipped probe addresses. They are stated machine-readably i
 | subscription plan | `TCPROD0061` / `TC-SUB-0061` | feature-subscription-orders `checkout-recurring` |
 | delivered order | `TCO-0001` (`OS2`, buyer `100101`) | surface-swift `authenticated-body-contains` on `/en-us/customer-center/my-returns` |
 | BOM order | `TCO-0027`, parent line `TCO-0027-1`, item lines `TCO-0027-2` / `TCO-0027-3` | none (Swift 2.5.0 BOM product overview, rendered); `configRows` |
-| assortment | `TCASRT-DEALER` over `TCGRP-ASSORTMENTS`, permission `100100`, items `TCPROD0021`-`TCPROD0025`; `TCASRT-PUBLIC` (anonymous, `100100`, `100106`, `1325`) over every other storefront product | none (Swift 2.5.0 assortment-based product lists, rendered); `configRows` |
+| assortment | `TCASRT-DEALER` over `TCGRP-ASSORTMENTS`, permission `100100`, items `TCPROD0021`-`TCPROD0025`; `TCASRT-PUBLIC` (anonymous, `100100`, `100106`, `1325`, `1292`, `1270`) over every other storefront product | none (Swift 2.5.0 assortment-based product lists, rendered); `configRows` |
 | RMA | `PACK-RMA-0001` + link `100301` | the same probe (the page lists it); `configRows` |
 | customer-center data | the buyer's orders, quotes, carts and favourite lists above (`customerCenter`) | surface-swift dashboard widgets (rendered, not probed) |
 
@@ -330,9 +363,17 @@ anchored to, and a procedure that moves every operational date column by
 - **Whole-day and uniform** is the whole trick: the same integer shift on every column preserves
   intra-day ordering and every relative gap, so send → click and order → ship sequences stay
   coherent. It is idempotent (`+1` then `-1` nets zero) and catch-up safe.
+- **Nothing lands in the future.** The harvest rows carry a late time of day, so a whole-day
+  shift onto today would put product, relation and sign-in dates hours ahead of the clock: an
+  empty product list and no persona sign-in until that hour. A value that was in the past
+  before the shift (on or before the anchor day, or written today before the run) and would
+  land after now is clamped to now. Values meant to sit ahead (an expiry, an expected delivery)
+  shift unclamped. A clamped value does not come back on a `-1`.
 - **Date columns are discovered from `sys.columns` on every run, never hardcoded.**
 - **Config and logging tables are excluded** (`dbo._demoClockExclusion`), `ScheduledTask` first
-  among them: `TaskNextRun` is what the scheduler reads.
+  among them: `TaskNextRun` is what the scheduler reads. So is the content tree (`Area`, `Page`,
+  `GridRow`, `Paragraph`, `VersionData`): the delivery writes it on the build day, not the
+  harvest day, and shifted it hides every paragraph.
 - **State-marker columns carry their own guard** (`dbo._demoClockGuard`). `GiftCardCancel`
   cancels a card by rewriting `GiftCardExpiryDate` to now and keeping the balance, so the
   shipped guard shifts only cards still in the future.
@@ -424,6 +465,9 @@ EcomShops  TCSHOP-PIM  "Truvio PIM"  ShopType 4 (DataStructure)   ShopAutoId 100
   one renders in the tree and resolves zero products — with a live 200, a right heading and no
   error anywhere.
 - **Each DataModel group needs `ProductCategoryId`**, or its seven fields reach no product.
+- **That category is `CategoryType` `0` (CategoryFields).** `1` (PropertyFields) makes its fields
+  available to every product, so the product screen of each data model listed all four categories,
+  each titled "(Product property category)", and its own category twice (until 6.6.4).
 - **The 61 master relations are `IsPrimary` false.** Each master relates to the data model of its
   band, derived from the top-group relation it already carried. Its primary home stays its
   catalogue subgroup, so no storefront URL, PLP or canonical moves.
@@ -563,10 +607,10 @@ structure `EcomShops` `100130`, `EcomShopLanguageRelation` `100131`, `EcomGroups
 `DynamicStructureLevels` `100171`-`100172`, `EcomGroupRelations` `100178`-`100181`,
 `EcomGroupProductRelation` `100200`-`100260`, `EcomProductCategoryFieldTranslation`
 `100300`-`100327`, and for the customer-center data `EcomCustomerFavoriteLists` `100401`-`100402`
-and `EcomRmaOrderLines` `100301` (with `EcomRmas` `PACK-RMA-0001`), for Swift 2.5.0 `AccessUserSecondaryRelation` `100106`,
+and `EcomRmaOrderLines` `100301` and `EcomRmaComments` `100301` (with `EcomRmas` `PACK-RMA-0001`), for Swift 2.5.0 `AccessUserSecondaryRelation` `100106`,
 `EcomOrders` `OrderAutoId` `100027` and `EcomOrderLines` `OrderLineAutoId` `100271`-`100273` (`TCO-0027`; both auto ids sit under a unique
 index), `EcomAssortments` `100500`-`100501`, `EcomAssortmentGroupRelations` `100502` and `100620`-`100630`, `EcomAssortmentPermissions`
-`100503`-`100506` and `EcomAssortmentItems` `100510`-`100514` and `100700`-`100791`. **The ranges are per TABLE**, so `EcomProductField` `100130`-`100135` and
+`100503`-`100508` and `EcomAssortmentItems` `100510`-`100514` and `100700`-`100791`. **The ranges are per TABLE**, so `EcomProductField` `100130`-`100135` and
 `EcomShops` `100130` are not a collision. The storefront binds the asset categories and the display
 group by system name, not by id. An addition writing its own rows into a base-owned table uses
 its `PACK-<NAME>-` prefix instead.
@@ -582,7 +626,7 @@ storefront so that navigation keeps working:
 |---|---|---|
 | `EcomAssortments` | `TCASRT-DEALER$$ENU` "Truvio Dealer Assortment"; `TCASRT-PUBLIC$$ENU` "Truvio Public Assortment" | both active and `RebuildRequired` false; `AllowAnonymousUsers` false on the dealer, true on the public |
 | `EcomAssortmentGroupRelations` | dealer over `TCGRP-ASSORTMENTS`; public over the eleven other storefront subgroups | the authoring relations an admin rebuild reads, `IncludeSubgroups` false |
-| `EcomAssortmentPermissions` | dealer to `100100`; public to `100100`, `100106` and `1325` | the grants |
+| `EcomAssortmentPermissions` | dealer to `100100`; public to `100100`, `100106`, `1325` and the role groups `1292` CSR and `1270` Account Admin | the grants |
 | `EcomAssortmentItems` | dealer: `TCPROD0021`-`TCPROD0025`; public: the other 92 product rows (masters and variant rows), all `ENU` | the materialised assortments the index, the product filters and the navigation read |
 
 **The behaviour.** A product in an active assortment is shown only to a visitor who holds one of
@@ -595,6 +639,7 @@ products are in the dealer assortment only, every other storefront product is in
 | buyer `100101` (in `100100`, `1325`) | dealer and public | all | all 16 |
 | CSR `100102`, account admin `100103` (in `100100`) | dealer and public | all | all 16 |
 | buyer profile `100105` (in `100106`, `1325`) | public | all except the five | 15 of 16 |
+| a CSR or account admin in no account group (in `1292` or `1270` only) | public | all except the five | 15 of 16 |
 
 Switch account therefore visibly changes the catalogue: the North profile loses the Assortments
 subgroup and its five products.
@@ -612,7 +657,8 @@ master carries) into its hierarchy.
 granted to the user or one of its groups; the allow-anonymous assortments go only to a visitor who
 is not signed in. A signed-in user without a public grant would lose every group and every product
 in the public assortment. `100100` and `100106` cover the four personas; `1325` covers any other
-signed-in customer.
+signed-in customer; `1292` and `1270` cover a sales representative or account admin who is in
+a role group and in no account group, the shape a customer demo gives its CSR (Foundry #1834).
 
 **Why the items ship.** The product index fills `AssortmentIDs` from
 `AssortmentService.GetAssortmentsByProductId`, and DW computes `GroupHierarchy`, both from

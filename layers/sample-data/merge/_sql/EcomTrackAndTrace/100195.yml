@@ -1,0 +1,6 @@
+﻿"ownership":
+  "mode": "merge"
+"TrackAndTraceId": 100195
+"TrackAndTraceName": "Example Carrier"
+"TrackAndTraceURL": "https://carrier.example/track?number={0}"
+"TrackAndTraceParameters": "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?><Parameters><Parameter><Name>Number</Name></Parameter></Parameters>"

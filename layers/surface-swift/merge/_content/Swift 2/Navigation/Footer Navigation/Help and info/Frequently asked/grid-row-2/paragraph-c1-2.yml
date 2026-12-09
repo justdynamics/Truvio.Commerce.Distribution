@@ -1,16 +1,18 @@
 ﻿"paragraphUniqueId": df4bad30-1bc3-46f8-9a84-10980719408c
 "sourceParagraphId": 450
 "sortOrder": 2
-"itemType": "Swift-v2_Accordion"
-"header": "Accordion"
-"template": "Shadow.cshtml"
+"itemType": "Swift-v2_Text"
+"header": "Ordering and accounts"
+"template": "TextLeft.cshtml"
 "colorSchemeId": ""
 "moduleSystemName": ""
 "moduleSettings": ""
 "fields":
-  "Accordion_Items": 2
   "GlobalRecordPageGuid": "a8ff170e-57d1-4837-ba2e-b90fa6ed6c32"
-  "Id": "9"
+  "Id": "101000"
   "ItemInstanceType": ""
   "Sort": 0
+  "Subtitle": ""
+  "Text": "<p><strong>How do I open a business account?</strong><br>Ask for an account through the sign-in page or contact us. Once the account is open, its administrator can invite colleagues.</p><p><strong>Can several people order on one account?</strong><br>Yes. Every user signs in with their own login; orders, quotes and favourite lists are shared on the account.</p><p><strong>Can I reorder what I bought before?</strong><br>Open the order in the customer center and add its lines to the cart, or use quick order with the item numbers.</p>"
+  "Title": "<h2 class=\"dw-h4\">Ordering and accounts</h2>"
 "columnId": 1

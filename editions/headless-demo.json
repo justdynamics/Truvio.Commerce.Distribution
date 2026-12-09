@@ -1,6 +1,6 @@
 {
   "name": "headless-demo",
-  "from": "base@4.6.1",
+  "from": "base@4.7.0",
   "add": [],
   "surfaces": [
     "surface-headless@2.4.2"
@@ -15,9 +15,9 @@
   },
   "ledger": {
     "repo": "dynamicweb/skills",
-    "commit": "ac3571b7ab00755b65e7e60c071b146ef014d146",
+    "commit": "9f82bf838453838016bbf438fe4843f8c156ff2c",
     "manifest": "skills/dw-demo-ledger/assets/releases/10.30.6/manifest.json",
-    "digest": "sha256:4cb789daa0f0690b528f7d623e0f6d3871dc03d0a109b135c71568c25a6d782b",
+    "digest": "sha256:1c205d06d3bf8a4bd5655d78c121f0fef5a2b87a806f8957751e75102ced196e",
     "checkIds": [
       "commerce.currencies.one-default",
       "commerce.currencies.several",
@@ -45,6 +45,7 @@
       "orders.quotes.states",
       "orders.quotes.submitted",
       "orders.shipping-methods.active",
+      "orders.track-and-trace.schemes",
       "pim.assortments.active",
       "pim.assortments.anonymous-range",
       "pim.assortments.built",

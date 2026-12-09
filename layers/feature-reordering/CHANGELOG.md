@@ -1,5 +1,14 @@
 # Changelog — feature-reordering
 
+## 1.0.7 (2026-12-01)
+
+The Quick Order pad's paste-box placeholder no longer names sample product numbers (Foundry #1822).
+It read `TC-VAR-0001<tab>5` / `TC-VAR-0002<tab>1`, so a demo built on a customer catalogue showed
+item numbers that customer does not sell. It now shows the column format, `SKU<tab>Quantity`, in
+the two translation keys the table header already uses. Decorative markup only: the
+`sku-validation` probe still types `TC-VAR-0001` into the validation feed, and no page, item type
+or row changes.
+
 ## 1.0.5 (2026-10-20)
 
 Swift 2.5.0: `swiftVersion` 2.5.0, no file change (Foundry #1535, the estate rolls forward from 2.4.0; rolling latest-only). The layer's templates and rows were checked against the 2.5.0 release: nothing it overlays or derives from changed.

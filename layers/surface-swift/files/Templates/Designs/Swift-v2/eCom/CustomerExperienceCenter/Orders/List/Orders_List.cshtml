@@ -11,11 +11,16 @@
     string currentSortOrder = Dynamicweb.Context.Current?.Request.QueryString.Get("SortOrder") ?? Pageview.CurrentParagraph?.ModuleProperties?.GetValue("SortOrder") ?? string.Empty;
     string nextSortOrder = currentSortOrder == "asc" ? "desc" : "asc";
     string arrow = currentSortOrder == "asc" ? @ReadFile("/Files/Images/Icons/arrow-up.svg") : @ReadFile("/Files/Images/Icons/arrow-down.svg");
+    string reorderFormId = $"ReorderForm_{Pageview.CurrentParagraph?.ID}"; // Truvio: the list sits in a search form, so Reorder posts through its own form
 }
 
 <header class="hstack gap-3 mb-4">
     <h1 class="h4 mb-0">@(Pageview.Page.GetDisplayName())</h1>
 </header>
+
+<form method="post" action="@(baseUrl)" id="@(reorderFormId)">
+    <input type="hidden" name="CustomerCenterCmd" value="OrderReorder">
+</form>
 
 <form hx-get="@(baseUrl)"
     hx-trigger="submit, 
@@ -180,6 +185,17 @@
                                                     @Translate("View")
                                                 </a>
                                             </li>
+                                            @if (Dynamicweb.Ecommerce.Services.Orders.GetOrderForCurrentUser(order.Id) is not null)
+                                            {
+                                                <li>
+                                                    <button type="submit" form="@(reorderFormId)" name="OrderId" value="@(order.Id)" class="dropdown-item hstack gap-2" data-swift-reorder>
+                                                        <span class="icon-2">
+                                                            @ReadFile("/Files/Images/Icons/arrows-rotate.svg")
+                                                        </span>
+                                                        @Translate("Reorder")
+                                                    </button>
+                                                </li>
+                                            }
                                         </ul>
                                         <button type="button" class="btn btn-icon stretched-link ms-auto" data-dw-button data-bs-toggle="collapse"  data-bs-target="#order_@(order.Id)" aria-expanded="false" aria-controls="order_@(order.Id)">
                                             <span class="icon">

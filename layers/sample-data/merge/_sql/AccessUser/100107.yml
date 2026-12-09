@@ -1,0 +1,101 @@
+﻿"ownership":
+  "mode": "merge"
+"AccessUserId": 100107
+"AccessUserParentId": 0
+"AccessUserUserName": "pickup@truvio-demo.example"
+"AccessUserName": "Truvio Commerce Downtown Store"
+"AccessUserDepartment": 
+"AccessUserEmail": "pickup@truvio-demo.example"
+"AccessUserPhone": 
+"AccessUserFax": 
+"AccessUserGroups": 
+"AccessUserType": 5
+"AccessUserValidFrom": 2026-09-13T22:45:52.3470000
+"AccessUserValidTo": 2999-12-31T00:00:00.0000000
+"AccessUserPages": 
+"AccessUserAreas": 
+"AccessUserSettings": 
+"AccessUserModules": 
+"AccessUserInformation": 
+"AccessUserMyFolder": 
+"AccessUserAddress": "200 Market Street"
+"AccessUserAddress2": 
+"AccessUserZip": "62701"
+"AccessUserCity": "Springfield"
+"AccessUserCountry": "United States"
+"AccessUserJobTitle": 
+"AccessUserCompany": "Truvio Commerce"
+"AccessUserPhonePriv": 
+"AccessUserMobile": 
+"AccessUserCustomerNumber": 
+"AccessUserRedirectOnLogin": 
+"AccessUserCurrencyCharacter": 
+"AccessUserRead": false
+"AccessUserAdsiMap": 
+"AccessUserLastName": 
+"AccessUserMiddleName": 
+"AccessUserActive": true
+"AccessUserImage": 
+"AccessUserBusiness": 
+"AccessUserInitials": 
+"AccessUserComment": 
+"AccessUserLevel": 0
+"AccessUserInheritAddress": false
+"AccessUserWeb": 
+"AccessUserSort": 0
+"AccessUserStatus": 0
+"AccessUserStatusBegin": 
+"AccessUserStatusEnd": 
+"AccessUserStatusComment": 
+"AccessUserEditorConfigurationId": 
+"AccessUserHideStat": false
+"AccessUserAllowBackend": 
+"AccessUserApprovalKey": 
+"AccessUserShopId": 
+"AccessUserExternalId": 
+"AccessUserSortXML": 
+"AccessUserGeoLocationLat": 
+"AccessUserGeoLocationLng": 
+"AccessUserGeoLocationIsCustom": 
+"AccessUserGeoLocationImage": 
+"AccessUserGeoLocationHash": 
+"AccessUserNewsletterAllowed": false
+"AccessUserCreatedOn": 
+"AccessUserUpdatedOn": 
+"AccessUserCreatedBy": 
+"AccessUserUpdatedBy": 
+"AccessUserEmailPermissionGivenOn": 
+"AccessUserEmailPermissionUpdatedOn": 
+"AccessUserState": "IL"
+"AccessUserVatRegNumber": 
+"AccessUserDisableLivePrices": 
+"AccessUserAdministratorInGroups": 
+"AccessUserTitle": 
+"AccessUserFirstName": 
+"AccessUserHouseNumber": 
+"AccessUserLastOrderDate": 
+"AccessUserGroupSmartSearch": 
+"AccessUserGroupSmartSearchLastCalculatedTime": 
+"AccessUserExported": 
+"AccessUserItemType": 
+"AccessUserItemId": 
+"AccessUserDefaultUserItemType": 
+"AccessUserStockLocationID": 
+"AccessUserCountryCode": "US"
+"AccessUserPointBalance": 
+"AccessUserAddressTitle": 
+"AccessUserUserAndGroupType": 
+"AccessUserInformationSent": 
+"AccessUserReverseChargeForVat": false
+"AccessUserProfileCreatedDate": 
+"DefaultPermission": 
+"AccessUserTreeSection": 
+"AccessUserUniqueId": 5d3b9e14-7a2c-4f61-8e0b-2026120300a7
+"AccessUserShippingCode": 
+"AccessUserShippingAgentCode": 
+"AccessUserShippingAgentServiceCode": 
+"AccessUserLoginType": 
+"AccessUserInvitationSent": 
+"AccessUserDisableLiveDiscounts": 
+"AccessUserIsServiceAccount": false
+"AccessUserIsLogin": false

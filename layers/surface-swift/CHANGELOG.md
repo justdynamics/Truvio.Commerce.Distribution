@@ -1,5 +1,143 @@
 ﻿# Changelog — surface-swift
 
+## 1.23.0 (2026-12-09)
+
+**MINOR. A product list row shows two or three specifications in place of the description (Foundry
+#1765 step 5, owner ruling `plp-step5-build-now-2026-12-03`).**
+
+- New overlay file `Templates/Designs/Swift-v2/Paragraph/Swift-v2_ProductShortDescription.cshtml`, an
+  override of the stock Swift 2.5.0 file. In a product list row it reads the field display group
+  `tc_list` (`GetProductDisplayGroupFieldsByGroupSystemNames`) and shows up to three of its fields that
+  carry a value on the product, in the group's order, as a definition list ("label: value"). The
+  description stays in the row as `schema.org` metadata (`<meta itemprop="disambiguatingDescription">`).
+  With no `tc_list` group, no member field on the product's category or no value, the row shows the
+  description as stock does. Outside a list row (the product page, a related products card) the
+  output is the stock markup.
+- `Swift-v2_ProductListItemRepeater.cshtml` sets the context item `TcListRow` while it renders its rows
+  and removes it after the last one; that is how the template knows it is in a list row.
+- The cell states which way it went, for the Foundry measurement `PLP-SPECS-01`:
+  `data-td-list-specs="shown"` with `data-td-list-specs-count`, `"empty"` (fields marked, no value on
+  this product) or `"none"` (no field marked).
+- `surface.contract-notes.json` `listFieldDisplayGroupBound`: surface-swift names `tc_list` and creates
+  none; sample-data 6.9.0 ships it, a customer data layer from `specFields[].list`.
+
+The layout of the row is theme-default 2.12.0's (block #41). Editions base-swift, cpq-demo and
+swift-demo re-pinned.
+
+## 1.22.0 (2026-12-08)
+
+**MINOR. Four standard account functions: reorder, customer-managed users, usable favourites, fuller order
+details** (owner ruling `distribution-first-batch-2026-12-08`). My invoices is not part of it.
+
+- **Reorder.** `Orders_List.cshtml` (row menu) and `Orders_Details.cshtml` (button; a new override of the Swift
+  2.5 file) post the platform's own `CustomerCenterCmd=OrderReorder`. It works from an empty cart. The three
+  order paragraphs set `ShoppingCartLink`, so the customer lands on the cart. The button shows only on an
+  order the platform lets this user reorder: their own, or one with their customer number.
+- **Customer-managed users.** Account > Users uses `Users_ListManage.cshtml` (new): role, status, Invite user and
+  Resend invitation. The new page Account > Users > Invite user runs the `UserCreate` app with
+  `UserCreate_Invite.cshtml` and the mail `UserInviteColleague.cshtml`. The app takes the customer number
+  and account from the signed-in user and accepts only the roles named in `UserSelectableGroups`
+  (Customers 1325, Account Admin 1270). The list shows inactive users, because an invited user is inactive
+  until the password is set. The `UserGroups` app was not used here: its commands take any group id the
+  browser sends, so an account admin could reach another account.
+- **Favourites** (Foundry #1870). Overrides of the Swift 2.5 `FavoriteLists.cshtml` (name and number under
+  each picture) and `FavoriteDetail.cshtml` (a quantity box beside Add to cart; the heart moved onto the
+  picture; the cards fit a 390 px screen).
+- **Order details.** `Orders_Details.cshtml` shows the customer's reference, the tracking link, and a Documents
+  card with every order field of the file type that has a value. An order without them shows nothing.
+  A document is served from its `/Files` address, so a confidential one needs a protected folder.
+
+Behaviour checks: `tools/flows/account-functions.json`.
+
+## 1.21.0 (2026-12-03)
+
+**MINOR. Pick-up points in checkout, the service desk invite, and neutral footer pages.**
+
+**The pick-up point template** (Foundry #1704, owner ruling `sample-pickup-points-yes-2026-12-03`).
+New overlay file `Templates/Designs/Swift-v2/eCom7/ShippingProvider/StockLocationServicePoint.cshtml`,
+the list of pick-up points the base's Customer pickup method (`SHIP5`, `StockLocationShippingProvider`,
+base 4.7.0) renders under the method in checkout. Swift 2.5 ships provider templates for GLS and
+Shipmondo only; this one follows `GlsServicePoint.cshtml`, one radio per point named
+`<FieldPrefix>ServicePointId`, the point's name and its address. The provider lists the
+`STOCKLOCCAT1` locations that have a linked user with an address; a location without one is not
+offered. Not in the stock Swift package, so the overlay forks no Swift file.
+
+**The service desk's Invite user** (Foundry #1704). The `Users - User groups` app on
+`Customer center/CSR/Accounts` had no invite template, so Invite user did nothing. It now sets
+`CreateUserTemplate` `UserGroupUser_Invite.cshtml` (the overlay's corrected copy),
+`EmailTemplate` `UserInviteEmailConfirmation.cshtml` (stock Swift), `UserGroups` `1325` (Customers,
+so the invited user reaches the customer center), `LoginPageId` `Default.aspx?Id=65` (Sign in) and
+`CreatePasswordPageId` `Default.aspx?Id=64` (Forgot password, where the invited user sets a
+password). Whether the service-desk persona may add an account or invite (the permission refusal
+in #1704) is not changed here.
+
+**Neutral footer pages** (Foundry #1822, owner ruling `sample-identity-neutral-2026-12-03`). The
+`About the shop` and `Help and info` footer pages no layer rewrites carried the sample store's or the
+platform vendor's text: `Terms` held filler licence text, `Privacy policy` the vendor's own policy
+(its domains, its CRM, its newsletter provider, a vendor phone number), `Employees` the placeholder
+heading, and `Frequently asked` four accordions whose items were never carried, so the page showed
+empty boxes. They now carry neutral text true for any B2B store and naming none: ten short terms
+sections, a privacy policy about the account, orders, cookies, forms, processors and rights, an
+`Our team` heading, and on the FAQ four `Swift-v2_Text` paragraphs (same paragraph GUIDs, item ids
+101000 to 101003) with questions and answers on ordering, prices, delivery and pick-up, and returns.
+These pages read real copy rather than the layer's `Placeholder` marker: a customer demo copies the
+sample data and the generator does not reach them, so a marker would ship to the prospect. The
+sample-data layer still overrides the `Employees` heading for the sample store, and the generator
+writes that heading from the customer data file. Page settings and the `Employees` user list app are
+unchanged.
+
+Editions base-swift, cpq-demo and swift-demo re-pinned.
+
+## 1.20.0 (2026-12-02)
+
+**MINOR. The Swift system emails have a body again** (Foundry #1690). The five system email pages
+under `System emails` shipped as `page.yml` with no rows, so every mail rendered from them was
+empty. The checkout steps `Checkout user` and `Checkout anonymous` send their order confirmation
+from `Order Confirmation Email` (`Mail1RedirectPage` `Default.aspx?Id=68`), so `swift-demo`,
+`base-swift` and `cpq-demo` sent a blank order confirmation.
+
+Each page now carries the rows of the stock Swift 2 page with the same `pageUniqueId`, read from
+the stock Swift 2 content tree (`1ColumnEmail` rows, `Swift-v2_Email*` paragraphs):
+
+| Page | Rows |
+|---|---|
+| `Checkout Emails/Order Confirmation Email` | 30, with the `Swift-v2_EmailOrderlines` order lines |
+| `Form Emails/Form email - Contact Receipt - Website Owner` | 14 |
+| `Form Emails/Form email - Contact Receipt - Visitor` | 14 |
+| `User Management Emails/Existing Accounts - Welcome email - set new Password` | 17, the button links `Sign in/Forgot password` (source page 64) |
+| `Stock notification Email/Back in stock` | 16, with the back in stock product list |
+
+The stock text is kept, template tags included (`{{Ecom:Order.ID}}`, `{{UserManagement:User.Name}}`).
+The stock company address, phone numbers and email address read in the layer's marker form
+(`Placeholder - company address`, `Placeholder - support phone number`,
+`Placeholder - support email address`). Row and paragraph item ids are in the 100800 to 100981
+band; the stock row and paragraph GUIDs are kept. The `MobileBehaviour` value of the email rows is
+left out: the 2.5.0 `Swift-v2_EmailRow` item type has no such field.
+
+The page settings are unchanged (`Order Confirmation Email`, `Back in stock` and the welcome email
+stay inactive as in stock: a mail renders from an inactive page). Content only: no item type,
+template or file changes. `tools/ci/tests/SurfaceSwiftSystemEmails.Tests.ps1` keeps the five
+bodies, their manifest registration and the checkout's mail page. Editions base-swift, cpq-demo and
+swift-demo re-pinned.
+## 1.19.8 (2026-12-02)
+
+**PATCH. A user created in the guest checkout joins the Customers group** (Foundry #1704). The
+Checkout anonymous paragraph (`eCom_CartV2`) has "Create user in checkout" on
+(`DoCreateUserInCheckout` 1) but named no group for the new user, so the guest who ticked Create an
+account got a login in no group: the customer center, which grants `Customers` 1325, refused it,
+and with assortments on it held no assortment.
+
+- `Shopping cart/Cart/Checkout anonymous`: `CreateNewUserGroupsHidden` `1325` (the cart app setting
+  "Groups for new users"), the base-owned `Customers` group.
+- `CreateNewUserGroupsHidden` leaves the `eCom_CartV2` list of `excludeXmlElementsByType` in
+  `config/swift-content-2.4.json` and both manifests, so a later harvest keeps the value instead of
+  dropping it. The content deserialize does not read that list, so delivery is unchanged by it.
+- Measured on a standing host with the same setting written through the module settings: a guest
+  order with Create an account placed the order, created the user, and the new user signed in and
+  found the order under My orders. Not measured on a gate run.
+
+Editions base-swift, cpq-demo and swift-demo re-pinned.
+
 ## 1.19.7 (2026-11-23)
 
 **PATCH. The price gate holds in the analytics data layer too** (Foundry #1773). The area's

@@ -1,0 +1,11 @@
+﻿"ownership":
+  "mode": "merge"
+"StockLocationId": 100190
+"StockLocationName": "Downtown pick-up point"
+"StockLocationDescription": "Collect your order at the counter."
+"StockLocationLanguageId": "ENU"
+"StockSortOrder": 4
+"StockLocationGroupId": 0
+"StockLocationCategoryId": "STOCKLOCCAT1"
+"StockLocationUserId": 100107
+"StockLocationExternalId": "TC-PICKUP-DOWNTOWN"

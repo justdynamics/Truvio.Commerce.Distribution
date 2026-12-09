@@ -1,5 +1,33 @@
 ﻿# Changelog — base
 
+## 4.7.0
+
+### Customer pickup lists its pick-up points (Foundry #1704, owner ruling `sample-pickup-points-yes-2026-12-03`)
+
+`EcomShippings` `SHIP5` (Customer pickup, the standard `StockLocationShippingProvider` on
+`STOCKLOCCAT1`) now names a provider template: "Shipping Provider Template" is
+`eCom7/ShippingProvider/StockLocationServicePoint.cshtml`, and "Save pick up point address in
+delivery address" is on. Before, the template was empty and Swift 2.5 ships provider templates for
+GLS and Shipmondo only, so the checkout showed the method without its locations. The template is a
+Swift-v2 design file that `surface-swift` 1.21.0 ships; it follows Swift's `GlsServicePoint.cshtml`
+and posts the choice as `<FieldPrefix>ServicePointId`, which the provider reads. Proven on
+foundry-for-studio (feature A2/C27, 2026-11-16).
+
+The provider offers only the `STOCKLOCCAT1` locations that have an address, a user linked through
+`EcomStockLocation.StockLocationUserId`. The base's three locations carry `StockLocationUserId` 0,
+so a delivery of any edition offers no pick-up point until a layer or a build links a location to a
+user with an address. `base.contract.json` 3.7.0 records the template, the delivery-address
+setting and that condition on the `SHIP5` entry.
+
+The sample-data layer closes that for an edition with `sampleData: true`: sample-data 6.7.0 mints
+the pick-up location `100190` (`Downtown pick-up point`, `STOCKLOCCAT1`) with its store user
+`100107`, as Merge rows beside the base's Replace sets, never over rows 1-3. Contract 3.7.0 (same
+unreleased bump) names it in `sampleData.guaranteedRows.pickupPoint`, on the `SHIP5` entry, in
+`stockLocations.note` and in `idRules.intIdentityNote`. No base row changes for it.
+
+One row changed. Every edition pins `base@4.7.0`. Not gate-proven: every edition needs a re-prove on
+this version.
+
 ## 4.6.1
 
 ### Ledger carriage: payment and shipping methods
