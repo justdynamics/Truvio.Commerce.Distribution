@@ -33,6 +33,20 @@ BeforeAll {
     Set-Content -LiteralPath (Join-Path $script:Tree '_sql/ScheduledTask/Flow Scheduler.yml') -Encoding utf8NoBOM -Value @('"TaskId": 100540', '"TaskName": "Flow Scheduler"')
     $script:Catalog = Get-DocumentCatalog -ModeRoot $script:Tree
 
+    # A small merge tree: a page with a paragraph, a page under it, and a number counter.
+    $script:MergeTree = Join-Path $script:Work 'merge'
+    $about = Join-Path $script:MergeTree '_content/Shop/Footer/About us'; $team = Join-Path $about 'Team'
+    New-Item -ItemType Directory -Force -Path $team, (Join-Path $script:MergeTree '_sql/EcomNumbers') | Out-Null
+    Set-Content -LiteralPath (Join-Path (Split-Path $about -Parent) 'page.yml') -Encoding utf8NoBOM -Value @('"pageUniqueId": 33333333-3333-3333-3333-333333333330', '"menuText": "Footer"')
+    Set-Content -LiteralPath (Join-Path $about 'page.yml') -Encoding utf8NoBOM -Value @('"pageUniqueId": 33333333-3333-3333-3333-333333333333', '"menuText": "About us"')
+    Set-Content -LiteralPath (Join-Path $about 'paragraph-1.yml') -Encoding utf8NoBOM -Value @('"paragraphUniqueId": 44444444-4444-4444-4444-444444444444', '"header": "Our story"')
+    Set-Content -LiteralPath (Join-Path $team 'page.yml') -Encoding utf8NoBOM -Value @('"pageUniqueId": 55555555-5555-5555-5555-555555555555', '"menuText": "Team"')
+    Set-Content -LiteralPath (Join-Path $team 'paragraph-1.yml') -Encoding utf8NoBOM -Value @('"paragraphUniqueId": 66666666-6666-6666-6666-666666666666', '"header": "Who we are"')
+    Set-Content -LiteralPath (Join-Path $script:MergeTree '_sql/EcomNumbers/10.yml') -Encoding utf8NoBOM -Value @('"NumberId": "10"', '"NumberPrefix": "CREL"')
+    Set-Content -LiteralPath (Join-Path $script:MergeTree '_sql/EcomNumbers/_meta.yml') -Encoding utf8NoBOM -Value @('"keyColumns":', '- "NumberId"')
+    $script:MergeCatalog = Get-DocumentCatalog -ModeRoot $script:MergeTree
+    $script:AboutGuid = '33333333-3333-3333-3333-333333333333'; $script:TeamGuid = '55555555-5555-5555-5555-555555555555'
+
     function New-Finding { param([string]$Kind, [string]$Action, [string]$Id, [string]$Table = '', [string[]]$Details = @())
         $d = [System.Collections.Generic.List[string]]::new(); foreach ($x in $Details) { $d.Add($x) }
         [pscustomobject]@{ kind = $Kind; action = $Action; id = $Id; table = $Table; details = $d } }
@@ -66,6 +80,47 @@ Describe 'ConvertFrom-DryRunLog' {
         $parsed.findings[2].table | Should -Be 'EcomShippings'
         $parsed.findings[2].id | Should -Be 'Ground'
         $parsed.counts.unchanged | Should -Be 2
+    }
+    It 'reads what a merge would fill on a page, a paragraph and a row, and leaves out a counter it only raises' {
+        $log = @(
+            '[2026-12-10 08:22:38.023] [DRY-RUN] Merge-fill: page 33333333-3333-3333-3333-333333333333 (ID=104) - 2 would-fills'
+            "[2026-12-10 08:22:38.023]   would fill [col=Active]: target=<unset> -> fill='True'"
+            "[2026-12-10 08:22:38.023]   would fill [col=Description]: target=<unset> -> fill='We ship worldwide.'"
+            '[2026-12-10 08:22:38.028] [DRY-RUN] Merge-fill: grid row a4a5dc9b-974d-497f-abc6-4c2bc16f6e1f (ID=269) - 0 scalar(s) would be filled, 6 left; sort and position kept, item fields filled only where empty'
+            '[2026-12-10 08:22:38.030] [DRY-RUN] Merge-fill: paragraph 44444444-4444-4444-4444-444444444444 (ID=327) - 0 scalar(s) would be filled, 3 left; row, column and sort kept, item fields filled only where empty'
+            "[2026-12-10 08:22:38.031]   would fill [col=Title]: target=<unset> -> fill='<h1>Delivery</h1>'"
+            '[2026-12-10 08:22:38.040] [DRY-RUN] Merge-fill: page 55555555-5555-5555-5555-555555555555 (ID=105) - 0 would-fills'
+            "[2026-12-10 08:22:38.050] [DRY-RUN] CREATE page 77777777-7777-7777-7777-777777777777 ('Cookie notice')"
+            '[2026-12-10 08:22:38.100] Deserializing 3 rows into EcomNumbers (isDryRun=True)'
+            "[2026-12-10 08:22:38.101]     would fill [EcomNumbers.NumberPrefix]: target=<unset> -> fill='CREL'"
+            '[2026-12-10 08:22:38.101]   [DRY-RUN] Merge-fill: [EcomNumbers].10 - 1 would-fill'
+            "[2026-12-10 08:22:38.102]     would raise [EcomNumbers.NumberCounter]: target='12' -> '3002'"
+            '[2026-12-10 08:22:38.102]   [DRY-RUN] Merge-fill: [EcomNumbers].13 - 1 would-fill'
+            '[2026-12-10 08:22:38.103]   Merge-fill: [EcomNumbers].18 - 0 filled, all set'
+        )
+        $r = ConvertFrom-DryRunLog -Line $log
+        $fills = @($r.findings | Where-Object action -eq 'fill')
+        $fills.Count | Should -Be 3
+        $fills[0].id | Should -Be '33333333-3333-3333-3333-333333333333'
+        $fills[0].details | Should -Be @("Active: 'False' -> 'True'", "Description: nothing -> 'We ship worldwide.'")
+        $fills[1].id | Should -Be '44444444-4444-4444-4444-444444444444'
+        $fills[1].details | Should -Be @("Title: nothing -> '<h1>Delivery</h1>'")
+        $fills[2].table | Should -Be 'EcomNumbers'; $fills[2].id | Should -Be '10'
+        @($r.findings | Where-Object action -eq 'create').Count | Should -Be 1
+        $r.present.content | Should -BeTrue
+        $r.present.tables | Should -Be @('EcomNumbers')
+    }
+    It 'says which tables of the tree the host already holds rows of' {
+        $log = @(
+            '[2026-12-10 00:00:00.000] Deserializing 2 rows into EcomShippings (isDryRun=True)'
+            '[2026-12-10 00:00:00.001]   Skipped SHIP1 (unchanged)'
+            '[2026-12-10 00:00:00.002]   Created SHIP2'
+            '[2026-12-10 00:00:00.003] Deserializing 1 rows into EcomPayments (isDryRun=True)'
+            '[2026-12-10 00:00:00.004]   Created PAY1'
+        )
+        $r = ConvertFrom-DryRunLog -Line $log
+        $r.present.tables | Should -Be @('EcomShippings')
+        $r.present.content | Should -BeFalse
     }
     It 'answers an empty log with no findings' {
         @((ConvertFrom-DryRunLog -Line @()).findings).Count | Should -Be 0
@@ -121,6 +176,50 @@ Describe 'New-ReleaseReview' {
     It 'never asks about a document the release adds' {
         $review = New-ReleaseReview -HostChanged @() -ReleaseWrites @(New-Finding row create Ground EcomShippings) -Catalog $script:Catalog
         @($review.open).Count | Should -Be 0
+        @($review.created).Count | Should -Be 1
+    }
+    It 'asks about a row the release adds beside rows the host has, when no record says whether it is new or was removed there' {
+        $present = [pscustomobject]@{ tables = @('EcomShippings'); content = $false }
+        $review = New-ReleaseReview -HostChanged $null -ReleaseWrites @(New-Finding row create Ground EcomShippings) -Catalog $script:Catalog -Present $present
+        $review.open[0].id | Should -Be 'table:EcomShippings'
+        $review.open[0].items[0].class | Should -Be 'absent'
+        @($review.created).Count | Should -Be 0
+        # Kept, it is left out of the delivery: a keep header cannot stop a row from being created.
+        $kept = New-ReleaseReview -HostChanged $null -ReleaseWrites @(New-Finding row create Ground EcomShippings) -Catalog $script:Catalog -Present $present -Decisions @([pscustomobject]@{ id = 'table:EcomShippings'; decision = 'keep'; fingerprint = ''; by = 'A'; why = 'B' })
+        $kept.keepKeys[0].omit | Should -BeTrue
+        $kept.keepKeys[0].key | Should -Be '_sql/EcomShippings/Ground.yml'
+    }
+    It 'does not ask about what the release adds where the host holds nothing of it yet' {
+        $present = [pscustomobject]@{ tables = @('EcomPayments'); content = $false }
+        $review = New-ReleaseReview -HostChanged $null -ReleaseWrites @((New-Finding row create Ground EcomShippings), (New-Finding content create $script:PageGuid)) -Catalog $script:Catalog -Present $present
+        @($review.open).Count | Should -Be 0
+        @($review.created).Count | Should -Be 2
+    }
+    It 'asks once about a missing page and everything under it, at the topmost page that is missing' {
+        $present = [pscustomobject]@{ tables = @(); content = $true }
+        $writes = @((New-Finding content create $script:AboutGuid), (New-Finding content create '44444444-4444-4444-4444-444444444444'), (New-Finding content create $script:TeamGuid), (New-Finding content create '66666666-6666-6666-6666-666666666666'))
+        $review = New-ReleaseReview -HostChanged @() -ReleaseWrites @() -Catalog $script:Catalog -MergeWrites $writes -MergeCatalog $script:MergeCatalog -MergePresent $present
+        @($review.open).Count | Should -Be 1
+        $review.open[0].id | Should -Be 'page:Footer / About us'
+        $review.open[0].items.Count | Should -Be 4
+        @($review.open[0].items | Where-Object { $_.item -like 'Team: *' }).Count | Should -Be 2
+    }
+    It 'asks before a merge fills a value on a page the host has, and keeps the merge document when told to' {
+        $fill = New-Finding content fill $script:AboutGuid -Details @("Active: 'False' -> 'True'")
+        $review = New-ReleaseReview -HostChanged @() -ReleaseWrites @() -Catalog $script:Catalog -MergeWrites @($fill) -MergeCatalog $script:MergeCatalog -MergeDelivered @($script:AboutGuid)
+        $review.open[0].id | Should -Be 'page:Footer / About us'
+        $review.open[0].items[0].class | Should -Be 'merge-fill'
+        $kept = New-ReleaseReview -HostChanged @() -ReleaseWrites @() -Catalog $script:Catalog -MergeWrites @($fill) -MergeCatalog $script:MergeCatalog -MergeDelivered @($script:AboutGuid) -Decisions @([pscustomobject]@{ id = 'page:Footer / About us'; decision = 'keep'; fingerprint = ''; by = 'A'; why = 'B' })
+        @($kept.open).Count | Should -Be 0
+        $kept.keepKeys[0].source | Should -Be 'merge'
+        $kept.keepKeys[0].omit | Should -BeFalse
+        $kept.keepKeys[0].key | Should -Be '_content/Shop/Footer/About us/page.yml'
+    }
+    It 'asks before a merge creates again a page the last delivery brought and the host removed, and not about a page that is new' {
+        $writes = @((New-Finding content create $script:AboutGuid), (New-Finding content create $script:TeamGuid))
+        $review = New-ReleaseReview -HostChanged @() -ReleaseWrites @() -Catalog $script:Catalog -MergeWrites $writes -MergeCatalog $script:MergeCatalog -MergeDelivered @($script:AboutGuid) -MergePresent ([pscustomobject]@{ tables = @(); content = $true })
+        @($review.open).Count | Should -Be 1
+        $review.open[0].items[0].class | Should -Be 'host-removed'
         @($review.created).Count | Should -Be 1
     }
     It 'lists every difference as of unknown origin when the host carries no record' {
@@ -239,6 +338,14 @@ Describe 'Format-ReleaseReview' {
         $text = Format-ReleaseReview -Review (New-ReleaseReview -HostChanged $null -ReleaseWrites $rows -Catalog $script:Catalog) -HostUrl 'https://shop.example' -Environment 'production'
         $text | Should -Match '\*\*12 items\*\* \(such as CUR1 / ENU, CUR2 / ENU'
         @($text -split "`n" | Where-Object { $_ -match '^- \*\*CUR' }).Count | Should -Be 0
+    }
+    It 'says in words what a merge would do to a page that was switched off, emptied or removed' {
+        $writes = @((New-Finding content fill $script:AboutGuid -Details @("Active: 'False' -> 'True'")), (New-Finding content fill '44444444-4444-4444-4444-444444444444' -Details @("Title: nothing -> 'Our story'")), (New-Finding content create $script:TeamGuid))
+        $review = New-ReleaseReview -HostChanged @() -ReleaseWrites @() -Catalog $script:Catalog -MergeWrites $writes -MergeCatalog $script:MergeCatalog -MergeDelivered @($script:TeamGuid)
+        $md = Format-ReleaseReview -Review $review -HostUrl 'https://shop.example.com' -Environment 'production'
+        $md | Should -Match 'switched off here; the delivery would switch it on again'
+        $md | Should -Match "Title: here nothing, in the release 'Our story'"
+        $md | Should -Match 'removed here since the last delivery; the release would put it back'
     }
     It 'says so when nothing is open' {
         $review = New-ReleaseReview -HostChanged @() -ReleaseWrites @() -Catalog $script:Catalog

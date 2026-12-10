@@ -13,7 +13,7 @@
 #         type: github
 #         endpoint: <GitHub service connection>
 #         name: justdynamics/Truvio.Commerce.Distribution
-#         ref: refs/tags/pipelines/azure/1.1.0
+#         ref: refs/tags/pipelines/azure/1.1.1
 #   stages:
 #     - template: pipelines/azure/deploy-edition.yml@distribution
 #       parameters:

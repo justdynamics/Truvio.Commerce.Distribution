@@ -1,6 +1,6 @@
 {
   "name": "core",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "kind": "deploy-core",
   "engine": "powershell",
   "description": "Engine-neutral delivery of a Distribution edition onto a Dynamicweb 10 host reached by URL and Admin API key. Every pipeline item runs this.",

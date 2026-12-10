@@ -121,8 +121,12 @@ Limits, each named in the review itself when it applies:
   host from a difference the release brings. It lists every difference once, and on `production`
   each needs a decision like any other. A delivery that stops on open decisions compares every
   file of the release with the host that one time; afterwards only the files a release changed.
-  A page or row the host does not have is added, and the review says how many per table: on that
-  first delivery it cannot tell a row that is new from one that was removed on the host.
+  A page or row the host does not have, beside pages or rows of the release that it does have, may
+  be new in the release or may have been removed on the host. That first time it is a decision
+  too: `keep` leaves it out of the delivery, `release` adds it. A page that is missing with
+  everything under it is one decision. Where the host holds nothing of the release yet (a table
+  without one of its rows, a website without one of its pages) nothing can have been removed, and
+  the release adds what it brings without asking.
 - The review of pages and rows needs Truvio.Commerce.Serializer 1.1.0-beta or later on the host: an
   older one reports differences that are not there and does not know the header that keeps a
   document. The apps stage installs the version the edition pins on a host that runs an older one;
@@ -133,17 +137,23 @@ Limits, each named in the review itself when it applies:
   shop, layout, master settings), and the Serializer's dry run does not report them. So the review
   asks one decision for a website the host already has (`website:1`): `keep` leaves its name and
   settings as they are on the host, in this delivery and later ones.
-- The review covers what a delivery overwrites: the replace tree, the settings, the files. Pages
-  of a merge unit are not in it. A merge leaves what the host has, with one exception that is the
-  Serializer's: a flag that is false counts as not set, so a page of a merge unit that was switched
-  off on the host is switched on again by the next delivery.
+- A merge leaves what the host has, and changes it in two ways all the same: it fills a value that
+  is empty on the host, and it creates again a page or row that was removed there. The review reads
+  both from the merge dry run. A value a merge would fill on a page, paragraph or row the host has
+  is a decision (`keep` delivers that document with `onExisting: keep`), and so is a page or row
+  the last delivery brought that is gone from the host (`keep` leaves it out). The record lists
+  the merge documents of each delivery for that.
+- What the merge dry run names depends on the Serializer on the host. Through 1.1.0-beta it counts
+  a page that is switched off as empty and says so, which makes a switched-off page a decision; it
+  fills other flags of a page (hidden, in the sitemap, clickable, searchable) and the fields of a
+  paragraph without naming them, so those are filled unseen. From the version after 1.1.0-beta a
+  flag or a number is never filled and the dry run names every text it would fill.
 - The Serializer names a changed row but not its columns, so the review can say which shipping
   method differs, not which field.
 - Rows the Serializer reports as different right after writing them (in the Swift edition:
   currencies, one redirect) cannot be compared, so a change made to them on the host would go
   unseen. Each such table is one decision, taken once: `keep` leaves its rows on the host alone,
   `release` lets the release write them.
-- Merge trees need no decision: merge fills empty fields and leaves the rest.
 
 ## Restarts
 

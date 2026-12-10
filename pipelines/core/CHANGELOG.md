@@ -1,5 +1,38 @@
 # Changelog: pipelines/core
 
+## 1.2.0 (2026-12-10)
+
+The review also covers what a merge changes and what a first delivery adds. Refs #216.
+
+- **A merge is reviewed too.** A merge leaves what the host has, but it fills a value that is empty
+  there and it creates again a page or row that was removed there. The review now runs the merge
+  dry run as well and lists both: a value the merge would fill on a page, paragraph or row the host
+  has, and a page or row the last delivery brought that is gone from the host. `keep` delivers the
+  merge document with `ownership.onExisting: keep`, or leaves a removed one out; `release` lets the
+  delivery fill or create it. The record on the host lists the merge documents of each delivery.
+- **On a first delivery, what the release adds beside what the host has is a decision.** Without a
+  record a page or row that is not on the host is either new in the release or was removed there.
+  It was added without asking, with a count in the list. It is now a decision per page or table
+  where the host already holds other pages or rows of the release; `keep` leaves it out. A page
+  missing with everything under it is one decision.
+- The list words a decision that only adds or fills as such, and no longer says the release changes
+  nothing while decisions are open.
+
+Measured on a Swift site as production (2026-12-10), with Serializer 1.1.0-beta on it: two rows of
+a shipping method, a replace page and a merge page were deleted and a merge page switched off before
+the first delivery, and after it another merge page was deleted, another switched off and one more
+row deleted. Both reviews listed each of them (12 and 4 decisions), and after both deliveries, with
+`keep` recorded, every one was as production had left it. With the Serializer fix of
+Truvio.Commerce.Serializer #79 on the same site, a page switched off or taken out of the sitemap
+needed no decision and stayed as it was; an emptied heading and an emptied description on one page
+were one decision, kept under `keep` and filled under `release`.
+
+Not covered: with Serializer 1.1.0-beta and older, flags of a merge page other than switched-off,
+and the fields of a paragraph, are filled without the dry run naming them (see the README). A
+decision to keep a merge document also stops the merge from filling that document after the replace
+pass rewrote the same page; the Swift edition carries four pages in both trees, all of them folders
+of the menu (Navigation, its two children and Newsletter Emails).
+
 ## 1.1.0 (2026-12-10)
 
 The release review: a delivery no longer overwrites what people changed on the host without asking.

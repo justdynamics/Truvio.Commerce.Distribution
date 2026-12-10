@@ -147,28 +147,70 @@ function Get-DocumentCatalog {
     return @{ byGuid = $byGuid; rows = $rows; files = $files }
 }
 
+function Get-MergeDocumentKey {
+    <# Every document of a composed merge tree, by the id the dry run names it with: the GUID of a page, paragraph or grid row, '<Table>|<row identity>' for a row. #>
+    param([Parameter(Mandatory)][string]$ModeRoot)
+    $catalog = Get-DocumentCatalog -ModeRoot $ModeRoot
+    return @(@($catalog.byGuid.Keys) + @($catalog.rows.Keys) | Sort-Object -Unique)
+}
+
 # ---------------------------------------------------------------------------------------------
 # The Serializer's dry-run log, as findings.
 # ---------------------------------------------------------------------------------------------
 function ConvertFrom-DryRunLog {
     <#
-    One finding per document the dry run would create or change:
-      @{ kind = content|row; action = create|update; id; table; details = string[] }
-    Unchanged, kept and filled documents are counted, not returned. Lines are the log's own:
+    One finding per document the dry run would create, change or (a merge) fill:
+      @{ kind = content|row; action = create|update|fill; id; table; details = string[] }
+    Unchanged and kept documents are counted, not returned. 'present' says where the host already holds
+    documents of the tree: the tables with a row of it, and whether any of its pages is there.
+    Lines are the log's own:
       [2026-12-10 00:00:00.000] [DRY-RUN] UPDATE <guid>:         followed by one indented line per field
       [..] [DRY-RUN] CREATE page <guid> ('<menu text>')
       [..] Deserializing 17 rows into EcomShippings (isDryRun=True)
       [..]   Updated <row identity>      /   Created <row identity>   /   Skipped <row identity> (unchanged)
+    and of a merge, for a document the host already has:
+      [..] [DRY-RUN] Merge-fill: page <guid> (ID=12) - 2 would-fills          followed by one line per value:
+      [..]   would fill [col=MetaTitle]: target=<unset> -> fill='About us'
+      [..] [DRY-RUN] Merge-fill: paragraph <guid> (ID=34) - 1 scalar(s) would be filled, 6 left; ...
+      [..]     would fill [EcomNumbers.NumberPrefix]: target=<unset> -> fill='ORD'   before the row they belong to:
+      [..]   [DRY-RUN] Merge-fill: [EcomNumbers].10 - 1 would-fill
     #>
     param([AllowEmptyCollection()][string[]]$Line = @())
     $findings = [System.Collections.Generic.List[object]]::new(); $counts = @{ unchanged = 0; kept = 0; filled = 0 }
-    $table = ''; $current = $null
+    $table = ''; $current = $null; $presentTables = @{}; $presentContent = $false
+    $rowFills = [System.Collections.Generic.List[string]]::new()
+    $new = { param($kind, $action, $id, $tableName) [pscustomobject]@{ kind = $kind; action = $action; id = $id; table = $tableName; details = [System.Collections.Generic.List[string]]::new() } }
+    # A fill as the review words it. Through Serializer 1.1.0-beta a page that is switched off counts as holding nothing.
+    $fill = { param([string]$Column, [string]$Value) if ($Column -eq 'Active') { "Active: 'False' -> '$Value'" } elseif ($Column -eq 'Sort') { "Sort: '0' -> '$Value'" } else { "${Column}: nothing -> '$Value'" } }
     foreach ($raw in $Line) {
         $stamped = $raw -match '^\[\d{4}-\d{2}-\d{2} [0-9:.]+\] ?'
         $l = if ($stamped) { $raw -replace '^\[\d{4}-\d{2}-\d{2} [0-9:.]+\] ?', '' } else { $raw }
-        if (-not $stamped -and $current -and $l -match '^\s+\S') { $current.details.Add($l.Trim()); continue }   # a field line of the UPDATE above
+        if (-not $stamped -and $current -and $current.action -ne 'fill' -and $l -match '^\s+\S') { $current.details.Add($l.Trim()); continue }   # a field line of the UPDATE above
+        # A merge: the values it would fill on a row (before the row's own line) and on a page, paragraph or grid row (after it).
+        if ($l -match "^\s+would (?<o>fill|raise) \[(?<t>[^.\]=]+)\.(?<c>[^\],:]+)(?:, (?<x>[^\]]+))?\](?:: target=.*? -> (?:fill=)?'(?<v>.*)')?\s*$") {
+            # A counter a delivery only ever raises is not something a person set lower.
+            if ($Matches['o'] -eq 'fill') { $rowFills.Add($(if ($Matches['x']) { "$($Matches['c']): nothing -> $($Matches['x'])" } else { & $fill $Matches['c'] $Matches['v'] })) }
+            continue
+        }
+        if ($l -match "^\s*\[DRY-RUN\] Merge-fill: \[(?<t>[^\]]+)\]\.(?<id>.+?) - \d+ would-fill\s*$") {
+            $presentTables[$Matches['t']] = $true
+            if ($rowFills.Count -gt 0) { $f = & $new 'row' 'fill' $Matches['id'] $Matches['t']; foreach ($d in $rowFills) { $f.details.Add($d) }; $findings.Add($f) } else { $counts.unchanged++ }
+            $rowFills.Clear(); $current = $null; continue
+        }
+        if ($current -and $current.action -eq 'fill' -and $l -match "^\s+would (?<d>.+)$") {
+            $d = $Matches['d']
+            $current.details.Add($(if ($d -match "^fill \[col=(?<c>[^\]]+)\]: target=.*? -> fill='(?<v>.*)'$") { & $fill $Matches['c'] $Matches['v'] } else { $d }))
+            continue
+        }
         $current = $null
-        if ($l -match '^Deserializing \d+ rows into (?<t>\S+)') { $table = $Matches['t']; continue }
+        if ($l -match '^Deserializing \d+ rows into (?<t>\S+)') { $table = $Matches['t']; $rowFills.Clear(); continue }
+        if ($l -match '^\s*Merge-fill: \[(?<t>[^\]]+)\]\.') { $presentTables[$Matches['t']] = $true; $rowFills.Clear(); $counts.unchanged++; continue }
+        if ($l -match '^\[DRY-RUN\] Merge-fill: (?<what>page|paragraph|grid row) (?<g>\S+) \(ID=\d+\) - (?<n>\d+) (?<kind>would-fills|scalar)') {
+            $presentContent = $true; $counts.filled++
+            $current = & $new 'content' 'fill' $Matches['g'].ToLowerInvariant() ''
+            if ($Matches['kind'] -eq 'scalar' -and [int]$Matches['n'] -gt 0) { $current.details.Add("$($Matches['n']) of its own settings that are empty here") }
+            $findings.Add($current); continue
+        }
         if ($l -match '^\[DRY-RUN\] UPDATE (?:page |paragraph )?(?<g>[0-9a-fA-F]{8}-[0-9a-fA-F-]{27})(?<rest>.*)$') {
             $current = [pscustomobject]@{ kind = 'content'; action = 'update'; id = $Matches['g'].ToLowerInvariant(); table = ''; details = [System.Collections.Generic.List[string]]::new() }
             $rest = $Matches['rest'].Trim().TrimStart(':').Trim(); if ($rest) { $current.details.Add($rest) }
@@ -187,15 +229,16 @@ function ConvertFrom-DryRunLog {
             $f = [pscustomobject]@{ kind = 'content'; action = 'create'; id = $Matches['g'].ToLowerInvariant(); table = ''; details = [System.Collections.Generic.List[string]]::new() }
             $f.details.Add("$($Matches['what'])$($Matches['rest'])".Trim()); $findings.Add($f); continue
         }
-        if ($l -match '^\[DRY-RUN\] SKIP ') { $counts.unchanged++; continue }
-        if ($l -match '^(\[DRY-RUN\] )?KEPT ') { $counts.kept++; continue }
-        if ($l -match '^\[DRY-RUN\] Merge-fill') { $counts.filled++; continue }
+        if ($l -match '^\[DRY-RUN\] SKIP ') { $counts.unchanged++; $presentContent = $true; continue }
+        if ($l -match '^(\[DRY-RUN\] )?KEPT ') { $counts.kept++; $presentContent = $true; continue }
         if ($table -and $l -match '^\s+(?<o>Created|Inserted|Updated)\s+(?<id>.+?)\s*$') {
+            if ($Matches['o'] -eq 'Updated') { $presentTables[$table] = $true }
             $findings.Add([pscustomobject]@{ kind = 'row'; action = $(if ($Matches['o'] -eq 'Updated') { 'update' } else { 'create' }); id = $Matches['id']; table = $table; details = [System.Collections.Generic.List[string]]::new() }); continue
         }
-        if ($table -and $l -match '^\s+Skipped\s') { $counts.unchanged++; continue }
-        if ($table -and $l -match '^\s+Kept\s') { $counts.kept++; continue }
+        if ($table -and $l -match '^\s+Skipped\s') { $counts.unchanged++; $presentTables[$table] = $true; continue }
+        if ($table -and $l -match '^\s+Kept\s') { $counts.kept++; $presentTables[$table] = $true; continue }
     }
+    if (@($findings | Where-Object { $_.kind -eq 'content' -and $_.action -eq 'update' }).Count -gt 0) { $presentContent = $true }
     # A line that names no difference is not one: the same value on both sides, or one that differs in case only
     # ('True' and 'true'), and the note that permissions would be applied again. An update left with nothing is unchanged.
     $real = [System.Collections.Generic.List[object]]::new()
@@ -210,9 +253,11 @@ function ConvertFrom-DryRunLog {
             if ($kept.Count -eq 0 -and $f.details.Count -gt 0) { $counts.unchanged++; continue }
             $f.details = $kept
         }
+        # A document a merge would fill nothing on is as the host has it.
+        if ($f.action -eq 'fill' -and $f.details.Count -eq 0) { $counts.unchanged++; continue }
         $real.Add($f)
     }
-    return [pscustomobject]@{ findings = @($real.ToArray()); counts = $counts }
+    return [pscustomobject]@{ findings = @($real.ToArray()); counts = $counts; present = [pscustomobject]@{ tables = @($presentTables.Keys); content = $presentContent } }
 }
 
 function Remove-ReviewResidue {
@@ -292,6 +337,11 @@ function New-ReleaseReview {
     -ReleaseWrites findings of the dry run with the new release: what this delivery would create or change.
     -ReleaseDiffers relative paths of documents that differ between the recorded tree and the new one.
     -Items         settings and files, already classed by the caller: @{ group; groupLabel; item; class; details; key }
+    -Present       where the host already holds documents of the replace tree: @{ tables; content } (the dry run's own count).
+    -MergeWrites   findings of the dry run with the new release's merge tree: what a merge would add, and what it
+                   would fill on a document the host already has. -MergeCatalog and -MergePresent belong to that tree.
+    -MergeDelivered the merge documents the last delivery brought, by the id the dry run names them with; $null when
+                   the host's record does not list them.
     Classes of an item:
       host-change     the host changed it, the release did not: delivering undoes the host's change
       host-removed    the last delivery put it there and it is gone from the host: delivering puts it back
@@ -299,17 +349,26 @@ function New-ReleaseReview {
       unknown-origin  it differs and there is no record of the last delivery to say who changed it
       unseen          the Serializer reports the row as different after every delivery, so a change on the host cannot be seen
       unwatched       every delivery writes it and the dry run does not report it (a website's own name and settings)
+      absent          it is not on the host, beside pages or rows of the release that are, and no record says whether
+                      the release is new there or somebody removed it
+      merge-fill      a merge would fill a value on a document the host already has (a text somebody emptied; through
+                      Serializer 1.1.0-beta also a page that was switched off)
       update          only the release changed it (no decision)
       new             the release adds it (no decision)
     #>
     param($HostChanged, [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$ReleaseWrites, [Parameter(Mandatory)]$Catalog,
-          [AllowEmptyCollection()][string[]]$ReleaseDiffers = @(), [AllowEmptyCollection()][object[]]$Items = @(), [AllowEmptyCollection()][object[]]$Decisions = @())
+          [AllowEmptyCollection()][string[]]$ReleaseDiffers = @(), [AllowEmptyCollection()][object[]]$Items = @(), [AllowEmptyCollection()][object[]]$Decisions = @(),
+          $Present, [AllowEmptyCollection()][object[]]$MergeWrites = @(), $MergeCatalog, $MergeDelivered, $MergePresent)
     $hasRecord = ($null -ne $HostChanged)
+    # Is a document the host lacks missing beside others of its kind that are there? Only then can it have been removed.
+    $beside = { param($w, $present) if (-not $present) { $false } elseif ($w.kind -eq 'row') { @($present.tables) -contains $w.table } else { [bool]$present.content } }
     $hostIndex = @{}; foreach ($f in @($HostChanged)) { if ($f) { $hostIndex["$($f.kind)|$($f.table)|$($f.id)"] = $f } }
     $differs = @{}; foreach ($p in $ReleaseDiffers) { $differs[$p] = $true }
     $all = [System.Collections.Generic.List[object]]::new()
-    foreach ($w in $ReleaseWrites) {
-        $entry = if ($w.kind -eq 'row') { $Catalog.rows["$($w.table)|$($w.id)"] } else { $Catalog.byGuid["$($w.id)"] }
+    $mergeKnown = if ($null -ne $MergeDelivered) { $index = @{}; foreach ($k in @($MergeDelivered)) { $index["$k"] = $true }; $index } else { $null }
+    foreach ($w in @(@($ReleaseWrites | ForEach-Object { [pscustomobject]@{ w = $_; merge = $false } }) + @($MergeWrites | ForEach-Object { [pscustomobject]@{ w = $_; merge = $true } }))) {
+        $isMerge = $w.merge; $w = $w.w; $from = if ($isMerge) { $MergeCatalog } else { $Catalog }
+        $entry = if (-not $from) { $null } elseif ($w.kind -eq 'row') { $from.rows["$($w.table)|$($w.id)"] } else { $from.byGuid["$($w.id)"] }
         $file = if ($entry) { $entry.file } else { '' }
         if ($w.kind -eq 'row') {
             $group = "table:$($w.table)"; $groupLabel = if ($script:ReviewTableLabels.ContainsKey($w.table)) { $script:ReviewTableLabels[$w.table] } else { $w.table }
@@ -321,13 +380,32 @@ function New-ReleaseReview {
             $item = if (-not $entry) { "$($w.id)" } elseif ($entry.kind -eq 'page') { 'the page itself' } elseif ($entry.kind -eq 'area') { "website '$($entry.label)'" } else { "$($entry.kind -replace 'row-of-page', 'row') '$($entry.label)'" }
         }
         $hostKey = "$($w.kind)|$($w.table)|$($w.id)"
-        $class = if ($w.action -eq 'create' -and $hasRecord -and $hostIndex.ContainsKey($hostKey) -and $hostIndex[$hostKey].action -eq 'create') { 'host-removed' }   # the last delivery put it there; it is gone now
+        $class = if ($isMerge) {
+                     # A merge never changes what the host has, with two exceptions that a person has to see: it fills what
+                     # is empty, and it creates again what was removed.
+                     if ($w.action -eq 'fill') { 'merge-fill' }
+                     elseif ($w.action -ne 'create') { '' }
+                     elseif ($mergeKnown -and $mergeKnown.ContainsKey($(if ($w.kind -eq 'row') { "$($w.table)|$($w.id)" } else { "$($w.id)" }))) { 'host-removed' }
+                     elseif (-not $mergeKnown -and (& $beside $w $MergePresent)) { 'absent' }
+                     else { 'new' }
+                 }
+                 elseif ($w.action -eq 'create' -and $hasRecord -and $hostIndex.ContainsKey($hostKey) -and $hostIndex[$hostKey].action -eq 'create') { 'host-removed' }   # the last delivery put it there; it is gone now
+                 elseif ($w.action -eq 'create' -and -not $hasRecord -and (& $beside $w $Present)) { 'absent' }
                  elseif ($w.action -eq 'create') { 'new' }
                  elseif (-not $hasRecord) { 'unknown-origin' }
                  elseif (-not $hostIndex.ContainsKey("$($w.kind)|$($w.table)|$($w.id)")) { 'update' }
                  elseif ($file -and $differs.ContainsKey($file)) { 'both-changed' }
                  else { 'host-change' }
-        $all.Add([pscustomobject]@{ group = $group; groupLabel = $groupLabel; item = $item; class = $class; details = @($w.details); key = $file; source = 'database' })
+        if (-not $class) { continue }
+        $all.Add([pscustomobject]@{ group = $group; groupLabel = $groupLabel; item = $item; class = $class; details = @($(if ($w.action -ne 'create') { $w.details })); key = $file; source = $(if ($isMerge) { 'merge' } else { 'database' })
+                                    path = $(if ($w.kind -ne 'row' -and $entry) { "$($entry.page)" } else { '' }); isPage = [bool]($entry -and $entry.kind -eq 'page') })
+    }
+    # A page that is missing with everything under it is one question, asked at the topmost missing page.
+    $missing = @($all | Where-Object { $_.class -in 'absent', 'host-removed' -and $_.isPage -and $_.path } | ForEach-Object { $_.path } | Sort-Object { $_.Length } -Unique)
+    foreach ($i in @($all | Where-Object { $_.class -in 'absent', 'host-removed' -and $_.path })) {
+        $top = $missing | Where-Object { $i.path -eq $_ -or $i.path.StartsWith("$_ / ", [System.StringComparison]::Ordinal) } | Select-Object -First 1
+        if (-not $top -or $top -eq $i.path) { continue }
+        $i.item = "$($i.path.Substring($top.Length + 3)): $($i.item)"; $i.group = "page:$top"; $i.groupLabel = "Page: $top"
     }
     foreach ($i in $Items) { if ($i) { $all.Add($i) } }
 
@@ -336,7 +414,7 @@ function New-ReleaseReview {
     $usedIds = @{}
     $groups = [System.Collections.Generic.List[object]]::new()
     foreach ($g in ($all | Group-Object group)) {
-        $open = @($g.Group | Where-Object { $_.class -in 'host-change', 'both-changed', 'unknown-origin', 'host-removed', 'unseen', 'unwatched' })
+        $open = @($g.Group | Where-Object { $_.class -in 'host-change', 'both-changed', 'unknown-origin', 'host-removed', 'unseen', 'unwatched', 'absent', 'merge-fill' })
         if ($open.Count -eq 0) { continue }
         $fingerprint = Get-ReviewHash -Text ((@($open | ForEach-Object { "$($_.item)|$($_.class)|$($_.details -join ';')" }) | Sort-Object) -join "`n")
         $decision = if ($decisionIndex.ContainsKey($g.Name)) { $decisionIndex[$g.Name] } else { $families | Where-Object { $g.Name.StartsWith("$($_.id)".TrimEnd('*'), [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1 }
@@ -357,7 +435,7 @@ function New-ReleaseReview {
         # A keep is carried out on a document, setting or file. An item that matched none cannot be kept, and a
         # delivery that went on would overwrite it: the caller stops on these whatever the policy.
         unkept    = @($groups | Where-Object state -eq 'keep' | ForEach-Object { $g = $_; $_.items | Where-Object { -not $_.key } | ForEach-Object { [pscustomobject]@{ id = $g.id; label = $g.label; item = $_.item } } })
-        keepKeys  = @($groups | Where-Object state -eq 'keep' | ForEach-Object { $_.items } | Where-Object { $_.key } | ForEach-Object { [pscustomobject]@{ source = $_.source; key = $_.key; omit = ($_.class -eq 'host-removed') } })
+        keepKeys  = @($groups | Where-Object state -eq 'keep' | ForEach-Object { $_.items } | Where-Object { $_.key } | ForEach-Object { [pscustomobject]@{ source = $_.source; key = $_.key; omit = ($_.class -in 'host-removed', 'absent') } })
         open      = @($groups | Where-Object { $_.state -in 'open', 'stale' })
     }
 }
@@ -368,14 +446,14 @@ function Format-ReleaseReview {
     $sb = [System.Text.StringBuilder]::new()
     $line = { param([string]$t = '') [void]$sb.AppendLine($t) }
     $plural = { param([int]$n, [string]$one, [string]$many) if ($n -eq 1) { "1 $one" } else { "$n $many" } }
-    $describe = { param($i) switch ($i.class) { 'host-change' { 'changed here since the last delivery; the release would put its own version back' } 'both-changed' { 'changed here and changed in this release' } 'host-removed' { 'removed here since the last delivery; the release would put it back' } 'unwatched' { 'every delivery writes the website''s name, language, currency, shop, layout and master settings, and the dry run does not report them, so a change made here would go unseen' } default { 'differs from the release, and no earlier delivery recorded it, so it cannot be told who changed it' } } }
+    $describe = { param($i) switch ($i.class) { 'host-change' { 'changed here since the last delivery; the release would put its own version back' } 'both-changed' { 'changed here and changed in this release' } 'host-removed' { 'removed here since the last delivery; the release would put it back' } 'unwatched' { 'every delivery writes the website''s name, language, currency, shop, layout and master settings, and the dry run does not report them, so a change made here would go unseen' } 'absent' { 'not on this host; either it is new in this release or it was removed here, and no earlier delivery recorded which. The release would add it' } 'merge-fill' { if (@($i.details | Where-Object { $_ -match '^Active:' }).Count) { 'switched off here; the delivery would switch it on again' } else { 'empty here where the release has a starting value; the delivery would fill it in' } } default { 'differs from the release, and no earlier delivery recorded it, so it cannot be told who changed it' } } }
     $open = @($Review.open); $decided = @($Review.groups | Where-Object { $_.state -in 'keep', 'release' })
     & $line "# Release review: $Environment"
     & $line
     & $line "Host: $HostUrl$(if ($Release) { "  `nRelease: $Release" })"
     & $line
     if ($open.Count -eq 0) { & $line "**No decision is open.** $(if ($decided.Count) { "$(& $plural $decided.Count 'earlier decision applies' 'earlier decisions apply'). " })The delivery can go ahead." }
-    else { & $line "**$(& $plural $open.Count 'decision is' 'decisions are') open.** The delivery to $Environment waits for $(if ($open.Count -eq 1) { 'it' } else { 'them' }): each one is a place where this host was changed and the release would overwrite that change." }
+    else { & $line "**$(& $plural $open.Count 'decision is' 'decisions are') open.** The delivery to $Environment waits for $(if ($open.Count -eq 1) { 'it' } else { 'them' }): each one is a place where the release would change what is on this host now." }
     if (-not $Review.hasRecord) { & $line; & $line "This host carries no record of an earlier delivery through this pipeline, so the review cannot tell a change made here from a difference the release brings. Every difference is listed once; after this delivery only real changes on the host are." }
     if ($open.Count -gt 0) {
         & $line; & $line '## Decisions'
@@ -397,7 +475,8 @@ function Format-ReleaseReview {
             if ($unseen.Count -gt 0) { & $line "- **$(& $plural $unseen.Count 'row' 'rows') that cannot be compared**: the Serializer reports $(if ($unseen.Count -eq 1) { 'it' } else { 'them' }) as different after every delivery, changed or not, so a change made here would go unseen. Such as $(@($unseen | ForEach-Object { $_.item } | Select-Object -Unique | Select-Object -First 4) -join ', ')." }
             & $line
             if ($g.state -eq 'stale') { & $line "An earlier decision to take the release was made for a different change; this one is new." }
-            & $line "Decide: ``keep`` (what is on this host stays; the rest of the release is still delivered) or ``release`` (the release's version replaces it).  "
+            if (@($g.items | Where-Object { $_.class -notin 'absent', 'merge-fill' }).Count -eq 0) { & $line "Decide: ``keep`` (this host stays as it is here; the rest of the release is still delivered) or ``release`` (the delivery does what is described above).  " }
+            else { & $line "Decide: ``keep`` (what is on this host stays; the rest of the release is still delivered) or ``release`` (the release's version replaces it).  " }
             & $line "Id ``$($g.id)``, fingerprint ``$($g.fingerprint)``"
         }
         if ($open.Count -gt $MaxGroups) {
@@ -426,9 +505,8 @@ function Format-ReleaseReview {
     }
     $byGroup = { param($items) @($items | Group-Object groupLabel | Sort-Object Count -Descending | Select-Object -First 6 | ForEach-Object { "$($_.Name) ($($_.Count))" }) -join ', ' }
     if (@($Review.updates).Count) { & $line "- Updates this release brings to places nobody changed here: $(@($Review.updates).Count). $(& $byGroup $Review.updates)" }
-    if (@($Review.created).Count -and $Review.hasRecord) { & $line "- New in this release: $(@($Review.created).Count). $(& $byGroup $Review.created)" }
-    elseif (@($Review.created).Count) { & $line "- **Not on this host and added by this delivery: $(@($Review.created).Count)**. $(& $byGroup $Review.created). They are new in this release or were removed here: without a record of an earlier delivery the two cannot be told apart. From the next delivery on, a page or row removed here is a decision." }
-    if (-not $decided.Count -and -not @($Review.updates).Count -and -not @($Review.created).Count) { & $line '- The release changes nothing on this host.' }
+    if (@($Review.created).Count) { & $line "- New in this release: $(@($Review.created).Count). $(& $byGroup $Review.created)" }
+    if (-not $open.Count -and -not $decided.Count -and -not @($Review.updates).Count -and -not @($Review.created).Count) { & $line '- The release changes nothing on this host.' }
     & $line '- Whatever exists only on this host (products, prices, customers, orders, pages and rows people added) is not part of a release and is never touched: a delivery does not delete.'
     foreach ($x in $Note) { & $line "- $x." }
     foreach ($u in @($Review.unused)) { & $line "- The decision ``$($u.id)`` ($($u.decision)) matched nothing this time." }
@@ -486,22 +564,24 @@ function Get-DeployState {
     param([Parameter(Mandatory)][string]$HostUrl, [Parameter(Mandatory)][securestring]$ApiKey, [Parameter(Mandatory)]$Report)
     $local = Join-Path $Report.workDir 'host-record'; New-Item -ItemType Directory -Force -Path $local | Out-Null
     $file = Join-Path $local 'delivered.json'
-    $state = [ordered]@{ found = $false; settings = @{}; files = @{}; residue = @(); hasTree = $false; release = ''; deliveredAtUtc = '' }
+    $state = [ordered]@{ found = $false; settings = @{}; files = @{}; residue = @(); merge = $null; hasTree = $false; release = ''; deliveredAtUtc = '' }
     if (-not (Get-DwHostFile -HostUrl $HostUrl -ApiKey $ApiKey -Directory $script:DeployStateDirectory -Name 'delivered.json' -OutFile $file)) { return $state }
     try { $doc = Get-Content -LiteralPath $file -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable } catch { return $state }
     if ($doc -isnot [System.Collections.IDictionary] -or "$($doc['schema'])" -ne 'truvio-deploy-record/v1') { return $state }
     $state.found = $true
     foreach ($k in 'settings', 'files') { if ($doc.ContainsKey($k) -and $doc[$k] -is [System.Collections.IDictionary]) { $state[$k] = $doc[$k] } }
     if ($doc.ContainsKey('residue') -and $null -ne $doc['residue']) { $state.residue = @($doc['residue'] | ForEach-Object { [pscustomobject]@{ k = "$($_['k'])"; d = @($_['d']) } }) }
+    # The merge documents the last delivery brought. A record written before the review covered merge has no such list.
+    if ($doc.ContainsKey('merge') -and $null -ne $doc['merge']) { $state.merge = @($doc['merge'] | ForEach-Object { "$_" }) }
     $state.hasTree = [bool]$doc['hasTree']
     $state.release = "$($doc['release'])"; $state.deliveredAtUtc = "$($doc['deliveredAtUtc'])"
     return $state
 }
 
 function Save-DeployState {
-    <# Merge what this run delivered into the host's record. -Settings and -Files are added to what is there; -ReplaceZip replaces the recorded tree. #>
+    <# Merge what this run delivered into the host's record. -Settings, -Files and -MergeKeys are added to what is there; -ReplaceZip replaces the recorded tree. #>
     param([Parameter(Mandatory)][string]$HostUrl, [Parameter(Mandatory)][securestring]$ApiKey, [Parameter(Mandatory)]$Report,
-          [System.Collections.IDictionary]$Settings, [System.Collections.IDictionary]$Files, [string]$ReplaceZip, $Residue, [string]$Release = '')
+          [System.Collections.IDictionary]$Settings, [System.Collections.IDictionary]$Files, [string]$ReplaceZip, $Residue, [string]$Release = '', $MergeKeys)
     $state = Get-DeployState -HostUrl $HostUrl -ApiKey $ApiKey -Report $Report
     # The names differ from the parameters on purpose: PowerShell variables are case-insensitive.
     $allSettings = @{}; foreach ($k in $state.settings.Keys) { $allSettings["$k"] = "$($state.settings[$k])" }
@@ -511,6 +591,8 @@ function Save-DeployState {
     $hasTree = $state.hasTree -or ($ReplaceZip -and (Test-Path -LiteralPath $ReplaceZip -PathType Leaf))
     $doc = [ordered]@{ schema = 'truvio-deploy-record/v1'; deliveredAtUtc = [datetime]::UtcNow.ToString('o'); release = $(if ($Release) { $Release } else { $state.release }); hasTree = [bool]$hasTree
                        settings = $allSettings; files = $allFiles; residue = @($(if ($null -ne $Residue) { $Residue } else { $state.residue })) }
+    # A merge document stays on the list once it was delivered: one removed on the host and kept removed is still known.
+    if ($null -ne $MergeKeys -or $null -ne $state.merge) { $doc['merge'] = @(@(@($state.merge) + @($MergeKeys)) | Where-Object { $_ } | Sort-Object -Unique) }
     $dir = Join-Path $Report.workDir 'host-record-out'; New-Item -ItemType Directory -Force -Path $dir | Out-Null
     $path = Join-Path $dir 'delivered.json'
     $doc | ConvertTo-Json -Depth 6 -Compress | Set-Content -LiteralPath $path -Encoding utf8NoBOM
@@ -521,35 +603,35 @@ function Save-DeployState {
 
 function Invoke-ReviewDryRun {
     <#
-    Stage one replace tree on the host (upload, unzip) and run the Serializer's dry run over it. Returns
-    @{ ok; findings; counts; detail }: the documents the dry run would create or change, read from its log.
+    Stage one tree on the host (upload, unzip) and run the Serializer's dry run over it, in the tree's own mode. Returns
+    @{ ok; findings; counts; present; detail }: the documents the dry run would create, change or fill, read from its log.
     Nothing in the database changes. The tree stays staged in the Serializer's folder until the next one replaces it.
     #>
     param([Parameter(Mandatory)][string]$HostUrl, [Parameter(Mandatory)][securestring]$ApiKey, [Parameter(Mandatory)]$Report,
-          [string]$ZipPath, [Parameter(Mandatory)][string]$Label)
+          [string]$ZipPath, [Parameter(Mandatory)][string]$Label, [ValidateSet('replace', 'merge')][string]$Mode = 'replace')
     # Without -ZipPath the dry run reads the tree the host has staged already.
     if ($ZipPath) {
         $stageDir = Join-Path $Report.workDir 'review-stage'; New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
-        $staged = Join-Path $stageDir 'replace.zip'      # PackageUnzip reads the mode from the name it was uploaded under
+        $staged = Join-Path $stageDir "$Mode.zip"      # PackageUnzip reads the mode from the name it was uploaded under
         Copy-Item -LiteralPath $ZipPath -Destination $staged -Force
         $up = Send-DwFiles -HostUrl $HostUrl -ApiKey $ApiKey -Directory 'System/Serializer/Upload' -FilePath @($staged) -Report $Report -Label "review-zip-$Label" -MaxBytes 512MB
-        if (-not $up.ok) { return @{ ok = $false; findings = @(); counts = @{}; detail = $up.detail } }
-        $unzip = Invoke-DwApi -HostUrl $HostUrl -Path '/Admin/Api/PackageUnzip' -Method POST -ApiKey $ApiKey -Body ([ordered]@{ FilePath = '/Files/System/Serializer/Upload/replace.zip'; Mode = 'replace' }) -LogPath (Get-NextLog $Report "review-unzip-$Label")
+        if (-not $up.ok) { return @{ ok = $false; findings = @(); counts = @{}; present = $null; detail = $up.detail } }
+        $unzip = Invoke-DwApi -HostUrl $HostUrl -Path '/Admin/Api/PackageUnzip' -Method POST -ApiKey $ApiKey -Body ([ordered]@{ FilePath = "/Files/System/Serializer/Upload/$Mode.zip"; Mode = $Mode }) -LogPath (Get-NextLog $Report "review-unzip-$Label")
         $judge = Test-CommandResponse -Response $unzip -Verb 'PackageUnzip'
-        if (-not $judge.ok) { return @{ ok = $false; findings = @(); counts = @{}; detail = $judge.detail } }
+        if (-not $judge.ok) { return @{ ok = $false; findings = @(); counts = @{}; present = $null; detail = $judge.detail } }
     }
     $before = @(Get-DwFileNames -HostUrl $HostUrl -ApiKey $ApiKey -Directory 'System/Serializer/Log')
-    $resp = Invoke-DwApi -HostUrl $HostUrl -Path '/Admin/Api/Deserialize?mode=replace&quarantineUnresolvableLinks=true&strictMode=false&isDryRun=true' -Method POST -ApiKey $ApiKey `
-        -Body ([ordered]@{ Mode = 'replace'; QuarantineUnresolvableLinks = $true; StrictMode = $false; IsDryRun = $true }) -LogPath (Get-NextLog $Report "review-dry-run-$Label") -TimeoutSec 3600
-    if ($resp.Code -lt 200 -or $resp.Code -ge 300) { return @{ ok = $false; findings = @(); counts = @{}; detail = "the dry run answered HTTP $($resp.Code): $(Get-Short $resp.Body)" } }
+    $resp = Invoke-DwApi -HostUrl $HostUrl -Path "/Admin/Api/Deserialize?mode=$Mode&quarantineUnresolvableLinks=true&strictMode=false&isDryRun=true" -Method POST -ApiKey $ApiKey `
+        -Body ([ordered]@{ Mode = $Mode; QuarantineUnresolvableLinks = $true; StrictMode = $false; IsDryRun = $true }) -LogPath (Get-NextLog $Report "review-dry-run-$Label") -TimeoutSec 3600
+    if ($resp.Code -lt 200 -or $resp.Code -ge 300) { return @{ ok = $false; findings = @(); counts = @{}; present = $null; detail = "the dry run answered HTTP $($resp.Code): $(Get-Short $resp.Body)" } }
     $message = if ($resp.Json -and $resp.Json.PSObject.Properties['message']) { "$($resp.Json.message)" } else { "$($resp.Body)" }
     $name = if ($message -match 'Log Viewer > (?<n>[^\s]+\.log)') { $Matches['n'] } else { '' }
     if (-not $name) { $name = @(Get-DwFileNames -HostUrl $HostUrl -ApiKey $ApiKey -Directory 'System/Serializer/Log' | Where-Object { $before -notcontains $_ -and $_ -match '(?i)deserialize' } | Sort-Object | Select-Object -Last 1) -join '' }
-    if (-not $name) { return @{ ok = $false; findings = @(); counts = @{}; detail = "the dry run named no log file: $(Get-Short $message)" } }
+    if (-not $name) { return @{ ok = $false; findings = @(); counts = @{}; present = $null; detail = "the dry run named no log file: $(Get-Short $message)" } }
     $local = Join-Path $Report.logDir "serializer-dry-run-$Label.log"
-    if (-not (Get-DwHostFile -HostUrl $HostUrl -ApiKey $ApiKey -Directory 'System/Serializer/Log' -Name $name -OutFile $local)) { return @{ ok = $false; findings = @(); counts = @{}; detail = "the dry-run log $name could not be downloaded" } }
+    if (-not (Get-DwHostFile -HostUrl $HostUrl -ApiKey $ApiKey -Directory 'System/Serializer/Log' -Name $name -OutFile $local)) { return @{ ok = $false; findings = @(); counts = @{}; present = $null; detail = "the dry-run log $name could not be downloaded" } }
     $parsed = ConvertFrom-DryRunLog -Line @(Get-Content -LiteralPath $local -Encoding utf8)
-    return @{ ok = $true; findings = $parsed.findings; counts = $parsed.counts; detail = "$name`: $(Get-Short $message 200)" }
+    return @{ ok = $true; findings = $parsed.findings; counts = $parsed.counts; present = $parsed.present; detail = "$name`: $(Get-Short $message 200)" }
 }
 
 function Get-SettingToApply {
@@ -611,8 +693,10 @@ function Invoke-ReleaseReview {
 
     # ---- database configuration: the Serializer's dry run, with the recorded tree and with the new one --------
     $hostChanged = $null; $releaseWrites = @(); $differs = @(); $catalog = @{ byGuid = @{}; rows = @{}; files = @{} }; $dryRunNote = ''
+    $present = $null; $mergeWrites = @(); $mergeCatalog = $null; $mergePresent = $null
+    $hasMerge = [bool]($Composition -and (Test-Path -LiteralPath (Join-Path $Composition.root 'merge/merge-manifest.json') -PathType Leaf))
     $newZip = ''
-    if ($hasReplace) {
+    if ($hasReplace -or $hasMerge) {
         $serializer = Get-SerializerState -HostUrl $HostUrl -ApiKey $ApiKey -Report $Report
         $serializerVersion = if ($serializer.present) { Get-DwAppVersion -HostUrl $HostUrl -ApiKey $ApiKey -Id 'Truvio.Commerce.Serializer' } else { '' }
         if (-not $serializer.present) { $dryRunNote = 'the host has no Serializer yet, so this is its first delivery and there is nothing on it to compare' }
@@ -623,12 +707,25 @@ function Invoke-ReleaseReview {
             $dryRunNote = "pages and tables were not reviewed: the host runs Serializer $serializerVersion"
         }
         else {
-            $newRoot = Join-Path $Composition.root 'replace'
-            $catalog = Get-DocumentCatalog -ModeRoot $newRoot
             if (Test-Path -LiteralPath $Composition.config -PathType Leaf) {
                 $up = Send-DwFiles -HostUrl $HostUrl -ApiKey $ApiKey -Directory 'System/Serializer' -FilePath @($Composition.config) -Report $Report -Label 'review-serializer-config'
                 if (-not $up.ok) { Add-DeployRow $Report 'review' 'FAIL' "Serializer.config.json: $($up.detail)"; return @{ ok = $false; review = $null; reason = $up.detail } }
             }
+            # The merge tree: a merge leaves what the host has, but it fills what is empty there and it creates again
+            # what was removed there. Both change the host, so both are read from the merge dry run and listed.
+            if ($hasMerge) {
+                $mergeRoot = Join-Path $Composition.root 'merge'
+                $mergeCatalog = Get-DocumentCatalog -ModeRoot $mergeRoot
+                $mergeZip = Join-Path $Report.workDir 'review-merge.zip'
+                [void](New-ModeZip -ModeRoot $mergeRoot -Mode 'merge' -ZipPath $mergeZip)
+                $third = Invoke-ReviewDryRun -HostUrl $HostUrl -ApiKey $ApiKey -Report $Report -ZipPath $mergeZip -Label 'this-release-merge' -Mode 'merge'
+                if (-not $third.ok) { Add-DeployRow $Report 'review' 'FAIL' "the dry run with this release's merge tree failed: $($third.detail)"; return @{ ok = $false; review = $null; reason = $third.detail } }
+                $mergeWrites = @($third.findings); $mergePresent = $third.present
+            }
+        }
+        if ($hasReplace -and -not $dryRunNote) {
+            $newRoot = Join-Path $Composition.root 'replace'
+            $catalog = Get-DocumentCatalog -ModeRoot $newRoot
             $recordDir = Join-Path $Report.workDir 'host-record'; New-Item -ItemType Directory -Force -Path $recordDir | Out-Null
             $recordZip = Join-Path $recordDir 'delivered-replace.zip'
             if ($state.found -and (Get-DwHostFile -HostUrl $HostUrl -ApiKey $ApiKey -Directory $script:DeployStateDirectory -Name 'delivered-replace.zip' -OutFile $recordZip)) {
@@ -645,7 +742,7 @@ function Invoke-ReleaseReview {
             [void](New-ModeZip -ModeRoot $newRoot -Mode 'replace' -ZipPath $newZip)
             $second = Invoke-ReviewDryRun -HostUrl $HostUrl -ApiKey $ApiKey -Report $Report -ZipPath $newZip -Label 'this-release'
             if (-not $second.ok) { Add-DeployRow $Report 'review' 'FAIL' "the dry run with this release's tree failed: $($second.detail)"; return @{ ok = $false; review = $null; reason = $second.detail } }
-            $releaseWrites = @(Remove-ReviewResidue -Finding @($second.findings) -Residue @($state.residue))
+            $releaseWrites = @(Remove-ReviewResidue -Finding @($second.findings) -Residue @($state.residue)); $present = $second.present
             $dryRunNote = "$(@($releaseWrites).Count) page part(s) and row(s) would be written, $($second.counts.unchanged) are already as the release has them"
             # A website the host already has: every delivery writes its name and settings, and the dry run is silent
             # about them. One decision for the website instead of a silent overwrite.
@@ -668,7 +765,8 @@ function Invoke-ReleaseReview {
         if (-not $entry) { continue }
         $items.Add([pscustomobject]@{ group = "table:$($part[1])"; groupLabel = $(if ($script:ReviewTableLabels.ContainsKey($part[1])) { $script:ReviewTableLabels[$part[1]] } else { $part[1] }); item = "$($entry.label)"; class = 'unseen'; details = @(); key = $entry.file; source = 'database' })
     }
-    $review = New-ReleaseReview -HostChanged $hostChanged -ReleaseWrites $releaseWrites -Catalog $catalog -ReleaseDiffers $differs -Items @($items.ToArray()) -Decisions @($decisions.decisions)
+    $review = New-ReleaseReview -HostChanged $hostChanged -ReleaseWrites $releaseWrites -Catalog $catalog -ReleaseDiffers $differs -Items @($items.ToArray()) -Decisions @($decisions.decisions) `
+        -Present $present -MergeWrites $mergeWrites -MergeCatalog $mergeCatalog -MergeDelivered $state.merge -MergePresent $mergePresent
     $markdown = Format-ReleaseReview -Review $review -HostUrl $HostUrl -Environment $Environment -Release $Release -Note @(@($(if ($dryRunNote -match 'not reviewed') { "**Not reviewed: $($dryRunNote -replace '^pages and tables were not reviewed: ', 'pages and table rows, because ')**. The delivery installs the Serializer the edition pins and reviews them before it writes anything" }), $fileNote) | Where-Object { $_ -and $_ -notmatch 'were compared with the host$' })
     [System.IO.File]::WriteAllText($outMd, $markdown, [System.Text.UTF8Encoding]::new($false))
     [ordered]@{
@@ -701,9 +799,9 @@ function Invoke-ReleaseReview {
 }
 
 function Get-ReviewKeep {
-    <# What the last review of this work folder said to keep: @{ database and omit = paths in the replace tree; setting = keys; file = paths under Files }. Empty when no review ran. #>
+    <# What the last review of this work folder said to keep: @{ database and omit = paths in the replace tree; merge and mergeOmit = paths in the merge tree; setting = keys; file = paths under Files }. Empty when no review ran. #>
     param([Parameter(Mandatory)]$Report, [string]$HostUrl = '', [double]$MaxAgeHours = 12)
-    $keep = @{ database = @(); setting = @(); file = @(); omit = @() }
+    $keep = @{ database = @(); setting = @(); file = @(); omit = @(); merge = @(); mergeOmit = @() }
     $path = Join-Path $Report.workDir 'release-review.json'
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $keep }
     $doc = Get-Content -LiteralPath $path -Raw -Encoding utf8 | ConvertFrom-Json
@@ -712,8 +810,8 @@ function Get-ReviewKeep {
     if ($doc.reviewedAtUtc -and ([datetime]::UtcNow - ([datetime]$doc.reviewedAtUtc).ToUniversalTime()).TotalHours -gt $MaxAgeHours) { return $keep }
     # omit: what the host removed and a decision keeps removed is left out of the delivery; a keep header cannot do that.
     foreach ($k in @($doc.keep)) {
-        if (-not $k -or "$($k.source)" -notin 'database', 'setting', 'file') { continue }
-        if ("$($k.source)" -eq 'database' -and $k.omit) { $keep.omit += "$($k.key)" } else { $keep["$($k.source)"] += "$($k.key)" }
+        if (-not $k -or "$($k.source)" -notin 'database', 'setting', 'file', 'merge') { continue }
+        if ("$($k.source)" -eq 'database' -and $k.omit) { $keep.omit += "$($k.key)" } elseif ("$($k.source)" -eq 'merge' -and $k.omit) { $keep.mergeOmit += "$($k.key)" } else { $keep["$($k.source)"] += "$($k.key)" }
     }
     return $keep
 }

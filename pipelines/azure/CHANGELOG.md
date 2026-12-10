@@ -1,5 +1,10 @@
 # Changelog: pipelines/azure
 
+## 1.1.1 (2026-12-10)
+
+Runs the deploy core 1.2.0, whose review also covers what a merge would fill or create again and
+what a first delivery adds. The templates themselves did not change.
+
 ## 1.1.0 (2026-12-10)
 
 Runs the deploy core 1.1.0 and puts its release review where an approver can read it.
