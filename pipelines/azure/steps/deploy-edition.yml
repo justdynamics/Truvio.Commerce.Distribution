@@ -39,6 +39,13 @@ parameters:
   - name: restartCommand
     type: string
     default: ''
+  # The release review: what this release would overwrite of the changes made on the host since the
+  # last delivery. auto stops a production delivery on an open decision and reports elsewhere; gate
+  # stops everywhere; report never stops; off skips the review (and the record it needs).
+  - name: review
+    type: string
+    default: auto
+    values: [auto, gate, report, off]
   # The delivery, as the steps a run shows. Each entry is one invocation of the script.
   - name: runs
     type: object
@@ -49,6 +56,9 @@ parameters:
       - name: apps
         title: Install the required apps
         stages: apps
+      - name: review
+        title: Review what the release would overwrite on the host
+        stages: review
       - name: files
         title: Push host files, layer files and solution files
         stages: hostfiles,layerfiles
@@ -66,11 +76,13 @@ steps:
   - checkout: ${{ parameters.distributionRepository }}
     path: distribution
     fetchDepth: 1
+    fetchTags: false
     displayName: Check out the Distribution
   - ${{ if or(gt(length(parameters.extraLayers), 0), ne(parameters.solutionPath, '')) }}:
       - checkout: self
         path: solution
         fetchDepth: 1
+        fetchTags: false
         displayName: Check out the solution repository
 
   - ${{ each run in parameters.runs }}:
@@ -84,6 +96,7 @@ steps:
             Stage            = '${{ run.stages }}'
             RunName          = '${{ run.name }}'
             HostFiles        = '${{ parameters.hostFiles }}'
+            Review           = '${{ parameters.review }}'
             Restart          = '${{ parameters.restart }}'
             AreaId           = ${{ parameters.areaId }}
             DistributionRoot = (Join-Path $workspace 'distribution')
@@ -111,6 +124,7 @@ steps:
       $out = Join-Path $dir 'logs'
       New-Item -ItemType Directory -Force -Path $out | Out-Null
       Get-ChildItem -LiteralPath $dir -Filter 'deploy-report*.json' -ErrorAction SilentlyContinue | Copy-Item -Destination $out -Force
+      Get-ChildItem -LiteralPath $dir -Filter 'release-review.*' -ErrorAction SilentlyContinue | Copy-Item -Destination $out -Force
       if (-not (Get-ChildItem -LiteralPath $out -Recurse -File)) { 'No step wrote a report or a log.' | Set-Content -LiteralPath (Join-Path $out 'empty.txt') }
     displayName: Collect the deploy reports
     condition: always()

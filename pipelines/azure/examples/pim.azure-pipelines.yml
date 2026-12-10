@@ -23,7 +23,7 @@ resources:
       name: justdynamics/Truvio.Commerce.Distribution
       # A released version of the templates. The same ref decides the scripts and the layers, so a
       # run is reproducible. Use refs/heads/main to follow the Distribution instead.
-      ref: refs/tags/pipelines/azure/1.0.0
+      ref: refs/tags/pipelines/azure/1.1.0
 
 stages:
   - template: pipelines/azure/deploy-edition.yml@distribution

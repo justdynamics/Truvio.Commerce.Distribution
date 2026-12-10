@@ -196,25 +196,50 @@ function Send-DwFiles {
 }
 
 function Send-DwTree {
-    <# Mirror a local folder under a Files-relative root. Returns @{ ok; files; directories; detail }. #>
+    <#
+    Mirror a local folder under a Files-relative root. Returns @{ ok; files; directories; unchanged; kept; detail }.
+      -FileMap  the delivery's file map (Get-DeliveryFileMap): a file a later layer overrides is left to that layer
+      -Known    path under Files -> sha256 of what the last delivery put there: a file with that hash is not sent
+                again, so whatever the host did to it since stays
+      -Keep     paths a recorded decision leaves as they are on the host
+      -Sent     filled with path -> sha256 of every file this call delivered or kept, for the host's record
+    #>
     param(
         [Parameter(Mandatory)][string]$HostUrl, [Parameter(Mandatory)][securestring]$ApiKey,
         [Parameter(Mandatory)][string]$LocalRoot, [Parameter(Mandatory)][AllowEmptyString()][string]$RemoteRoot,
-        [Parameter(Mandatory)]$Report, [string]$Label = 'upload-tree', [scriptblock]$Exclude
+        [Parameter(Mandatory)]$Report, [string]$Label = 'upload-tree', [scriptblock]$Exclude,
+        $FileMap, $Known, [AllowEmptyCollection()][string[]]$Keep = @(), [System.Collections.IDictionary]$Sent
     )
     $root = (Resolve-Path -LiteralPath $LocalRoot).Path
     $files = @(Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object { $_.Length -gt 0 })
     if ($Exclude) { $files = @($files | Where-Object { -not (& $Exclude $_) }) }
+    $unchanged = 0; $kept = 0; $hashes = @{}
+    if ($FileMap -or $Known -or $Keep.Count -gt 0) {
+        $send = [System.Collections.Generic.List[object]]::new()
+        foreach ($f in $files) {
+            $rel = $f.FullName.Substring($root.Length).TrimStart('\', '/').Replace('\', '/')
+            $remote = (@($RemoteRoot.Trim('/'), $rel) | Where-Object { $_ }) -join '/'
+            $entry = if ($FileMap -and $FileMap.ContainsKey($remote)) { $FileMap[$remote] } else { $null }
+            if ($entry -and $entry.local -ne $f.FullName) { continue }      # a later layer ships this path; that one is delivered
+            $hash = if ($entry) { $entry.hash } else { (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash.ToLowerInvariant() }
+            if ($Keep -contains $remote) { $kept++; if ($Sent) { $Sent[$remote] = $hash }; continue }
+            if ($Known -and $Known.ContainsKey($remote) -and "$($Known[$remote])" -eq $hash) { $unchanged++; continue }
+            $hashes[$f.FullName] = @($remote, $hash); $send.Add($f)
+        }
+        $files = @($send.ToArray())
+    }
     $groups = $files | Group-Object { $_.DirectoryName } | Sort-Object Name
     $count = 0
+    $note = "$(if ($unchanged) { "; $unchanged unchanged since the last delivery and not sent again" })$(if ($kept) { "; $kept left as on the host by a recorded decision" })"
     foreach ($g in $groups) {
         $rel = $g.Name.Substring($root.Length).TrimStart('\', '/').Replace('\', '/')
         $remote = (@($RemoteRoot.Trim('/'), $rel) | Where-Object { $_ }) -join '/'
         $r = Send-DwFiles -HostUrl $HostUrl -ApiKey $ApiKey -Directory $remote -FilePath @($g.Group.FullName) -Report $Report -Label $Label
-        if (-not $r.ok) { return @{ ok = $false; files = $count; directories = @($groups).Count; detail = $r.detail } }
+        if (-not $r.ok) { return @{ ok = $false; files = $count; directories = @($groups).Count; unchanged = $unchanged; kept = $kept; detail = $r.detail } }
         $count += $g.Count
+        if ($Sent) { foreach ($f in $g.Group) { if ($hashes.ContainsKey($f.FullName)) { $Sent[$hashes[$f.FullName][0]] = $hashes[$f.FullName][1] } } }
     }
-    return @{ ok = $true; files = $count; directories = @($groups).Count; detail = "$count file(s) across $(@($groups).Count) directorie(s) under /Files/$($RemoteRoot.Trim('/'))" }
+    return @{ ok = $true; files = $count; directories = @($groups).Count; unchanged = $unchanged; kept = $kept; detail = "$count file(s) across $(@($groups).Count) directorie(s) under /Files/$($RemoteRoot.Trim('/'))$note" }
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -892,14 +917,29 @@ function Invoke-IndexBuild {
 }
 
 function Test-CriticalPath {
-    param([Parameter(Mandatory)][string]$HostUrl, [Parameter(Mandatory)]$Report, [string[]]$Path)
+    <#
+    -KeptDocument  the documents a release decision keeps as they are on the host (paths in the replace tree). A page
+                   people renamed on the host has another address there than the edition names; when a decision keeps
+                   that page, its address not answering is what was decided, and is reported as a warning.
+    #>
+    param([Parameter(Mandatory)][string]$HostUrl, [Parameter(Mandatory)]$Report, [string[]]$Path, [AllowEmptyCollection()][string[]]$KeptDocument = @())
+    $keptAddress = @($KeptDocument | ForEach-Object { if ("$_" -match '^_content/[^/]+/(?<p>.+)/page\.yml$') { '/' + ((@($Matches['p'] -split '/' | ForEach-Object { ($_.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-') }) -join '/')) } })
     $ok = $true
     foreach ($p in @($Path | Where-Object { $_ })) {
         $code = 0
         try { $r = Invoke-WebRequest -Uri "$($HostUrl.TrimEnd('/'))$p" -SkipHttpErrorCheck -TimeoutSec 120 -MaximumRedirection 5; $code = [int]$r.StatusCode } catch { $code = 0 }
-        if ($code -eq 200) { Add-DeployRow $Report "path:$p" 'PASS' 'HTTP 200' } else { Add-DeployRow $Report "path:$p" 'FAIL' "HTTP $code"; $ok = $false }
+        if ($code -eq 200) { Add-DeployRow $Report "path:$p" 'PASS' 'HTTP 200'; continue }
+        $address = $p.TrimEnd('/').ToLowerInvariant()
+        if (@($keptAddress | Where-Object { $address.EndsWith($_) }).Count -gt 0) {
+            Add-DeployRow $Report "path:$p" 'WARN' "HTTP ${code}: a release decision keeps this page as it is on this host, where it has another name and so another address than the edition names. Check the page by hand."
+            continue
+        }
+        Add-DeployRow $Report "path:$p" 'FAIL' "HTTP $code"; $ok = $false
     }
     return $ok
 }
+
+# The release review (what a delivery would overwrite on the host, as decisions): same module, own file.
+. (Join-Path $PSScriptRoot 'DeployReview.ps1')
 
 Export-ModuleMember -Function *

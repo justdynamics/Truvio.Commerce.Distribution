@@ -79,12 +79,32 @@ Each entry of `environments`:
 | `pool` | Optional: default `vmImage: windows-latest`. A self-hosted pool for a host a Microsoft-hosted agent cannot reach. |
 | `restart`, `restartCommand` | Optional: `control-file` (default), `command` with its command line, or `none`. |
 | `hostFiles` | Optional: `auto` (default), `full`, `repositories` or `none`. |
+| `review` | Optional: `auto` (default), `gate`, `report` or `off`: the release review of the deploy core. |
+| `reviewStage` | Optional: `true` puts a review stage before the deployment stage. Default `true` for `production`, `false` elsewhere. |
 
 ## What a run shows
 
-Per stage, six steps: plan and probe, apps, files, settings, compose and deserialize, indexes and
-verify. A failed step names the stage that failed. The reports and the host's answers to every
-request are published as the artifact `deploy-<stage>-<attempt>`, whatever the outcome.
+Per deployment stage, seven steps: plan and probe, apps, review, files, settings, compose and
+deserialize, indexes and verify. A failed step names the stage that failed. The reports and the
+host's answers to every request are published as the artifact `deploy-<stage>-<attempt>`, whatever
+the outcome.
+
+## The review before the approval
+
+An approval on an Environment is asked before the deployment job starts, so the approver would
+have nothing to read. For `production` the template therefore puts a stage of its own in front,
+`Review the release for production`: it needs no approval, changes nothing on the site, and lists
+what the release would overwrite of the changes made on production since the last delivery. The
+list is on the run's summary page and in the stage's artifact as `release-review.md`.
+
+- Nothing open: the stage is green and the deployment stage asks for its approval.
+- Decisions open: the stage fails and the deployment stage does not start. Each decision is
+  answered in `release-decisions.json` in the solution repository (`keep` or `release`, who and
+  why); the next run reads it. The format is in
+  [../core/README.md](../core/README.md#the-release-review).
+
+The deployment stage runs the same review again right before it writes, so a change made on
+production between the review and the approval is caught too.
 
 ## Pinning
 
