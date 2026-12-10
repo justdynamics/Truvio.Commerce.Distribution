@@ -218,7 +218,7 @@ try {
             if (-not $outcome.ok) { Complete-Run }
         }
     }
-    $keep = if ($Review -eq 'off') { @{ database = @(); setting = @(); file = @(); omit = @(); merge = @(); mergeOmit = @() } } else { Get-ReviewKeep -Report $report -HostUrl $HostUrl }
+    $keep = if ($Review -eq 'off') { @{ database = @(); setting = @(); file = @(); omit = @(); merge = @(); mergeOmit = @(); seeded = 0 } } else { Get-ReviewKeep -Report $report -HostUrl $HostUrl }
 
     # ---- hostfiles -------------------------------------------------------------------------------
     $restartForFiles = $false
@@ -347,10 +347,11 @@ try {
                 $recordZip = Join-Path $report.workDir 'delivered-replace.zip'
                 [void](New-ModeZip -ModeRoot (Join-Path $composition.root 'replace') -Mode 'replace' -ZipPath $recordZip)
             }
-            # The merge documents of this release, listed before a decision takes any out: one that is gone from the
-            # host at the next review was removed there, and is asked about instead of being created again.
+            # The merge documents of this release, listed before anything is taken out. A merge seeds once: from the
+            # next delivery on, a listed document the host has is left as it is and one that is gone from it stays away.
             if ($Review -ne 'off' -and $modes -contains 'merge') { $mergeKeys = @(Get-MergeDocumentKey -ModeRoot (Join-Path $composition.root 'merge')) }
-            # A document a person decided to keep is delivered with the header that leaves an existing one as it is.
+            # A document a person decided to keep, and starter content the host received before, is delivered with
+            # the header that leaves an existing one as it is.
             $kept = 0
             foreach ($tree in @(@{ mode = 'replace'; keep = @($keep.database); omit = @($keep.omit) }, @{ mode = 'merge'; keep = @($keep.merge); omit = @($keep.mergeOmit) })) {
                 foreach ($rel in $tree.keep) {
@@ -360,12 +361,12 @@ try {
                 foreach ($rel in $tree.omit) {
                     $doc = Join-Path (Join-Path $composition.root $tree.mode) $rel
                     if (-not (Test-Path -LiteralPath $doc -PathType Leaf)) { continue }
-                    # A page that is not on the host stays away with everything under it; a row or a paragraph is one document.
-                    if ((Split-Path -Leaf $doc) -eq 'page.yml') { Remove-Item -LiteralPath (Split-Path -Parent $doc) -Recurse -Force } else { Remove-Item -LiteralPath $doc -Force }
+                    # A page that is not on the host stays away with everything under it, and so does a row of a page; a table row or a paragraph is one document.
+                    if ((Split-Path -Leaf $doc) -in 'page.yml', 'grid-row.yml') { Remove-Item -LiteralPath (Split-Path -Parent $doc) -Recurse -Force } else { Remove-Item -LiteralPath $doc -Force }
                     $kept++
                 }
             }
-            if ($kept -gt 0) { Add-DeployRow $report 'content:kept' 'PASS' "$kept document(s) are left as they are on this host, by recorded decisions (ownership.onExisting keep)" }
+            if ($kept -gt 0) { Add-DeployRow $report 'content:kept' 'PASS' "$kept document(s) are left as they are on this host$(if ($keep.seeded -gt 0) { ": $([Math]::Min($kept, $keep.seeded)) of starter content this host received before, which is added once and not delivered again, and $([Math]::Max(0, $kept - $keep.seeded))" }) by recorded decisions (ownership.onExisting keep)" }
             # Both trees are on the host before the first deserialize: a link into the other tree resolves only then.
             foreach ($m in $modes) {
                 $zip = Join-Path $report.workDir "$m.zip"

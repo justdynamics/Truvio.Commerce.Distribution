@@ -93,7 +93,9 @@ Describe 'ConvertFrom-DryRunLog' {
             "[2026-12-10 08:22:38.050] [DRY-RUN] CREATE page 77777777-7777-7777-7777-777777777777 ('Cookie notice')"
             '[2026-12-10 08:22:38.100] Deserializing 3 rows into EcomNumbers (isDryRun=True)'
             "[2026-12-10 08:22:38.101]     would fill [EcomNumbers.NumberPrefix]: target=<unset> -> fill='CREL'"
-            '[2026-12-10 08:22:38.101]   [DRY-RUN] Merge-fill: [EcomNumbers].10 - 1 would-fill'
+            "[2026-12-10 08:22:38.101]     would fill [EcomNumbers.NumberPostFix]: target=<unset> -> fill=''"
+            "[2026-12-10 08:22:38.101]     would fill [EcomNumbers.NumberEditable]: target=<unset> -> fill='False'"
+            '[2026-12-10 08:22:38.101]   [DRY-RUN] Merge-fill: [EcomNumbers].10 - 3 would-fill'
             "[2026-12-10 08:22:38.102]     would raise [EcomNumbers.NumberCounter]: target='12' -> '3002'"
             '[2026-12-10 08:22:38.102]   [DRY-RUN] Merge-fill: [EcomNumbers].13 - 1 would-fill'
             '[2026-12-10 08:22:38.103]   Merge-fill: [EcomNumbers].18 - 0 filled, all set'
@@ -106,6 +108,7 @@ Describe 'ConvertFrom-DryRunLog' {
         $fills[1].id | Should -Be '44444444-4444-4444-4444-444444444444'
         $fills[1].details | Should -Be @("Title: nothing -> '<h1>Delivery</h1>'")
         $fills[2].table | Should -Be 'EcomNumbers'; $fills[2].id | Should -Be '10'
+        $fills[2].details | Should -Be @("NumberPrefix: nothing -> 'CREL'")      # a fill that puts nothing in is no change
         @($r.findings | Where-Object action -eq 'create').Count | Should -Be 1
         $r.present.content | Should -BeTrue
         $r.present.tables | Should -Be @('EcomNumbers')
@@ -204,23 +207,91 @@ Describe 'New-ReleaseReview' {
         $review.open[0].items.Count | Should -Be 4
         @($review.open[0].items | Where-Object { $_.item -like 'Team: *' }).Count | Should -Be 2
     }
-    It 'asks before a merge fills a value on a page the host has, and keeps the merge document when told to' {
+    It 'on the backfill, asks before a merge fills a value on a page the host has, and keeps the merge document when told to' {
         $fill = New-Finding content fill $script:AboutGuid -Details @("Active: 'False' -> 'True'")
-        $review = New-ReleaseReview -HostChanged @() -ReleaseWrites @() -Catalog $script:Catalog -MergeWrites @($fill) -MergeCatalog $script:MergeCatalog -MergeDelivered @($script:AboutGuid)
+        $review = New-ReleaseReview -HostChanged @() -ReleaseWrites @() -Catalog $script:Catalog -MergeWrites @($fill) -MergeCatalog $script:MergeCatalog
         $review.open[0].id | Should -Be 'page:Footer / About us'
         $review.open[0].items[0].class | Should -Be 'merge-fill'
-        $kept = New-ReleaseReview -HostChanged @() -ReleaseWrites @() -Catalog $script:Catalog -MergeWrites @($fill) -MergeCatalog $script:MergeCatalog -MergeDelivered @($script:AboutGuid) -Decisions @([pscustomobject]@{ id = 'page:Footer / About us'; decision = 'keep'; fingerprint = ''; by = 'A'; why = 'B' })
+        $kept = New-ReleaseReview -HostChanged @() -ReleaseWrites @() -Catalog $script:Catalog -MergeWrites @($fill) -MergeCatalog $script:MergeCatalog -Decisions @([pscustomobject]@{ id = 'page:Footer / About us'; decision = 'keep'; fingerprint = ''; by = 'A'; why = 'B' })
         @($kept.open).Count | Should -Be 0
         $kept.keepKeys[0].source | Should -Be 'merge'
         $kept.keepKeys[0].omit | Should -BeFalse
         $kept.keepKeys[0].key | Should -Be '_content/Shop/Footer/About us/page.yml'
+        $kept.seeded.kept | Should -Be 0
     }
-    It 'asks before a merge creates again a page the last delivery brought and the host removed, and not about a page that is new' {
-        $writes = @((New-Finding content create $script:AboutGuid), (New-Finding content create $script:TeamGuid))
-        $review = New-ReleaseReview -HostChanged @() -ReleaseWrites @() -Catalog $script:Catalog -MergeWrites $writes -MergeCatalog $script:MergeCatalog -MergeDelivered @($script:AboutGuid) -MergePresent ([pscustomobject]@{ tables = @(); content = $true })
-        @($review.open).Count | Should -Be 1
-        $review.open[0].items[0].class | Should -Be 'host-removed'
-        @($review.created).Count | Should -Be 1
+    It 'seeds once: on a host that was seeded before, a merge fills nothing and asks nothing' {
+        $all = @(Get-MergeDocumentKey -ModeRoot $script:MergeTree)
+        $writes = @((New-Finding content fill $script:AboutGuid -Details @("Active: 'False' -> 'True'")), (New-Finding row fill 10 EcomNumbers -Details @("NumberPrefix: nothing -> 'CREL'")))
+        $review = New-ReleaseReview -HostChanged @() -ReleaseWrites @() -Catalog $script:Catalog -MergeWrites $writes -MergeCatalog $script:MergeCatalog -MergeDelivered $all
+        @($review.open).Count | Should -Be 0
+        # Every merge document the host has is delivered with the header that leaves it as it is.
+        @($review.keepKeys | Where-Object { $_.seeded -and -not $_.omit } | ForEach-Object key | Sort-Object) | Should -Be @(@($script:MergeCatalog.files.Keys | Where-Object { $_ -notlike '*_meta.yml' }) | Sort-Object)
+        $review.seeded.kept | Should -Be 6
+        $review.seeded.held | Should -Be 2
+    }
+    It 'seeds once: a row whose counter a delivery only ever raises is merged as before' {
+        $all = @(Get-MergeDocumentKey -ModeRoot $script:MergeTree)
+        $review = New-ReleaseReview -HostChanged @() -ReleaseWrites @() -Catalog $script:Catalog -MergeWrites @() -MergeCatalog $script:MergeCatalog -MergeDelivered $all -RaiseOnlyTable @('EcomNumbers')
+        @($review.keepKeys | Where-Object { $_.key -like '_sql/EcomNumbers/*' }).Count | Should -Be 0
+        $review.seeded.kept | Should -Be 5
+        # A text somebody emptied on such a row is asked about, as on the backfill.
+        $asks = New-ReleaseReview -HostChanged @() -ReleaseWrites @() -Catalog $script:Catalog -MergeWrites @(New-Finding row fill 10 EcomNumbers -Details @("NumberPrefix: nothing -> 'CREL'")) -MergeCatalog $script:MergeCatalog -MergeDelivered $all -RaiseOnlyTable @('EcomNumbers')
+        $asks.open[0].items[0].class | Should -Be 'merge-fill'
+    }
+    It 'seeds once: a page an earlier delivery brought and the host removed stays away, with what is under it, unasked' {
+        $all = @(Get-MergeDocumentKey -ModeRoot $script:MergeTree | Where-Object { $_ -ne '66666666-6666-6666-6666-666666666666' })
+        # The dry run names the page it would create and not the paragraphs and pages under it.
+        $writes = @(New-Finding content create $script:AboutGuid)
+        $review = New-ReleaseReview -HostChanged @() -ReleaseWrites @() -Catalog $script:Catalog -MergeWrites $writes -MergeCatalog $script:MergeCatalog -MergeDelivered $all -MergePresent ([pscustomobject]@{ tables = @(); content = $true })
+        @($review.open).Count | Should -Be 0
+        @($review.created).Count | Should -Be 0
+        @($review.keepKeys | Where-Object omit | ForEach-Object key) | Should -Contain '_content/Shop/Footer/About us/page.yml'
+        $review.seeded.removed | Should -Be 4      # the page, its paragraph, the page under it and what is on that page
+        $review.seeded.kept | Should -Be 2
+    }
+    It 'seeds once: a page the host never received is added under a page it has, and a new paragraph on a page it has is not' {
+        # Delivered before: the footer, About us and its paragraph. New in this release: the page Team, and a paragraph on About us.
+        $extra = Join-Path $script:MergeTree '_content/Shop/Footer/About us/paragraph-2.yml'
+        Set-Content -LiteralPath $extra -Encoding utf8NoBOM -Value @('"paragraphUniqueId": 88888888-8888-8888-8888-888888888888', '"header": "New in this release"')
+        try {
+            $catalog = Get-DocumentCatalog -ModeRoot $script:MergeTree
+            $delivered = @('33333333-3333-3333-3333-333333333330', $script:AboutGuid, '44444444-4444-4444-4444-444444444444', 'EcomNumbers|10')
+            $writes = @((New-Finding content create $script:TeamGuid), (New-Finding content create '66666666-6666-6666-6666-666666666666'), (New-Finding content create '88888888-8888-8888-8888-888888888888'))
+            $review = New-ReleaseReview -HostChanged @() -ReleaseWrites @() -Catalog $script:Catalog -MergeWrites $writes -MergeCatalog $catalog -MergeDelivered $delivered
+            @($review.open).Count | Should -Be 0
+            @($review.created).Count | Should -Be 2
+            $new = $review.keepKeys | Where-Object key -eq '_content/Shop/Footer/About us/paragraph-2.yml'
+            $new.omit | Should -BeTrue
+            @($review.keepKeys | Where-Object { $_.key -like '*/Team/*' }).Count | Should -Be 0
+        } finally { Remove-Item -LiteralPath $extra -Force }
+    }
+    It 'seeds once: more new starter pages than a feature brings is one question, and a keep leaves them all out' {
+        $delivered = @('33333333-3333-3333-3333-333333333330', 'EcomNumbers|10')
+        $writes = @((New-Finding content create $script:AboutGuid), (New-Finding content create '44444444-4444-4444-4444-444444444444'), (New-Finding content create $script:TeamGuid), (New-Finding content create '66666666-6666-6666-6666-666666666666'))
+        $few = New-ReleaseReview -HostChanged @() -ReleaseWrites @() -Catalog $script:Catalog -MergeWrites $writes -MergeCatalog $script:MergeCatalog -MergeDelivered $delivered
+        @($few.open).Count | Should -Be 0
+        @($few.created).Count | Should -Be 4
+        $many = New-ReleaseReview -HostChanged @() -ReleaseWrites @() -Catalog $script:Catalog -MergeWrites $writes -MergeCatalog $script:MergeCatalog -MergeDelivered $delivered -SeedPageLimit 1
+        @($many.open).Count | Should -Be 1
+        $many.open[0].id | Should -Be 'merge:seed'
+        $many.open[0].items.Count | Should -Be 4
+        (Format-ReleaseReview -Review $many -HostUrl 'https://shop.example.com' -Environment 'production') | Should -Match '\*\*2 pages\*\* of starter content \(such as Footer / About us, Footer / About us / Team\)'
+        $kept = New-ReleaseReview -HostChanged @() -ReleaseWrites @() -Catalog $script:Catalog -MergeWrites $writes -MergeCatalog $script:MergeCatalog -MergeDelivered $delivered -SeedPageLimit 1 -Decisions @([pscustomobject]@{ id = 'merge:seed'; decision = 'keep'; fingerprint = ''; by = 'A'; why = 'B' })
+        @($kept.open).Count | Should -Be 0
+        @($kept.keepKeys | Where-Object { $_.omit -and -not $_.seeded }).Count | Should -Be 4
+    }
+    It 'leaves a document both trees carry to the release, and keeps its merge half when a decision keeps the page' {
+        $entry = [pscustomobject]@{ kind = 'page'; file = '_content/Shop/Shopping cart/Cart/page.yml'; table = ''; label = 'Cart'; page = 'Shopping cart / Cart'; area = 'Shop' }
+        $both = @{ byGuid = @{ $script:PageGuid = $entry }; rows = @{}; files = @{ $entry.file = $entry } }
+        $fill = New-Finding content fill $script:PageGuid -Details @("Description: nothing -> 'Your cart'")
+        # Not seeded once: the replace tree writes the page on every delivery, so the merge fills it as before, unasked.
+        $review = New-ReleaseReview -HostChanged @() -ReleaseWrites @() -Catalog $script:Catalog -MergeWrites @($fill) -MergeCatalog $both -MergeDelivered @($script:PageGuid)
+        @($review.open).Count | Should -Be 0
+        @($review.keepKeys).Count | Should -Be 0
+        # A decision that keeps the page keeps it in both trees.
+        $kept = New-ReleaseReview -HostChanged @(New-Finding content update $script:PageGuid -Details @("MenuText: 'Basket' -> 'Cart'")) -ReleaseWrites @(New-Finding content update $script:PageGuid -Details @("MenuText: 'Basket' -> 'Cart'")) -Catalog $script:Catalog `
+            -MergeWrites @($fill) -MergeCatalog $both -MergeDelivered @($script:PageGuid) -Decisions @([pscustomobject]@{ id = 'page:Shopping cart / Cart'; decision = 'keep'; fingerprint = ''; by = 'A'; why = 'B' })
+        @($kept.keepKeys | ForEach-Object source | Sort-Object) | Should -Be @('database', 'merge')
     }
     It 'lists every difference as of unknown origin when the host carries no record' {
         $review = New-ReleaseReview -HostChanged $null -ReleaseWrites @(New-Finding row update Ground EcomShippings) -Catalog $script:Catalog
@@ -339,13 +410,19 @@ Describe 'Format-ReleaseReview' {
         $text | Should -Match '\*\*12 items\*\* \(such as CUR1 / ENU, CUR2 / ENU'
         @($text -split "`n" | Where-Object { $_ -match '^- \*\*CUR' }).Count | Should -Be 0
     }
-    It 'says in words what a merge would do to a page that was switched off, emptied or removed' {
-        $writes = @((New-Finding content fill $script:AboutGuid -Details @("Active: 'False' -> 'True'")), (New-Finding content fill '44444444-4444-4444-4444-444444444444' -Details @("Title: nothing -> 'Our story'")), (New-Finding content create $script:TeamGuid))
-        $review = New-ReleaseReview -HostChanged @() -ReleaseWrites @() -Catalog $script:Catalog -MergeWrites $writes -MergeCatalog $script:MergeCatalog -MergeDelivered @($script:TeamGuid)
+    It 'says in words what the backfill would do to a page that was switched off or emptied' {
+        $writes = @((New-Finding content fill $script:AboutGuid -Details @("Active: 'False' -> 'True'")), (New-Finding content fill '44444444-4444-4444-4444-444444444444' -Details @("Title: nothing -> 'Our story'")))
+        $review = New-ReleaseReview -HostChanged @() -ReleaseWrites @() -Catalog $script:Catalog -MergeWrites $writes -MergeCatalog $script:MergeCatalog
         $md = Format-ReleaseReview -Review $review -HostUrl 'https://shop.example.com' -Environment 'production'
         $md | Should -Match 'switched off here; the delivery would switch it on again'
         $md | Should -Match "Title: here nothing, in the release 'Our story'"
-        $md | Should -Match 'removed here since the last delivery; the release would put it back'
+    }
+    It 'says that starter content is not delivered again, and how much of it stays as it is or stays away' {
+        $writes = @((New-Finding content fill $script:AboutGuid -Details @("Active: 'False' -> 'True'")), (New-Finding content create $script:TeamGuid), (New-Finding content create '66666666-6666-6666-6666-666666666666'))
+        $review = New-ReleaseReview -HostChanged @() -ReleaseWrites @() -Catalog $script:Catalog -MergeWrites $writes -MergeCatalog $script:MergeCatalog -MergeDelivered @(Get-MergeDocumentKey -ModeRoot $script:MergeTree)
+        $md = Format-ReleaseReview -Review $review -HostUrl 'https://shop.example.com' -Environment 'production'
+        $md | Should -Match '\*\*No decision is open\.\*\*'
+        $md | Should -Match 'Starter content is added once and not delivered again: 4 pages, page parts and rows that are on this host stay as they are here, and 2 that an earlier delivery brought and that are gone from this host stay away\. 1 of them has a value that is empty or switched off here where the release has one; that stays as it is here\.'
     }
     It 'says so when nothing is open' {
         $review = New-ReleaseReview -HostChanged @() -ReleaseWrites @() -Catalog $script:Catalog

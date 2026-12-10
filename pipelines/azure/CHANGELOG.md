@@ -2,8 +2,8 @@
 
 ## 1.1.1 (2026-12-10)
 
-Runs the deploy core 1.2.0, whose review also covers what a merge would fill or create again and
-what a first delivery adds. The templates themselves did not change.
+Runs the deploy core 1.2.0, which adds starter content once: after the first delivery a merge only
+adds what the host never received. The templates themselves did not change.
 
 ## 1.1.0 (2026-12-10)
 

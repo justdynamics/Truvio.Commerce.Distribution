@@ -115,6 +115,46 @@ Files follow the same rule without a question where none is needed: a file the r
 change since the last delivery is not sent again, so an edit made to it on the host stays, and only
 files the release changed are compared with the host.
 
+### Starter content is added once
+
+A layer delivers content in one of two ways. What it delivers in `replace` mode is the release's:
+every delivery writes it, and the review above asks before that undoes a change made on the host.
+What it delivers in `merge` mode is starter content: pages, texts and rows a site starts with and
+its people then own.
+
+A merge on a site somebody works on changes it all the same. It fills what is empty there, so a
+heading that was emptied on purpose comes back, and it creates again what was removed there. So a
+merge seeds once:
+
+- **The first delivery is the backfill.** The merge adds what the host lacks and fills what is
+  empty on what it has. The review asks where that could undo something a person did: a value it
+  would fill on a page or row the host has, and a page or row that is missing beside others of the
+  release that are there.
+- **Every delivery after it only adds what the host never received.** The record on the host lists
+  the starter documents each delivery brought. From then on a page, paragraph or row the host has
+  is delivered with `onExisting: keep` and stays exactly as it is, one that an earlier delivery
+  brought and that is gone from the host is left out of the delivery and stays away, and neither
+  is a question. A page a later release adds, for a new feature, is created once and listed from
+  then on.
+- **The unit is the page.** A page that was delivered before belongs to the host whole: a
+  paragraph or row a later release adds to it is not delivered.
+- **Much new starter content on a seeded host is one question** (`merge:seed`): more than 10 pages
+  or 100 rows the host never received. A release that adds a feature brings a few; that many
+  usually means the record is gone or another edition is being delivered. `release` adds them,
+  `keep` leaves them all out.
+- **A document both trees carry is the release's.** The replace tree writes it on every delivery
+  and the merge fills it after, as before; the review of the replace tree covers it, and a `keep`
+  on such a page keeps it in both trees.
+
+- **A counter keeps rising.** A row with a column the Serializer only ever raises (number
+  counters) is merged as before: a counter is not something a person sets lower, and a release
+  that ships higher numbers has to be able to raise it.
+
+What follows from it: a release cannot improve a starter text or add a field value on a page a
+host already has. Content a release has to keep owning belongs in a `replace` tree. The rule needs the review (`-Review off` merges as 1.0.0 did)
+and a host that carries a record written by 1.2.0 or later; a record written by 1.1.0 lists no
+starter documents, so the first delivery through 1.2.0 is the backfill for them.
+
 Limits, each named in the review itself when it applies:
 
 - The first delivery through this version has no record, so it cannot tell a change made on the
@@ -137,17 +177,12 @@ Limits, each named in the review itself when it applies:
   shop, layout, master settings), and the Serializer's dry run does not report them. So the review
   asks one decision for a website the host already has (`website:1`): `keep` leaves its name and
   settings as they are on the host, in this delivery and later ones.
-- A merge leaves what the host has, and changes it in two ways all the same: it fills a value that
-  is empty on the host, and it creates again a page or row that was removed there. The review reads
-  both from the merge dry run. A value a merge would fill on a page, paragraph or row the host has
-  is a decision (`keep` delivers that document with `onExisting: keep`), and so is a page or row
-  the last delivery brought that is gone from the host (`keep` leaves it out). The record lists
-  the merge documents of each delivery for that.
-- What the merge dry run names depends on the Serializer on the host. Through 1.1.0-beta it counts
-  a page that is switched off as empty and says so, which makes a switched-off page a decision; it
-  fills other flags of a page (hidden, in the sitemap, clickable, searchable) and the fields of a
-  paragraph without naming them, so those are filled unseen. From the version after 1.1.0-beta a
-  flag or a number is never filled and the dry run names every text it would fill.
+- On the backfill, what the merge dry run names depends on the Serializer on the host. Through
+  1.1.0-beta it counts a page that is switched off as empty and says so, which makes a
+  switched-off page a decision; it fills other flags of a page (hidden, in the sitemap, clickable,
+  searchable) and the fields of a paragraph without naming them, so the backfill fills those
+  unseen. From the version after 1.1.0-beta a flag or a number is never filled and the dry run
+  names every text it would fill. After the backfill none of this applies: nothing is filled.
 - The Serializer names a changed row but not its columns, so the review can say which shipping
   method differs, not which field.
 - Rows the Serializer reports as different right after writing them (in the Swift edition:

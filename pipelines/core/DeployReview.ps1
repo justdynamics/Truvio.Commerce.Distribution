@@ -181,6 +181,8 @@ function ConvertFrom-DryRunLog {
     $rowFills = [System.Collections.Generic.List[string]]::new()
     $new = { param($kind, $action, $id, $tableName) [pscustomobject]@{ kind = $kind; action = $action; id = $id; table = $tableName; details = [System.Collections.Generic.List[string]]::new() } }
     # A fill as the review words it. Through Serializer 1.1.0-beta a page that is switched off counts as holding nothing.
+    # A fill that puts nothing in is no change: an empty text, or a flag or number that is off or zero on both sides.
+    $empty = { param([string]$Value) $Value -in '', 'False', '0' }
     $fill = { param([string]$Column, [string]$Value) if ($Column -eq 'Active') { "Active: 'False' -> '$Value'" } elseif ($Column -eq 'Sort') { "Sort: '0' -> '$Value'" } else { "${Column}: nothing -> '$Value'" } }
     foreach ($raw in $Line) {
         $stamped = $raw -match '^\[\d{4}-\d{2}-\d{2} [0-9:.]+\] ?'
@@ -189,7 +191,7 @@ function ConvertFrom-DryRunLog {
         # A merge: the values it would fill on a row (before the row's own line) and on a page, paragraph or grid row (after it).
         if ($l -match "^\s+would (?<o>fill|raise) \[(?<t>[^.\]=]+)\.(?<c>[^\],:]+)(?:, (?<x>[^\]]+))?\](?:: target=.*? -> (?:fill=)?'(?<v>.*)')?\s*$") {
             # A counter a delivery only ever raises is not something a person set lower.
-            if ($Matches['o'] -eq 'fill') { $rowFills.Add($(if ($Matches['x']) { "$($Matches['c']): nothing -> $($Matches['x'])" } else { & $fill $Matches['c'] $Matches['v'] })) }
+            if ($Matches['o'] -eq 'fill' -and ($Matches['x'] -or -not (& $empty $Matches['v']))) { $rowFills.Add($(if ($Matches['x']) { "$($Matches['c']): nothing -> $($Matches['x'])" } else { & $fill $Matches['c'] $Matches['v'] })) }
             continue
         }
         if ($l -match "^\s*\[DRY-RUN\] Merge-fill: \[(?<t>[^\]]+)\]\.(?<id>.+?) - \d+ would-fill\s*$") {
@@ -199,7 +201,7 @@ function ConvertFrom-DryRunLog {
         }
         if ($current -and $current.action -eq 'fill' -and $l -match "^\s+would (?<d>.+)$") {
             $d = $Matches['d']
-            $current.details.Add($(if ($d -match "^fill \[col=(?<c>[^\]]+)\]: target=.*? -> fill='(?<v>.*)'$") { & $fill $Matches['c'] $Matches['v'] } else { $d }))
+            if ($d -match "^fill \[col=(?<c>[^\]]+)\]: target=.*? -> fill='(?<v>.*)'$") { if (-not (& $empty $Matches['v'])) { $current.details.Add((& $fill $Matches['c'] $Matches['v'])) } } else { $current.details.Add($d) }
             continue
         }
         $current = $null
@@ -340,8 +342,20 @@ function New-ReleaseReview {
     -Present       where the host already holds documents of the replace tree: @{ tables; content } (the dry run's own count).
     -MergeWrites   findings of the dry run with the new release's merge tree: what a merge would add, and what it
                    would fill on a document the host already has. -MergeCatalog and -MergePresent belong to that tree.
-    -MergeDelivered the merge documents the last delivery brought, by the id the dry run names them with; $null when
+    -MergeDelivered the merge documents earlier deliveries brought, by the id the dry run names them with; $null when
                    the host's record does not list them.
+
+    A merge seeds once. Without -MergeDelivered the delivery is the backfill: the merge fills what is empty and adds
+    what is missing, and the review asks where that changes something a person may have done (merge-fill, absent).
+    With it, a merge only adds what the host never received: every merge document the host has is delivered with
+    onExisting keep, and one that was delivered before and is gone from the host is left out. Neither is a question.
+    The unit is the page: a page that was delivered before gets no new paragraph or row either. A document the
+    replace tree carries too belongs to the release, which writes it first; it is merged as before.
+    More new pages or rows than -SeedPageLimit or -SeedRowLimit on a host that was seeded before is one question:
+    a release that adds a feature brings a few, a lost record or another edition brings many.
+    -RaiseOnlyTable names the merge tables with a counter a delivery only ever raises (the Serializer's
+    raiseOnlyColumns). Their rows are merged as before: a counter is not something a person sets lower, and a
+    release that ships higher numbers has to be able to raise it.
     Classes of an item:
       host-change     the host changed it, the release did not: delivering undoes the host's change
       host-removed    the last delivery put it there and it is gone from the host: delivering puts it back
@@ -351,14 +365,16 @@ function New-ReleaseReview {
       unwatched       every delivery writes it and the dry run does not report it (a website's own name and settings)
       absent          it is not on the host, beside pages or rows of the release that are, and no record says whether
                       the release is new there or somebody removed it
-      merge-fill      a merge would fill a value on a document the host already has (a text somebody emptied; through
-                      Serializer 1.1.0-beta also a page that was switched off)
+      merge-fill      the backfill would fill a value on a document the host already has (a text somebody emptied;
+                      through Serializer 1.1.0-beta also a page that was switched off)
+      merge-seed      starter content the host never received, more of it than a new feature brings
       update          only the release changed it (no decision)
       new             the release adds it (no decision)
     #>
     param($HostChanged, [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$ReleaseWrites, [Parameter(Mandatory)]$Catalog,
           [AllowEmptyCollection()][string[]]$ReleaseDiffers = @(), [AllowEmptyCollection()][object[]]$Items = @(), [AllowEmptyCollection()][object[]]$Decisions = @(),
-          $Present, [AllowEmptyCollection()][object[]]$MergeWrites = @(), $MergeCatalog, $MergeDelivered, $MergePresent)
+          $Present, [AllowEmptyCollection()][object[]]$MergeWrites = @(), $MergeCatalog, $MergeDelivered, $MergePresent,
+          [int]$SeedPageLimit = 10, [int]$SeedRowLimit = 100, [AllowEmptyCollection()][string[]]$RaiseOnlyTable = @())
     $hasRecord = ($null -ne $HostChanged)
     # Is a document the host lacks missing beside others of its kind that are there? Only then can it have been removed.
     $beside = { param($w, $present) if (-not $present) { $false } elseif ($w.kind -eq 'row') { @($present.tables) -contains $w.table } else { [bool]$present.content } }
@@ -366,6 +382,29 @@ function New-ReleaseReview {
     $differs = @{}; foreach ($p in $ReleaseDiffers) { $differs[$p] = $true }
     $all = [System.Collections.Generic.List[object]]::new()
     $mergeKnown = if ($null -ne $MergeDelivered) { $index = @{}; foreach ($k in @($MergeDelivered)) { $index["$k"] = $true }; $index } else { $null }
+    $mergeEntry = { param($w) if (-not $MergeCatalog) { $null } elseif ($w.kind -eq 'row') { $MergeCatalog.rows["$($w.table)|$($w.id)"] } else { $MergeCatalog.byGuid["$($w.id)"] } }
+    $under = { param([string]$path, $set) foreach ($p in @($set.Keys)) { if ($path -eq $p -or $path.StartsWith("$p / ", [System.StringComparison]::Ordinal)) { return $true } }; return $false }
+    # Documents both trees carry: the replace tree writes them first, so they are the release's and are merged as before.
+    $inBoth = @{}; $mergeTwin = @{}
+    if ($MergeCatalog -and $Catalog) {
+        foreach ($k in @($MergeCatalog.byGuid.Keys)) { if ($Catalog.byGuid.ContainsKey($k)) { $inBoth[$MergeCatalog.byGuid[$k].file] = $true; $mergeTwin[$Catalog.byGuid[$k].file] = $MergeCatalog.byGuid[$k].file } }
+        foreach ($k in @($MergeCatalog.rows.Keys)) { if ($Catalog.rows.ContainsKey($k)) { $inBoth[$MergeCatalog.rows[$k].file] = $true; $mergeTwin[$Catalog.rows[$k].file] = $MergeCatalog.rows[$k].file } }
+    }
+    # Seed once: the merge documents earlier deliveries brought (a page with its paragraphs and rows, also ones the
+    # release added to it since), which of them the merge would create again, and the pages among those.
+    $knownFiles = @{}; $knownPages = @{}; $wouldCreate = @{}; $removedPages = @{}
+    if ($mergeKnown -and $MergeCatalog) {
+        foreach ($k in @($MergeCatalog.byGuid.Keys)) { if ($mergeKnown.ContainsKey("$k")) { $e = $MergeCatalog.byGuid[$k]; $knownFiles[$e.file] = $true; if ($e.kind -eq 'page' -and $e.page) { $knownPages[$e.page] = $true } } }
+        foreach ($k in @($MergeCatalog.rows.Keys)) { if ($mergeKnown.ContainsKey("$k")) { $knownFiles[$MergeCatalog.rows[$k].file] = $true } }
+        foreach ($f in @($MergeCatalog.files.Keys)) { $e = $MergeCatalog.files[$f]; if ($e.kind -in 'paragraph', 'row-of-page' -and $e.page -and $knownPages.ContainsKey($e.page)) { $knownFiles[$f] = $true } }
+        foreach ($w in @($MergeWrites)) {
+            if (-not $w -or $w.action -ne 'create') { continue }
+            $e = & $mergeEntry $w; if (-not $e) { continue }
+            $wouldCreate[$e.file] = $true
+            if ($e.kind -eq 'page' -and $e.page -and $knownFiles.ContainsKey($e.file)) { $removedPages[$e.page] = $true }
+        }
+    }
+    $held = 0
     foreach ($w in @(@($ReleaseWrites | ForEach-Object { [pscustomobject]@{ w = $_; merge = $false } }) + @($MergeWrites | ForEach-Object { [pscustomobject]@{ w = $_; merge = $true } }))) {
         $isMerge = $w.merge; $w = $w.w; $from = if ($isMerge) { $MergeCatalog } else { $Catalog }
         $entry = if (-not $from) { $null } elseif ($w.kind -eq 'row') { $from.rows["$($w.table)|$($w.id)"] } else { $from.byGuid["$($w.id)"] }
@@ -381,11 +420,14 @@ function New-ReleaseReview {
         }
         $hostKey = "$($w.kind)|$($w.table)|$($w.id)"
         $class = if ($isMerge) {
-                     # A merge never changes what the host has, with two exceptions that a person has to see: it fills what
-                     # is empty, and it creates again what was removed.
-                     if ($w.action -eq 'fill') { 'merge-fill' }
+                     $known = [bool]($mergeKnown -and (($file -and $knownFiles.ContainsKey($file)) -or $mergeKnown.ContainsKey($(if ($w.kind -eq 'row') { "$($w.table)|$($w.id)" } else { "$($w.id)" }))))
+                     if ($file -and $inBoth.ContainsKey($file)) { '' }                           # the replace tree carries it too
+                     elseif ($w.action -eq 'fill' -and $mergeKnown -and -not ($w.kind -eq 'row' -and $RaiseOnlyTable -contains $w.table)) { $held++; '' }   # seeded before: stays as it is here
+                     elseif ($w.action -eq 'fill') { 'merge-fill' }                              # the backfill: ask
                      elseif ($w.action -ne 'create') { '' }
-                     elseif ($mergeKnown -and $mergeKnown.ContainsKey($(if ($w.kind -eq 'row') { "$($w.table)|$($w.id)" } else { "$($w.id)" }))) { 'host-removed' }
+                     elseif ($known -and $file) { '' }                                           # seeded before and gone here: stays gone
+                     elseif ($known) { 'host-removed' }                                          # ... but no document to leave out was found
+                     elseif ($entry -and $entry.page -and (& $under $entry.page $removedPages)) { '' }   # new under a page that stays gone
                      elseif (-not $mergeKnown -and (& $beside $w $MergePresent)) { 'absent' }
                      else { 'new' }
                  }
@@ -407,6 +449,16 @@ function New-ReleaseReview {
         if (-not $top -or $top -eq $i.path) { continue }
         $i.item = "$($i.path.Substring($top.Length + 3)): $($i.item)"; $i.group = "page:$top"; $i.groupLabel = "Page: $top"
     }
+    # A host that was seeded before and is about to receive much starter content it never had: one question.
+    if ($mergeKnown) {
+        $fresh = @($all | Where-Object { $_.source -eq 'merge' -and $_.class -eq 'new' })
+        if (@($fresh | Where-Object isPage).Count -gt $SeedPageLimit -or @($fresh | Where-Object { -not $_.path }).Count -gt $SeedRowLimit) {
+            foreach ($i in $fresh) {
+                $i.item = if ($i.isPage) { $i.path } elseif ($i.path) { "$($i.path): $($i.item)" } else { "$($i.groupLabel): $($i.item)" }
+                $i.class = 'merge-seed'; $i.group = 'merge:seed'; $i.groupLabel = 'Starter content this host has not received before'
+            }
+        }
+    }
     foreach ($i in $Items) { if ($i) { $all.Add($i) } }
 
     $decisionIndex = @{}; foreach ($d in $Decisions) { $decisionIndex[$d.id] = $d }
@@ -414,7 +466,7 @@ function New-ReleaseReview {
     $usedIds = @{}
     $groups = [System.Collections.Generic.List[object]]::new()
     foreach ($g in ($all | Group-Object group)) {
-        $open = @($g.Group | Where-Object { $_.class -in 'host-change', 'both-changed', 'unknown-origin', 'host-removed', 'unseen', 'unwatched', 'absent', 'merge-fill' })
+        $open = @($g.Group | Where-Object { $_.class -in 'host-change', 'both-changed', 'unknown-origin', 'host-removed', 'unseen', 'unwatched', 'absent', 'merge-fill', 'merge-seed' })
         if ($open.Count -eq 0) { continue }
         $fingerprint = Get-ReviewHash -Text ((@($open | ForEach-Object { "$($_.item)|$($_.class)|$($_.details -join ';')" }) | Sort-Object) -join "`n")
         $decision = if ($decisionIndex.ContainsKey($g.Name)) { $decisionIndex[$g.Name] } else { $families | Where-Object { $g.Name.StartsWith("$($_.id)".TrimEnd('*'), [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1 }
@@ -426,6 +478,27 @@ function New-ReleaseReview {
         $groups.Add([pscustomobject]@{ id = $g.Name; label = $open[0].groupLabel; source = $open[0].source; items = $open; fingerprint = $fingerprint; state = $state; decision = $decision })
     }
     $unused = @($Decisions | Where-Object { -not $usedIds.ContainsKey($_.id) })
+    $keepKeys = [System.Collections.Generic.List[object]]::new()
+    foreach ($i in @($groups | Where-Object state -eq 'keep' | ForEach-Object { $_.items } | Where-Object { $_.key })) {
+        $omit = ($i.class -in 'host-removed', 'absent', 'merge-seed')
+        $keepKeys.Add([pscustomobject]@{ source = $i.source; key = $i.key; omit = $omit; seeded = $false })
+        # A kept page or row of the replace tree that the merge tree carries too is kept there as well.
+        if ($i.source -eq 'database' -and $mergeTwin.ContainsKey($i.key)) { $keepKeys.Add([pscustomobject]@{ source = 'merge'; key = $mergeTwin[$i.key]; omit = $omit; seeded = $false }) }
+    }
+    # Seed once: what the host has stays as it is, what it removed stays removed, and only what it never received is added.
+    $seeded = [pscustomobject]@{ kept = 0; removed = 0; held = $held }
+    if ($mergeKnown -and $MergeCatalog) {
+        foreach ($f in @($MergeCatalog.files.Keys | Sort-Object)) {
+            $e = $MergeCatalog.files[$f]
+            if ($e.kind -notin 'page', 'paragraph', 'row-of-page', 'row' -or $inBoth.ContainsKey($f)) { continue }
+            # The dry run names a page it would create, not what is on it: those documents are gone with their page.
+            $gone = $wouldCreate.ContainsKey($f) -or [bool]($e.page -and (& $under $e.page $removedPages))
+            if ($gone -and -not $knownFiles.ContainsKey($f)) { continue }       # never delivered here: the release adds it
+            if (-not $gone -and $e.kind -eq 'row' -and $RaiseOnlyTable -contains $e.table) { continue }   # its counter keeps rising
+            $keepKeys.Add([pscustomobject]@{ source = 'merge'; key = $f; omit = $gone; seeded = $true })
+            if ($gone) { $seeded.removed++ } else { $seeded.kept++ }
+        }
+    }
     return [pscustomobject]@{
         hasRecord = $hasRecord
         groups    = @($groups | Sort-Object @{ e = { switch ($_.state) { 'open' { 0 } 'stale' { 0 } 'release' { 1 } default { 2 } } } }, source, label)
@@ -435,7 +508,8 @@ function New-ReleaseReview {
         # A keep is carried out on a document, setting or file. An item that matched none cannot be kept, and a
         # delivery that went on would overwrite it: the caller stops on these whatever the policy.
         unkept    = @($groups | Where-Object state -eq 'keep' | ForEach-Object { $g = $_; $_.items | Where-Object { -not $_.key } | ForEach-Object { [pscustomobject]@{ id = $g.id; label = $g.label; item = $_.item } } })
-        keepKeys  = @($groups | Where-Object state -eq 'keep' | ForEach-Object { $_.items } | Where-Object { $_.key } | ForEach-Object { [pscustomobject]@{ source = $_.source; key = $_.key; omit = ($_.class -in 'host-removed', 'absent') } })
+        keepKeys  = @($keepKeys.ToArray())
+        seeded    = $seeded
         open      = @($groups | Where-Object { $_.state -in 'open', 'stale' })
     }
 }
@@ -446,7 +520,7 @@ function Format-ReleaseReview {
     $sb = [System.Text.StringBuilder]::new()
     $line = { param([string]$t = '') [void]$sb.AppendLine($t) }
     $plural = { param([int]$n, [string]$one, [string]$many) if ($n -eq 1) { "1 $one" } else { "$n $many" } }
-    $describe = { param($i) switch ($i.class) { 'host-change' { 'changed here since the last delivery; the release would put its own version back' } 'both-changed' { 'changed here and changed in this release' } 'host-removed' { 'removed here since the last delivery; the release would put it back' } 'unwatched' { 'every delivery writes the website''s name, language, currency, shop, layout and master settings, and the dry run does not report them, so a change made here would go unseen' } 'absent' { 'not on this host; either it is new in this release or it was removed here, and no earlier delivery recorded which. The release would add it' } 'merge-fill' { if (@($i.details | Where-Object { $_ -match '^Active:' }).Count) { 'switched off here; the delivery would switch it on again' } else { 'empty here where the release has a starting value; the delivery would fill it in' } } default { 'differs from the release, and no earlier delivery recorded it, so it cannot be told who changed it' } } }
+    $describe = { param($i) switch ($i.class) { 'host-change' { 'changed here since the last delivery; the release would put its own version back' } 'both-changed' { 'changed here and changed in this release' } 'host-removed' { 'removed here since the last delivery; the release would put it back' } 'unwatched' { 'every delivery writes the website''s name, language, currency, shop, layout and master settings, and the dry run does not report them, so a change made here would go unseen' } 'absent' { 'not on this host; either it is new in this release or it was removed here, and no earlier delivery recorded which. The release would add it' } 'merge-fill' { if (@($i.details | Where-Object { $_ -match '^Active:' }).Count) { 'switched off here; the delivery would switch it on again' } else { 'empty here where the release has a starting value; the delivery would fill it in' } } 'merge-seed' { 'starter content this host has not received before; the delivery would add it' } default { 'differs from the release, and no earlier delivery recorded it, so it cannot be told who changed it' } } }
     $open = @($Review.open); $decided = @($Review.groups | Where-Object { $_.state -in 'keep', 'release' })
     & $line "# Release review: $Environment"
     & $line
@@ -462,7 +536,13 @@ function Format-ReleaseReview {
             $n++
             & $line; & $line "### $n. $($g.label)"
             & $line
-            $unseen = @($g.items | Where-Object class -eq 'unseen'); $seen = @($g.items | Where-Object class -ne 'unseen')
+            $unseen = @($g.items | Where-Object class -eq 'unseen'); $seen = @($g.items | Where-Object { $_.class -notin 'unseen', 'merge-seed' })
+            $fresh = @($g.items | Where-Object class -eq 'merge-seed')
+            if ($fresh.Count -gt 0) {
+                $pages = @($fresh | Where-Object isPage); $rows = @($fresh | Where-Object { -not $_.path })
+                $what = @(@($(if ($pages.Count) { & $plural $pages.Count 'page' 'pages' }), $(if ($rows.Count) { & $plural $rows.Count 'row' 'rows' })) | Where-Object { $_ }) -join ' and '
+                & $line "- **$what** of starter content (such as $(@(@($pages) + @($rows) | ForEach-Object { $_.item } | Select-Object -Unique | Select-Object -First 4) -join ', ')) that no earlier delivery brought to this host. Starter content is added once and belongs to this host from then on. A release that adds a feature brings a few pages; this many usually means the record of earlier deliveries is gone or another edition is being delivered. The delivery would add all of it."
+            }
             # Items that say what differs are listed one by one; the rest are told per kind of difference, in one line.
             $plain = @($seen | Group-Object class | Where-Object { $_.Count -gt 3 -and @($_.Group | Where-Object { @($_.details | Where-Object { $_ }).Count -gt 0 }).Count -eq 0 })
             $listed = @($seen | Where-Object { $_.class -notin @($plain | ForEach-Object Name) })
@@ -475,7 +555,7 @@ function Format-ReleaseReview {
             if ($unseen.Count -gt 0) { & $line "- **$(& $plural $unseen.Count 'row' 'rows') that cannot be compared**: the Serializer reports $(if ($unseen.Count -eq 1) { 'it' } else { 'them' }) as different after every delivery, changed or not, so a change made here would go unseen. Such as $(@($unseen | ForEach-Object { $_.item } | Select-Object -Unique | Select-Object -First 4) -join ', ')." }
             & $line
             if ($g.state -eq 'stale') { & $line "An earlier decision to take the release was made for a different change; this one is new." }
-            if (@($g.items | Where-Object { $_.class -notin 'absent', 'merge-fill' }).Count -eq 0) { & $line "Decide: ``keep`` (this host stays as it is here; the rest of the release is still delivered) or ``release`` (the delivery does what is described above).  " }
+            if (@($g.items | Where-Object { $_.class -notin 'absent', 'merge-fill', 'merge-seed' }).Count -eq 0) { & $line "Decide: ``keep`` (this host stays as it is here; the rest of the release is still delivered) or ``release`` (the delivery does what is described above).  " }
             else { & $line "Decide: ``keep`` (what is on this host stays; the rest of the release is still delivered) or ``release`` (the release's version replaces it).  " }
             & $line "Id ``$($g.id)``, fingerprint ``$($g.fingerprint)``"
         }
@@ -506,6 +586,9 @@ function Format-ReleaseReview {
     $byGroup = { param($items) @($items | Group-Object groupLabel | Sort-Object Count -Descending | Select-Object -First 6 | ForEach-Object { "$($_.Name) ($($_.Count))" }) -join ', ' }
     if (@($Review.updates).Count) { & $line "- Updates this release brings to places nobody changed here: $(@($Review.updates).Count). $(& $byGroup $Review.updates)" }
     if (@($Review.created).Count) { & $line "- New in this release: $(@($Review.created).Count). $(& $byGroup $Review.created)" }
+    if ($Review.PSObject.Properties['seeded'] -and ($Review.seeded.kept + $Review.seeded.removed) -gt 0) {
+        & $line "- Starter content is added once and not delivered again: $(& $plural $Review.seeded.kept 'page part or row that is' 'pages, page parts and rows that are') on this host $(if ($Review.seeded.kept -eq 1) { 'stays' } else { 'stay' }) as $(if ($Review.seeded.kept -eq 1) { 'it is' } else { 'they are' }) here$(if ($Review.seeded.removed) { ", and $($Review.seeded.removed) that an earlier delivery brought and that $(if ($Review.seeded.removed -eq 1) { 'is' } else { 'are' }) gone from this host $(if ($Review.seeded.removed -eq 1) { 'stays' } else { 'stay' }) away" })$(if ($Review.seeded.held) { ". $(& $plural $Review.seeded.held 'of them has' 'of them have') a value that is empty or switched off here where the release has one; that stays as it is here" })."
+    }
     if (-not $open.Count -and -not $decided.Count -and -not @($Review.updates).Count -and -not @($Review.created).Count) { & $line '- The release changes nothing on this host.' }
     & $line '- Whatever exists only on this host (products, prices, customers, orders, pages and rows people added) is not part of a release and is never touched: a delivery does not delete.'
     foreach ($x in $Note) { & $line "- $x." }
@@ -663,8 +746,7 @@ function Invoke-ReleaseReview {
     $decisions = Read-ReleaseDecision -Path $DecisionsFile -Environment $Environment
     if ($decisions.problems.Count -gt 0) { foreach ($p in $decisions.problems) { Add-DeployRow $Report 'review:decisions' 'FAIL' $p }; return @{ ok = $false; review = $null; reason = 'the decisions file has problems' } }
     $state = Get-DeployState -HostUrl $HostUrl -ApiKey $ApiKey -Report $Report
-    # auto: production stops on an open decision once the host carries a record of an earlier delivery. A first
-    # delivery has nothing to tell a change apart from a difference, so it reports and goes on.
+    # auto: production stops on an open decision, on a first delivery too; every other environment reports and goes on.
     $hasReplace = [bool]($Composition -and (Test-Path -LiteralPath (Join-Path $Composition.root 'replace/replace-manifest.json') -PathType Leaf))
     $Gate = ($Policy -eq 'gate') -or ($Policy -eq 'auto' -and $Environment -eq 'production')
 
@@ -693,7 +775,7 @@ function Invoke-ReleaseReview {
 
     # ---- database configuration: the Serializer's dry run, with the recorded tree and with the new one --------
     $hostChanged = $null; $releaseWrites = @(); $differs = @(); $catalog = @{ byGuid = @{}; rows = @{}; files = @{} }; $dryRunNote = ''
-    $present = $null; $mergeWrites = @(); $mergeCatalog = $null; $mergePresent = $null
+    $present = $null; $mergeWrites = @(); $mergeCatalog = $null; $mergePresent = $null; $raiseOnly = @()
     $hasMerge = [bool]($Composition -and (Test-Path -LiteralPath (Join-Path $Composition.root 'merge/merge-manifest.json') -PathType Leaf))
     $newZip = ''
     if ($hasReplace -or $hasMerge) {
@@ -712,7 +794,8 @@ function Invoke-ReleaseReview {
                 if (-not $up.ok) { Add-DeployRow $Report 'review' 'FAIL' "Serializer.config.json: $($up.detail)"; return @{ ok = $false; review = $null; reason = $up.detail } }
             }
             # The merge tree: a merge leaves what the host has, but it fills what is empty there and it creates again
-            # what was removed there. Both change the host, so both are read from the merge dry run and listed.
+            # what was removed there. Both change the host. The merge dry run says where; the review asks on the
+            # backfill, and after it keeps the merge from doing either (New-ReleaseReview, "seed once").
             if ($hasMerge) {
                 $mergeRoot = Join-Path $Composition.root 'merge'
                 $mergeCatalog = Get-DocumentCatalog -ModeRoot $mergeRoot
@@ -721,6 +804,8 @@ function Invoke-ReleaseReview {
                 $third = Invoke-ReviewDryRun -HostUrl $HostUrl -ApiKey $ApiKey -Report $Report -ZipPath $mergeZip -Label 'this-release-merge' -Mode 'merge'
                 if (-not $third.ok) { Add-DeployRow $Report 'review' 'FAIL' "the dry run with this release's merge tree failed: $($third.detail)"; return @{ ok = $false; review = $null; reason = $third.detail } }
                 $mergeWrites = @($third.findings); $mergePresent = $third.present
+                # Tables with a counter a delivery only ever raises: their rows are not kept from the merge.
+                try { $raiseOnly = @((Get-Content -LiteralPath $Composition.config -Raw -Encoding utf8 | ConvertFrom-Json).predicates | Where-Object { $_.PSObject.Properties['raiseOnlyColumns'] -and @($_.raiseOnlyColumns).Count -gt 0 -and "$($_.mode)" -ieq 'merge' -and $_.PSObject.Properties['table'] } | ForEach-Object { "$($_.table)" }) } catch { $raiseOnly = @() }
             }
         }
         if ($hasReplace -and -not $dryRunNote) {
@@ -766,14 +851,15 @@ function Invoke-ReleaseReview {
         $items.Add([pscustomobject]@{ group = "table:$($part[1])"; groupLabel = $(if ($script:ReviewTableLabels.ContainsKey($part[1])) { $script:ReviewTableLabels[$part[1]] } else { $part[1] }); item = "$($entry.label)"; class = 'unseen'; details = @(); key = $entry.file; source = 'database' })
     }
     $review = New-ReleaseReview -HostChanged $hostChanged -ReleaseWrites $releaseWrites -Catalog $catalog -ReleaseDiffers $differs -Items @($items.ToArray()) -Decisions @($decisions.decisions) `
-        -Present $present -MergeWrites $mergeWrites -MergeCatalog $mergeCatalog -MergeDelivered $state.merge -MergePresent $mergePresent
+        -Present $present -MergeWrites $mergeWrites -MergeCatalog $mergeCatalog -MergeDelivered $state.merge -MergePresent $mergePresent -RaiseOnlyTable $raiseOnly
     $markdown = Format-ReleaseReview -Review $review -HostUrl $HostUrl -Environment $Environment -Release $Release -Note @(@($(if ($dryRunNote -match 'not reviewed') { "**Not reviewed: $($dryRunNote -replace '^pages and tables were not reviewed: ', 'pages and table rows, because ')**. The delivery installs the Serializer the edition pins and reviews them before it writes anything" }), $fileNote) | Where-Object { $_ -and $_ -notmatch 'were compared with the host$' })
     [System.IO.File]::WriteAllText($outMd, $markdown, [System.Text.UTF8Encoding]::new($false))
     [ordered]@{
         schema = 'truvio-release-review/v1'; reviewedAtUtc = [datetime]::UtcNow.ToString('o'); host = $HostUrl; environment = $Environment; release = $Release; hasRecord = [bool]$review.hasRecord
         open = @($review.open | ForEach-Object { [ordered]@{ id = $_.id; label = $_.label; fingerprint = $_.fingerprint; state = $_.state; items = @($_.items | ForEach-Object { [ordered]@{ item = $_.item; class = $_.class; details = @($_.details) } }) } })
         decided = @($review.groups | Where-Object { $_.state -in 'keep', 'release' } | ForEach-Object { [ordered]@{ id = $_.id; label = $_.label; decision = $_.state; by = $_.decision.by; why = $_.decision.why; items = @($_.items | ForEach-Object { $_.item }) } })
-        keep = @($review.keepKeys | ForEach-Object { [ordered]@{ source = $_.source; key = $_.key; omit = [bool]$_.omit } })
+        keep = @($review.keepKeys | ForEach-Object { [ordered]@{ source = $_.source; key = $_.key; omit = [bool]$_.omit; seeded = [bool]$_.seeded } })
+        seeded = [ordered]@{ kept = $review.seeded.kept; removed = $review.seeded.removed; held = $review.seeded.held }
         updates = @($review.updates).Count; created = @($review.created).Count
     } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $outJson -Encoding utf8NoBOM
     # Azure Pipelines shows an uploaded Markdown file on the run's summary page; other engines ignore the line.
@@ -799,9 +885,9 @@ function Invoke-ReleaseReview {
 }
 
 function Get-ReviewKeep {
-    <# What the last review of this work folder said to keep: @{ database and omit = paths in the replace tree; merge and mergeOmit = paths in the merge tree; setting = keys; file = paths under Files }. Empty when no review ran. #>
+    <# What the last review of this work folder said to keep: @{ database and omit = paths in the replace tree; merge and mergeOmit = paths in the merge tree; setting = keys; file = paths under Files; seeded = how many of the merge paths are starter content that is not delivered again }. Empty when no review ran. #>
     param([Parameter(Mandatory)]$Report, [string]$HostUrl = '', [double]$MaxAgeHours = 12)
-    $keep = @{ database = @(); setting = @(); file = @(); omit = @(); merge = @(); mergeOmit = @() }
+    $keep = @{ database = @(); setting = @(); file = @(); omit = @(); merge = @(); mergeOmit = @(); seeded = 0 }
     $path = Join-Path $Report.workDir 'release-review.json'
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $keep }
     $doc = Get-Content -LiteralPath $path -Raw -Encoding utf8 | ConvertFrom-Json
@@ -811,6 +897,7 @@ function Get-ReviewKeep {
     # omit: what the host removed and a decision keeps removed is left out of the delivery; a keep header cannot do that.
     foreach ($k in @($doc.keep)) {
         if (-not $k -or "$($k.source)" -notin 'database', 'setting', 'file', 'merge') { continue }
+        if ($k.PSObject.Properties['seeded'] -and $k.seeded) { $keep.seeded++ }
         if ("$($k.source)" -eq 'database' -and $k.omit) { $keep.omit += "$($k.key)" } elseif ("$($k.source)" -eq 'merge' -and $k.omit) { $keep.mergeOmit += "$($k.key)" } else { $keep["$($k.source)"] += "$($k.key)" }
     }
     return $keep
