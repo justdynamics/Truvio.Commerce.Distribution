@@ -218,7 +218,7 @@ try {
             if (-not $outcome.ok) { Complete-Run }
         }
     }
-    $keep = if ($Review -eq 'off') { @{ database = @(); setting = @(); file = @(); omit = @() } } else { Get-ReviewKeep -Report $report -HostUrl $HostUrl }
+    $keep = if ($Review -eq 'off') { @{ database = @(); setting = @(); file = @(); omit = @(); merge = @(); mergeOmit = @(); seeded = 0 } } else { Get-ReviewKeep -Report $report -HostUrl $HostUrl }
 
     # ---- hostfiles -------------------------------------------------------------------------------
     $restartForFiles = $false
@@ -342,25 +342,31 @@ try {
             }
             # The replace tree as the release has it is what the next review compares the host with. It is zipped
             # before the recorded decisions change any document, and recorded on the host after the deserialize.
-            $recordZip = ''
+            $recordZip = ''; $mergeKeys = $null
             if ($Review -ne 'off' -and $modes -contains 'replace') {
                 $recordZip = Join-Path $report.workDir 'delivered-replace.zip'
                 [void](New-ModeZip -ModeRoot (Join-Path $composition.root 'replace') -Mode 'replace' -ZipPath $recordZip)
             }
-            # A document a person decided to keep is delivered with the header that leaves an existing one as it is.
+            # The merge documents of this release, listed before anything is taken out. A merge seeds once: from the
+            # next delivery on, a listed document the host has is left as it is and one that is gone from it stays away.
+            if ($Review -ne 'off' -and $modes -contains 'merge') { $mergeKeys = @(Get-MergeDocumentKey -ModeRoot (Join-Path $composition.root 'merge')) }
+            # A document a person decided to keep, and starter content the host received before, is delivered with
+            # the header that leaves an existing one as it is.
             $kept = 0
-            foreach ($rel in @($keep.database)) {
-                $doc = Join-Path (Join-Path $composition.root 'replace') $rel
-                if (Test-Path -LiteralPath $doc -PathType Leaf) { Set-DocumentKeep -Path $doc -Mode 'replace'; $kept++ }
+            foreach ($tree in @(@{ mode = 'replace'; keep = @($keep.database); omit = @($keep.omit) }, @{ mode = 'merge'; keep = @($keep.merge); omit = @($keep.mergeOmit) })) {
+                foreach ($rel in $tree.keep) {
+                    $doc = Join-Path (Join-Path $composition.root $tree.mode) $rel
+                    if (Test-Path -LiteralPath $doc -PathType Leaf) { Set-DocumentKeep -Path $doc -Mode $tree.mode; $kept++ }
+                }
+                foreach ($rel in $tree.omit) {
+                    $doc = Join-Path (Join-Path $composition.root $tree.mode) $rel
+                    if (-not (Test-Path -LiteralPath $doc -PathType Leaf)) { continue }
+                    # A page that is not on the host stays away with everything under it, and so does a row of a page; a table row or a paragraph is one document.
+                    if ((Split-Path -Leaf $doc) -in 'page.yml', 'grid-row.yml') { Remove-Item -LiteralPath (Split-Path -Parent $doc) -Recurse -Force } else { Remove-Item -LiteralPath $doc -Force }
+                    $kept++
+                }
             }
-            foreach ($rel in @($keep.omit)) {
-                $doc = Join-Path (Join-Path $composition.root 'replace') $rel
-                if (-not (Test-Path -LiteralPath $doc -PathType Leaf)) { continue }
-                # A page the host removed stays removed with everything under it; a row or a paragraph is one document.
-                if ((Split-Path -Leaf $doc) -eq 'page.yml') { Remove-Item -LiteralPath (Split-Path -Parent $doc) -Recurse -Force } else { Remove-Item -LiteralPath $doc -Force }
-                $kept++
-            }
-            if ($kept -gt 0) { Add-DeployRow $report 'content:kept' 'PASS' "$kept document(s) are left as they are on this host, by recorded decisions (ownership.onExisting keep)" }
+            if ($kept -gt 0) { Add-DeployRow $report 'content:kept' 'PASS' "$kept document(s) are left as they are on this host$(if ($keep.seeded -gt 0) { ": $([Math]::Min($kept, $keep.seeded)) of starter content this host received before, which is added once and not delivered again, and $([Math]::Max(0, $kept - $keep.seeded))" }) by recorded decisions (ownership.onExisting keep)" }
             # Both trees are on the host before the first deserialize: a link into the other tree resolves only then.
             foreach ($m in $modes) {
                 $zip = Join-Path $report.workDir "$m.zip"
@@ -385,9 +391,10 @@ try {
                 $residue = if ($after.ok) { @(ConvertTo-ReviewResidue -Finding @($after.findings)) } else { @() }
                 if (-not $after.ok) { Add-DeployRow $report 'content:residue' 'WARN' "the dry run after the delivery could not be read, so the next review may list differences nobody made: $($after.detail)" }
                 elseif ($residue.Count -gt 0) { Add-DeployRow $report 'content:residue' 'WARN' "$($residue.Count) page part(s) or row(s) are still reported as different right after being written; the next review leaves them out. The Serializer should report none." }
-                $saved = Save-DeployState -HostUrl $HostUrl -ApiKey $key -Report $report -ReplaceZip $recordZip -Residue $residue -Release "$Edition @ $($report.facts['distributionCommit'])"
+                $saved = Save-DeployState -HostUrl $HostUrl -ApiKey $key -Report $report -ReplaceZip $recordZip -Residue $residue -Release "$Edition @ $($report.facts['distributionCommit'])" -MergeKeys $mergeKeys
                 Add-DeployRow $report 'content:record' $(if ($saved.ok) { 'PASS' } else { 'WARN' }) $(if ($saved.ok) { "the delivered tree is recorded on the host (/Files/$('System/Truvio/Deploy')): the next review compares with it" } else { "the record of this delivery could not be written to the host, so the next review cannot tell a change on the host from a difference: $($saved.detail)" })
             }
+            elseif ($null -ne $mergeKeys) { [void](Save-DeployState -HostUrl $HostUrl -ApiKey $key -Report $report -MergeKeys $mergeKeys -Release "$Edition @ $($report.facts['distributionCommit'])") }
         }
         # The scheduled index tasks go in after the content: a build that starts on an empty database leaves the index in error.
         foreach ($l in $plan.layers) {

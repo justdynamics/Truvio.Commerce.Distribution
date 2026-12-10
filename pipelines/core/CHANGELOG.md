@@ -1,5 +1,63 @@
 # Changelog: pipelines/core
 
+## 1.2.0 (2026-12-10)
+
+Starter content is added once. Refs #216.
+
+A layer's `merge` tree is content a site starts with and its people then own. A merge on a site
+somebody works on changed it all the same: it filled what was empty there and created again what
+was removed there, so a page switched off on production came back on and a deleted page came back.
+
+- **A merge seeds once.** The record on the host lists the starter documents each delivery
+  brought. On a host that has that list, a page, paragraph or row the host has is delivered with
+  `ownership.onExisting: keep` and stays exactly as it is; one that an earlier delivery brought and
+  that is gone from the host is left out and stays away. Neither is a question. A page a later
+  release adds is created once. The unit is the page: a paragraph a release adds to a page the
+  host already has is not delivered.
+- **The first delivery is the backfill, and it asks.** Without that list the merge fills and adds
+  as before, and the review, which now runs the merge dry run too, lists what that could undo: a
+  value the merge would fill on a page or row the host has, and a page or row that is missing
+  beside others of the release that are there. `keep` leaves it as it is or leaves it out.
+- **On a first delivery, what the replace tree adds beside what the host has is a decision too.**
+  Without a record a page or row that is not on the host is either new in the release or was
+  removed there. It was added without asking, with a count in the list. A page missing with
+  everything under it is one decision.
+- **Much new starter content on a seeded host is one question** (`merge:seed`): more than 10
+  pages or 100 rows the host never received usually means a lost record or another edition.
+- **A document both trees carry stays the release's**: it is merged as before, and a `keep` on
+  such a page now keeps it in both trees.
+- The list words a decision that only adds or fills as such, and no longer says the release changes
+  nothing while decisions are open.
+
+- **A number counter keeps rising**: a row with a column the Serializer only ever raises is merged
+  as before.
+
+What follows: a release cannot change starter content a host already has. Content a release keeps
+owning belongs in a `replace` tree.
+
+Measured on a Swift site as production (2026-12-10), with the released Serializer 1.1.0-beta on it,
+four deliveries of base-swift, the last two with the layer feature-b2b-comms added:
+
+- Backfill: a starter page was switched off and another deleted before the first delivery. Its
+  review listed both among 10 decisions, and with `keep` both were as left after it.
+- After it, a starter page was switched off, another deleted, a third taken out of the sitemap and
+  set to not clickable and not searchable with its description emptied, and a heading on it
+  emptied. The next review asked about none of them, and after the delivery every one was as
+  production had left it. Serializer 1.1.0-beta fills such flags and such a heading without naming
+  them; under this rule it is not given the chance.
+- A release that adds a feature: the six dealer email pages of feature-b2b-comms, which the site
+  did not have, were created by the third delivery without a question. One of them was then
+  switched off and another deleted; the fourth delivery left both alone and created nothing.
+- A number counter set back to 5 on the site was raised to the release's 3002 again.
+
+A review took 67 to 89 seconds and a whole delivery 171 to 255. The `merge:seed` question is
+covered by unit tests only: no site was given more than ten starter pages it never had.
+
+Not covered: the backfill with Serializer 1.1.0-beta and older fills flags of a starter page other
+than switched-off, and the fields of a paragraph, without the dry run naming them (see the
+README). The pages both trees carry (in the Swift edition four folders of the menu) are still
+written by the merge on every delivery.
+
 ## 1.1.0 (2026-12-10)
 
 The release review: a delivery no longer overwrites what people changed on the host without asking.

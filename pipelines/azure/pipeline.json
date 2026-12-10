@@ -1,12 +1,12 @@
 {
   "name": "azure",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "kind": "pipeline-template",
   "engine": "azure-pipelines",
   "description": "Azure Pipelines templates that deliver a Distribution edition onto a Dynamicweb 10 host: one stage per environment, each a deployment job bound to an Azure DevOps Environment, running the deploy core.",
   "entry": "deploy-edition.yml",
   "requires": {
-    "core": "1.1.0"
+    "core": "1.2.0"
   },
   "proof": {
     "state": "proven",
