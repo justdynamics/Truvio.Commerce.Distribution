@@ -8,8 +8,8 @@ Dynamicweb Cloud, an Azure App Service and an IIS server.
 
 | Item | What it is | Version | State |
 |---|---|---|---|
-| [`core`](core/README.md) | The deploy script every engine runs: `Deploy-Edition.ps1` and its module. PowerShell 7, no other dependency. | 1.0.0 | Proven: delivered the PIM-only composition (with and without a solution on top) and the Swift storefront with sample data onto blank hosts. |
-| [`azure`](azure/README.md) | Azure Pipelines templates: one stage per environment, each a deployment job on an Azure DevOps Environment, running the core. | 1.0.0 | Proven in Azure DevOps on a self-hosted agent: the PIM example through test and acceptance, the Swift example on test. |
+| [`core`](core/README.md) | The deploy script every engine runs: `Deploy-Edition.ps1` and its module. PowerShell 7, no other dependency. | 1.1.0 | Proven: delivered the PIM-only composition (with and without a solution on top) and the Swift storefront with sample data onto blank hosts. |
+| [`azure`](azure/README.md) | Azure Pipelines templates: one stage per environment, each a deployment job on an Azure DevOps Environment, running the core. | 1.1.0 | Proven in Azure DevOps on a self-hosted agent: the PIM example through test and acceptance, the Swift example on test. |
 
 Each item states what has been measured in the `proof` block of its `pipeline.json`. A pipeline item
 is tooling, not content: it is not part of `layers/INDEX.json` `gateProven` and proves no edition.
@@ -51,25 +51,31 @@ One order, on every environment and with every engine:
 2. **Probe.** The host's Dynamicweb version is checked against the base contract's floor, and the key
    is proven to work.
 3. **Apps.** The Serializer is installed from nuget.org when the host does not have it.
-4. **Files.** The Swift release files the base contract pins (all of them for a storefront, only the
-   back-office product repository for a PIM), then the layers' files, then the solution's.
-5. **Settings.** The settings the base contract requires, the layers' settings fragments and the
+4. **Review.** What this release would overwrite of the changes made on the host since the last
+   delivery, as a short list of decisions for a person. Open decisions stop a delivery to
+   production before anything is written. See [core/README.md](core/README.md#the-release-review).
+5. **Files.** The Swift release files the base contract pins (all of them for a storefront, only the
+   back-office product repository for a PIM), then the layers' files, then the solution's. A file
+   the release did not change since the last delivery is not sent again.
+6. **Settings.** The settings the base contract requires, the layers' settings fragments and the
    solution's list, one by one, each read back.
-6. **Database configuration.** Everything serialized is composed into one tree per mode and
+7. **Database configuration.** Everything serialized is composed into one tree per mode and
    deserialized, replace before merge, strict: any warning stops the run. The Serializer's dry run
    precedes each pass and is reported.
-7. **Indexes.** Every product index the delivery brought is built and waited for. Scheduled index
+8. **Indexes.** Every product index the delivery brought is built and waited for. Scheduled index
    tasks are uploaded only after the configuration is in.
-8. **Verify.** The Serializer's state and the edition's critical paths.
+9. **Verify.** The Serializer's state and the edition's critical paths.
 
-A run deletes nothing on the host: it adds and overwrites. Removing a field, a workflow state or a
-page is a separate, reviewed change. Every stage can be run again.
+A run deletes nothing on the host: it adds and overwrites what the release owns, and what it would
+overwrite of the host's own changes is asked first. Removing a field, a workflow state or a page is
+a separate, reviewed change. Every stage can be run again.
 
 | | test | acceptance | production |
 |---|---|---|---|
 | Edition without sample data, solution configuration, files, settings | yes | yes | yes |
 | Edition with sample data (`sampleData: true`), `testdata/` | yes | refused | refused |
 | Sample persona passwords | when `DW_PERSONA_PASSWORD` is set | never | never |
+| Changes made on the host that the release would overwrite | listed | listed | listed, and the delivery waits for a decision on each |
 | Approval | none | on the Environment | on the Environment |
 
 All environments run the same Dynamicweb version before the first delivery; a strict import stops
@@ -105,7 +111,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { path: solution }
       - uses: actions/checkout@v4
-        with: { repository: justdynamics/Truvio.Commerce.Distribution, ref: pipelines/core/1.0.0, path: distribution }
+        with: { repository: justdynamics/Truvio.Commerce.Distribution, ref: pipelines/core/1.1.0, path: distribution }
       - shell: pwsh
         env: { DW_API_KEY: '${{ secrets.DW_API_KEY }}' }
         run: ./distribution/pipelines/core/Deploy-Edition.ps1 -HostUrl '${{ vars.DW_HOST_URL }}' -Edition base-only -SolutionRoot ./solution -Environment test
@@ -128,7 +134,6 @@ reproducible run (the tag fixes the scripts and the layers together), or follows
 - A database backup before a delivery. A host reached by address and key has no backup route; on
   Dynamicweb Cloud it is requested from operations, on an own server it is a step before the run.
 - A check that a release was proven on a clean host before it may go to acceptance or production.
-- A report of what differs on the target before a replace pass, beyond the Serializer's dry run.
 - The SQL scripts a layer declares (the sample data's demo clock, email statistics and number
   counters): there is no SQL route, so they are listed in the report and not run.
 - The Swift release's own settings file is not laid over the host's. One Swift default the

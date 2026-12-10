@@ -93,13 +93,16 @@ param(
     [string]$DistributionRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path,
     [string]$WorkDir = (Join-Path (Get-Location) '.deploy'),
     [string]$RunName = 'all',
+    [ValidateSet('auto', 'gate', 'report', 'off')][string]$Review = 'auto',
+    [string]$DecisionsFile,
+    [switch]$ResendFiles,
     [switch]$DryRun,
     [switch]$NonStrict
 )
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'DeployCore.psm1') -Force
 
-$allStages = @('plan', 'probe', 'apps', 'hostfiles', 'layerfiles', 'settings', 'content', 'index', 'verify')
+$allStages = @('plan', 'probe', 'apps', 'review', 'hostfiles', 'layerfiles', 'settings', 'content', 'index', 'verify')
 $Stage = @($Stage | ForEach-Object { $_ -split '[,;]' } | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ })
 if ($Stage -contains 'all') { $Stage = $allStages }
 foreach ($s in $Stage) { if ($allStages -notcontains $s) { throw "Unknown stage '$s'. Stages: $($allStages -join ', '), or all." } }
@@ -161,7 +164,20 @@ try {
         foreach ($app in @($plan.apps | Where-Object required)) {
             if ($app.id -ne 'Truvio.Commerce.Serializer') { Add-DeployRow $report "app:$($app.id)" 'SKIP' 'no presence check is known for this app; install it by hand'; continue }
             $state = Get-SerializerState -HostUrl $HostUrl -ApiKey $key -Report $report
-            if ($state.present) { Add-DeployRow $report "app:$($app.id)" 'PASS' 'already on the host (SerializerSettings answers); left as it is'; continue }
+            if ($state.present) {
+                # The release review needs a Serializer whose dry run can be trusted and that can keep a document.
+                $installed = Get-DwAppVersion -HostUrl $HostUrl -ApiKey $key -Id $app.id
+                $floor = if ($Review -ne 'off') { Get-ReviewSerializerFloor } else { '' }
+                if (-not $installed -or -not $floor -or (Compare-DwVersion $installed $floor) -ge 0) {
+                    Add-DeployRow $report "app:$($app.id)" 'PASS' "already on the host$(if ($installed) { " (version $installed)" }); left as it is"; continue
+                }
+                if (-not (Install-DwApp -HostUrl $HostUrl -ApiKey $key -Report $report -Id $app.id -Version $app.version)) { Complete-Run }
+                if (-not (Invoke-HostRestart @restartArgs -Reason "load $($app.id) $($app.version)")) { Complete-Run }
+                $now = Get-DwAppVersion -HostUrl $HostUrl -ApiKey $key -Id $app.id
+                Add-DeployRow $report "app:$($app.id):upgraded" $(if ($now -and (Compare-DwVersion $now $floor) -ge 0) { 'PASS' } else { 'FAIL' }) "the host ran $installed; the release review needs $floor or later, so the version the edition pins was installed. The host now lists $now."
+                if (-not $now -or (Compare-DwVersion $now $floor) -lt 0) { Complete-Run }
+                continue
+            }
             if (-not (Install-DwApp -HostUrl $HostUrl -ApiKey $key -Report $report -Id $app.id -Version $app.version)) { Complete-Run }
             $state = Get-SerializerState -HostUrl $HostUrl -ApiKey $key -Report $report
             if (-not $state.present) {
@@ -173,26 +189,55 @@ try {
         }
     }
 
-    # ---- hostfiles -------------------------------------------------------------------------------
+    # ---- review ----------------------------------------------------------------------------------
+    # What this release would overwrite on the host, found before anything is written. Open decisions stop a
+    # delivery to production; see DeployReview.ps1 and the README.
     $swiftFiles = $null
-    $needSwift = ($mode -ne 'none') -and (@($Stage | Where-Object { $_ -in 'hostfiles', 'index' }).Count -gt 0)
+    $needSwift = ($mode -ne 'none') -and (@($Stage | Where-Object { $_ -in 'hostfiles', 'index' -or ($_ -eq 'review' -and $Review -ne 'off') }).Count -gt 0)
     if ($needSwift) { $swiftFiles = Get-SwiftReleaseFiles -SwiftRelease $plan.swiftRelease -Report $report }
+    # The files of this delivery and what the last one left on the host. A file the release did not change since
+    # is not sent again: what the host did to it stays, and the review only has to ask about files that changed.
+    $fileMap = $null; $knownFiles = $null; $sentFiles = @{}
+    if ($Review -ne 'off' -and @($Stage | Where-Object { $_ -in 'review', 'hostfiles', 'layerfiles', 'content' }).Count -gt 0) {
+        $fileMap = Get-DeliveryFileMap -Plan $plan -HostFilesMode $mode -SwiftFiles $swiftFiles
+        if (-not $ResendFiles) {
+            $knownFiles = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            $recorded = Get-DeployState -HostUrl $HostUrl -ApiKey $key -Report $report
+            foreach ($k in $recorded.files.Keys) { $knownFiles["$k"] = "$($recorded.files[$k])" }
+        }
+    }
+    if (-not $DecisionsFile -and $SolutionRoot -and (Test-Path -LiteralPath (Join-Path $SolutionRoot 'release-decisions.json') -PathType Leaf)) { $DecisionsFile = Join-Path $SolutionRoot 'release-decisions.json' }
+    if ($Stage -contains 'review') {
+        if ($Review -eq 'off') { Add-DeployRow $report 'review' 'SKIP' 'the release review is switched off (-Review off): what this host changed since the last delivery is overwritten without being listed' }
+        else {
+            $reviewComposition = New-Composition -Plan $plan -Report $report -AreaId $(if ($plan.hasSurface) { $AreaId } else { 0 })
+            if ($reviewComposition -and $reviewComposition.failures.Count -gt 0) { foreach ($f in @($reviewComposition.failures | Select-Object -First 20)) { Add-DeployRow $report 'compose' 'FAIL' $f }; Complete-Run }
+            $release = "$Edition$(if ($SolutionRoot) { " + $(Split-Path -Leaf (Resolve-Path -LiteralPath $SolutionRoot).Path)" }), Distribution $("$($report.facts['distributionCommit'])".Substring(0, [Math]::Min(8, "$($report.facts['distributionCommit'])".Length)))"
+            $outcome = Invoke-ReleaseReview -HostUrl $HostUrl -ApiKey $key -Report $report -Plan $plan -Environment $Environment -HostFilesMode $mode -Composition $reviewComposition -FileMap $fileMap -AreaId $(if ($plan.hasSurface) { $AreaId } else { 0 }) `
+                -Policy $(if ($Review -eq 'auto') { 'auto' } else { $Review }) -DecisionsFile $DecisionsFile -Release $release
+            if (-not $outcome.ok) { Complete-Run }
+        }
+    }
+    $keep = if ($Review -eq 'off') { @{ database = @(); setting = @(); file = @(); omit = @() } } else { Get-ReviewKeep -Report $report -HostUrl $HostUrl }
+
+    # ---- hostfiles -------------------------------------------------------------------------------
     $restartForFiles = $false
+    $treeArgs = @{ HostUrl = $HostUrl; ApiKey = $key; Report = $report; FileMap = $fileMap; Known = $knownFiles; Keep = @($keep.file); Sent = $sentFiles }
     if ($Stage -contains 'hostfiles') {
         if ($mode -eq 'none') { Add-DeployRow $report 'hostfiles' 'SKIP' 'the host keeps its own Files (-HostFiles none)' }
         elseif ($mode -eq 'full') {
             # The host's GlobalSettings files stay the host's: they hold its own configuration, and an upload would
             # replace all of it. The settings the delivery needs are applied one by one in the settings stage.
-            $r = Send-DwTree -HostUrl $HostUrl -ApiKey $key -LocalRoot $swiftFiles -RemoteRoot '' -Report $report -Label 'hostfiles' -Exclude { param($f) $f.Name -like 'GlobalSettings*.config' }
+            $r = Send-DwTree @treeArgs -LocalRoot $swiftFiles -RemoteRoot '' -Label 'hostfiles' -Exclude { param($f) $f.Name -like 'GlobalSettings*.config' }
             Add-DeployRow $report 'hostfiles' $(if ($r.ok) { 'PASS' } else { 'FAIL' }) "Swift $($plan.swiftRelease.tag) Files, sha256 verified: $($r.detail)"
             if (-not $r.ok) { Complete-Run }
-            $restartForFiles = $true
+            if ($r.files -gt 0) { $restartForFiles = $true }
         } else {
             $src = Join-Path $swiftFiles 'System/Repositories/ProductsBackend'
-            $r = Send-DwTree -HostUrl $HostUrl -ApiKey $key -LocalRoot $src -RemoteRoot 'System/Repositories/ProductsBackend' -Report $report -Label 'hostfiles'
+            $r = Send-DwTree @treeArgs -LocalRoot $src -RemoteRoot 'System/Repositories/ProductsBackend' -Label 'hostfiles'
             Add-DeployRow $report 'hostfiles' $(if ($r.ok) { 'PASS' } else { 'FAIL' }) "the ProductsBackend repository of Swift $($plan.swiftRelease.tag) (sha256 verified), which the PIM reads: $($r.detail)"
             if (-not $r.ok) { Complete-Run }
-            $restartForFiles = $true
+            if ($r.files -gt 0) { $restartForFiles = $true }
         }
     }
 
@@ -205,13 +250,19 @@ try {
         foreach ($l in $plan.layers) {
             foreach ($t in $treeMap.Keys) {
                 if (-not $l.trees.Contains($t)) { continue }
-                $r = Send-DwTree -HostUrl $HostUrl -ApiKey $key -LocalRoot $l.trees[$t] -RemoteRoot $treeMap[$t] -Report $report -Label "layerfiles-$($l.name)-$t" -Exclude $(if ($t -eq 'repositories') { $isTask } elseif ($t -eq 'files') { $isFilesTask } else { $null })
+                $r = Send-DwTree @treeArgs -LocalRoot $l.trees[$t] -RemoteRoot $treeMap[$t] -Label "layerfiles-$($l.name)-$t" -Exclude $(if ($t -eq 'repositories') { $isTask } elseif ($t -eq 'files') { $isFilesTask } else { $null })
                 if (-not $r.ok) { Add-DeployRow $report "layerfiles:$($l.name)/$t" 'FAIL' $r.detail; Complete-Run }
-                if ($r.files -gt 0) { Add-DeployRow $report "layerfiles:$($l.name)/$t" 'PASS' $r.detail; $total += $r.files }
+                if (($r.files + $r.unchanged + $r.kept) -gt 0) { Add-DeployRow $report "layerfiles:$($l.name)/$t" 'PASS' $r.detail; $total += $r.files + $r.unchanged + $r.kept }
                 if ($r.files -gt 0 -and ($t -in 'itemtypes', 'repositories' -or ($t -eq 'files' -and (Test-Path -LiteralPath (Join-Path $l.trees[$t] 'System/Repositories'))))) { $restartForFiles = $true }
             }
         }
         if ($total -eq 0) { Add-DeployRow $report 'layerfiles' 'SKIP' 'no composed layer ships a files, templates, itemtypes or repositories tree (index task files wait for the content)' }
+    }
+    # The record the next delivery and its review compare with: the hash of every file this run put on the host.
+    if ($sentFiles.Count -gt 0) {
+        $saved = Save-DeployState -HostUrl $HostUrl -ApiKey $key -Report $report -Files $sentFiles
+        if (-not $saved.ok) { Add-DeployRow $report 'files:record' 'WARN' "the record of the delivered files could not be written to the host, so the next run sends them again: $($saved.detail)" }
+        $sentFiles = @{}; $treeArgs.Sent = $sentFiles
     }
     if ($restartForFiles -and -not $DryRun) {
         # Item types and repository definitions are read at application start; a Replace before it fails on a missing table.
@@ -226,7 +277,10 @@ try {
         # the base contract names as needed by the storefront is applied here instead.
         if ($mode -eq 'full') { $required += [pscustomobject]@{ path = '/Globalsettings/Settings/Designs/DoNotIncludeBaseHref'; value = 'True' } }
         $required += @($plan.solutionSettings)
+        $applied = @{}
         foreach ($s in $required) {
+            if ($keep.setting -contains "$($s.path)") { Add-DeployRow $report "setting:$($s.path)" 'SKIP' 'kept as it is on this host, by a recorded decision'; $applied["$($s.path)"] = "$($s.value)"; continue }
+            $applied["$($s.path)"] = "$($s.value)"
             $r = Set-DwGlobalSetting -HostUrl $HostUrl -ApiKey $key -Report $report -Key "$($s.path)" -Value "$($s.value)"
             if (-not $r.ok) { Complete-Run }
             if ($r.changed) { $changed = $true }
@@ -235,6 +289,10 @@ try {
         # The settings fragments the layers ship, leaf by leaf; a fragment file is never the host's settings file.
         foreach ($leaf in @(Get-SettingsFragmentLeaf -Plan $plan)) {
             if (-not $leaf.allowed) { Add-DeployRow $report "setting:$($leaf.key)" 'SKIP' "layer $($leaf.layer) ships this leaf outside <Features>; it is not applied"; continue }
+            if ($leaf.rule -eq 'replace') {
+                $applied["$($leaf.key)"] = "$($leaf.value)"
+                if ($keep.setting -contains "$($leaf.key)") { Add-DeployRow $report "setting:$($leaf.key)" 'SKIP' 'kept as it is on this host, by a recorded decision'; continue }
+            }
             $value = $leaf.value
             if ($leaf.rule -eq 'comma-union') {
                 $current = Get-DwGlobalSettingValue -HostUrl $HostUrl -ApiKey $key -Key $leaf.key
@@ -246,6 +304,11 @@ try {
             $r = Set-DwGlobalSetting -HostUrl $HostUrl -ApiKey $key -Report $report -Key $leaf.key -Value $value
             if (-not $r.ok) { Complete-Run }
             if ($r.changed) { $changed = $true }
+        }
+        # The record the next review compares with: what this delivery set each setting to.
+        if ($applied.Count -gt 0 -and $Review -ne 'off') {
+            $saved = Save-DeployState -HostUrl $HostUrl -ApiKey $key -Report $report -Settings $applied
+            if (-not $saved.ok) { Add-DeployRow $report 'settings:record' 'WARN' "the record of the applied settings could not be written to the host: $($saved.detail)" }
         }
         if ($changed) { if (-not (Invoke-HostRestart @restartArgs -Reason 'apply changed settings')) { Complete-Run } }
     }
@@ -277,6 +340,27 @@ try {
                 Add-DeployRow $report 'content:config' $(if ($up.ok) { 'PASS' } else { 'FAIL' }) "Serializer.config.json: $($up.detail)"
                 if (-not $up.ok) { Complete-Run }
             }
+            # The replace tree as the release has it is what the next review compares the host with. It is zipped
+            # before the recorded decisions change any document, and recorded on the host after the deserialize.
+            $recordZip = ''
+            if ($Review -ne 'off' -and $modes -contains 'replace') {
+                $recordZip = Join-Path $report.workDir 'delivered-replace.zip'
+                [void](New-ModeZip -ModeRoot (Join-Path $composition.root 'replace') -Mode 'replace' -ZipPath $recordZip)
+            }
+            # A document a person decided to keep is delivered with the header that leaves an existing one as it is.
+            $kept = 0
+            foreach ($rel in @($keep.database)) {
+                $doc = Join-Path (Join-Path $composition.root 'replace') $rel
+                if (Test-Path -LiteralPath $doc -PathType Leaf) { Set-DocumentKeep -Path $doc -Mode 'replace'; $kept++ }
+            }
+            foreach ($rel in @($keep.omit)) {
+                $doc = Join-Path (Join-Path $composition.root 'replace') $rel
+                if (-not (Test-Path -LiteralPath $doc -PathType Leaf)) { continue }
+                # A page the host removed stays removed with everything under it; a row or a paragraph is one document.
+                if ((Split-Path -Leaf $doc) -eq 'page.yml') { Remove-Item -LiteralPath (Split-Path -Parent $doc) -Recurse -Force } else { Remove-Item -LiteralPath $doc -Force }
+                $kept++
+            }
+            if ($kept -gt 0) { Add-DeployRow $report 'content:kept' 'PASS' "$kept document(s) are left as they are on this host, by recorded decisions (ownership.onExisting keep)" }
             # Both trees are on the host before the first deserialize: a link into the other tree resolves only then.
             foreach ($m in $modes) {
                 $zip = Join-Path $report.workDir "$m.zip"
@@ -294,22 +378,33 @@ try {
                 $deserialized = $true
             }
             if (-not $strict) { Add-DeployRow $report 'content:strict' 'WARN' 'deserialized with strict mode off (-NonStrict); name this exception in the run record' }
+            if ($recordZip) {
+                # What the Serializer still reports right after writing is not a change anybody made: it is kept with
+                # the record, and the next review leaves it out.
+                $after = Invoke-ReviewDryRun -HostUrl $HostUrl -ApiKey $key -Report $report -Label 'after-delivery'
+                $residue = if ($after.ok) { @(ConvertTo-ReviewResidue -Finding @($after.findings)) } else { @() }
+                if (-not $after.ok) { Add-DeployRow $report 'content:residue' 'WARN' "the dry run after the delivery could not be read, so the next review may list differences nobody made: $($after.detail)" }
+                elseif ($residue.Count -gt 0) { Add-DeployRow $report 'content:residue' 'WARN' "$($residue.Count) page part(s) or row(s) are still reported as different right after being written; the next review leaves them out. The Serializer should report none." }
+                $saved = Save-DeployState -HostUrl $HostUrl -ApiKey $key -Report $report -ReplaceZip $recordZip -Residue $residue -Release "$Edition @ $($report.facts['distributionCommit'])"
+                Add-DeployRow $report 'content:record' $(if ($saved.ok) { 'PASS' } else { 'WARN' }) $(if ($saved.ok) { "the delivered tree is recorded on the host (/Files/$('System/Truvio/Deploy')): the next review compares with it" } else { "the record of this delivery could not be written to the host, so the next review cannot tell a change on the host from a difference: $($saved.detail)" })
+            }
         }
         # The scheduled index tasks go in after the content: a build that starts on an empty database leaves the index in error.
         foreach ($l in $plan.layers) {
             $filesRepositories = if ($l.trees.Contains('files')) { Join-Path $l.trees['files'] 'System/Repositories' } else { '' }
             if ($filesRepositories -and (Test-Path -LiteralPath $filesRepositories -PathType Container) -and @(Get-ChildItem -LiteralPath $filesRepositories -Recurse -File -Filter '*.task').Count -gt 0) {
-                $r = Send-DwTree -HostUrl $HostUrl -ApiKey $key -LocalRoot $filesRepositories -RemoteRoot 'System/Repositories' -Report $report -Label "tasks-$($l.name)" -Exclude { param($f) $f.Extension -ne '.task' }
+                $r = Send-DwTree @treeArgs -LocalRoot $filesRepositories -RemoteRoot 'System/Repositories' -Label "tasks-$($l.name)" -Exclude { param($f) $f.Extension -ne '.task' }
                 Add-DeployRow $report "content:tasks:$($l.name)" $(if ($r.ok) { 'PASS' } else { 'FAIL' }) "scheduled index task file(s): $($r.detail)"
                 if (-not $r.ok) { Complete-Run }
             }
             if (-not $l.trees.Contains('repositories')) { continue }
             $tasks = @(Get-ChildItem -LiteralPath $l.trees['repositories'] -Recurse -File -Filter '*.task')
             if ($tasks.Count -eq 0) { continue }
-            $r = Send-DwTree -HostUrl $HostUrl -ApiKey $key -LocalRoot $l.trees['repositories'] -RemoteRoot 'System/Repositories' -Report $report -Label "tasks-$($l.name)" -Exclude { param($f) $f.Extension -ne '.task' }
+            $r = Send-DwTree @treeArgs -LocalRoot $l.trees['repositories'] -RemoteRoot 'System/Repositories' -Label "tasks-$($l.name)" -Exclude { param($f) $f.Extension -ne '.task' }
             Add-DeployRow $report "content:tasks:$($l.name)" $(if ($r.ok) { 'PASS' } else { 'FAIL' }) "scheduled index task file(s): $($r.detail)"
             if (-not $r.ok) { Complete-Run }
         }
+        if ($sentFiles.Count -gt 0) { [void](Save-DeployState -HostUrl $HostUrl -ApiKey $key -Report $report -Files $sentFiles) }
         # Sample personas ship without a password. On a test environment one is set from DW_PERSONA_PASSWORD when given.
         if ($plan.hasDemoData -and $Environment -eq 'test' -and @($plan.layers | Where-Object { $_.name -eq 'sample-data' -or $_.role -in 'extra', 'testdata' }).Count -gt 0) {
             $personaPassword = "$([Environment]::GetEnvironmentVariable('DW_PERSONA_PASSWORD'))".Trim()
@@ -357,7 +452,7 @@ try {
         if (-not $serializer.present) { Add-DeployRow $report 'verify:serializer' 'FAIL' "SerializerSettings answers HTTP $($serializer.code)" }
         elseif ($needsSetup -eq $true) { Add-DeployRow $report 'verify:serializer' 'FAIL' 'the Serializer reports needsSetup true: the composed configuration is not on the host' }
         else { Add-DeployRow $report 'verify:serializer' 'PASS' "the Serializer answers$(if ($needsSetup -eq $false) { ' with its configuration in place (needsSetup false)' })" }
-        [void](Test-CriticalPath -HostUrl $HostUrl -Report $report -Path $plan.criticalPaths)
+        [void](Test-CriticalPath -HostUrl $HostUrl -Report $report -Path $plan.criticalPaths -KeptDocument @($keep.database))
     }
 } catch {
     Add-DeployRow $report 'run' 'FAIL' "$($_.Exception.Message)"

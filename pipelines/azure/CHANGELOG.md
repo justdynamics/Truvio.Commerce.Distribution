@@ -1,5 +1,21 @@
 # Changelog: pipelines/azure
 
+## 1.1.0 (2026-12-10)
+
+Runs the deploy core 1.1.0 and puts its release review where an approver can read it.
+
+- **A review stage before the production deployment stage** (`reviewStage`, default on for
+  `production`): it needs no approval, changes nothing on the site and lists what the release would
+  overwrite of the changes made on production. Open decisions fail it, and the deployment stage,
+  with its approval, does not start.
+- **A seventh step in every deployment stage**, the same review, right before the files are pushed.
+- `review` per environment: `auto` (default), `gate`, `report` or `off`.
+- `release-review.md` and `release-review.json` are published with the reports, and the list is on
+  the run's summary page.
+- The checkouts no longer fetch tags. The Distribution carries a tag per released item (254 today),
+  and a first checkout on a new agent fetched every one of them: 119 seconds, measured.
+
+MEASURED
 ## 1.0.0 (2026-11-27)
 
 The first release. `deploy-edition.yml` turns a list of environments into stages, each a deployment

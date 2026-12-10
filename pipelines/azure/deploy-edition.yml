@@ -13,7 +13,7 @@
 #         type: github
 #         endpoint: <GitHub service connection>
 #         name: justdynamics/Truvio.Commerce.Distribution
-#         ref: refs/tags/pipelines/azure/1.0.0
+#         ref: refs/tags/pipelines/azure/1.1.0
 #   stages:
 #     - template: pipelines/azure/deploy-edition.yml@distribution
 #       parameters:
@@ -37,6 +37,10 @@
 #   hostFiles       optional; auto (default), full, repositories or none.
 #   edition         optional; overrides the template's edition for this environment (an edition
 #                   with sample data on test, the same composition without it further on).
+#   review          optional; auto (default), gate, report or off: the release review of the core.
+#   reviewStage     optional; true puts a stage of its own before the deployment stage that only
+#                   reviews. It needs no approval, so the list of decisions is there to read before
+#                   anybody approves the delivery. Default: true for production, false elsewhere.
 parameters:
   - name: edition
     type: string
@@ -68,6 +72,38 @@ parameters:
 
 stages:
   - ${{ each env in parameters.environments }}:
+      - ${{ if eq(coalesce(env.reviewStage, eq(env.name, 'production')), true) }}:
+          - stage: review_${{ replace(env.name, '-', '_') }}
+            displayName: Review the release for ${{ env.name }}
+            variables:
+              - group: ${{ env.variableGroup }}
+            jobs:
+              - job: review
+                displayName: List what the release would overwrite
+                ${{ if env.pool }}:
+                  pool: ${{ env.pool }}
+                ${{ else }}:
+                  pool:
+                    vmImage: windows-latest
+                steps:
+                  - template: steps/deploy-edition.yml
+                    parameters:
+                      edition: ${{ coalesce(env.edition, parameters.edition) }}
+                      environmentKind: ${{ env.name }}
+                      distributionRepository: ${{ parameters.distributionRepository }}
+                      extraLayers: ${{ parameters.extraLayers }}
+                      solutionPath: ${{ parameters.solutionPath }}
+                      areaId: ${{ parameters.areaId }}
+                      hostFiles: ${{ coalesce(env.hostFiles, 'auto') }}
+                      restart: none
+                      review: ${{ coalesce(env.review, 'auto') }}
+                      runs:
+                        - name: plan
+                          title: Plan and probe the host
+                          stages: plan,probe
+                        - name: review
+                          title: Review what the release would overwrite on the host
+                          stages: review
       - stage: deploy_${{ replace(env.name, '-', '_') }}
         displayName: Deploy ${{ coalesce(env.edition, parameters.edition) }} to ${{ env.name }}
         variables:
@@ -97,3 +133,4 @@ stages:
                         hostFiles: ${{ coalesce(env.hostFiles, 'auto') }}
                         restart: ${{ coalesce(env.restart, 'control-file') }}
                         restartCommand: ${{ coalesce(env.restartCommand, '') }}
+                        review: ${{ coalesce(env.review, 'auto') }}
