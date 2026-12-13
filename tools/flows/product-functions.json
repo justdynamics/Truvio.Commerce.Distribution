@@ -1,0 +1,229 @@
+{
+  "_comment": "Behaviour checks of the product page functions on a swift-demo site with sample data. Run with Invoke-StorefrontFlows.ps1 -FlowFile product-functions.json; the step format is the Foundry's tools/demo-gate/flow-runner.mjs. Every sample product has related products, so the flow without them needs -Values @{ noRelationsProduct = '<path of a product page without relations>' } (a customer data layer has them; on sample data, remove one product's EcomProductsRelated rows on a scratch site); without that value the flow is skipped.",
+  "flows": [
+    {
+      "name": "A bundle shows its own stock on its page",
+      "function": "product-stock-status",
+      "persona": "buyer",
+      "steps": [
+        {
+          "name": "open sign-in",
+          "open": "/en-us/sign-in/sign-in"
+        },
+        {
+          "name": "cookie choice",
+          "click": "#dwCookieAcceptAll"
+        },
+        {
+          "name": "the page reloads without the cookie dialog",
+          "wait": "body:not(:has(#dwCookieModal))"
+        },
+        {
+          "fill": "#Username",
+          "secret": "username"
+        },
+        {
+          "fill": "#Password",
+          "secret": "password"
+        },
+        {
+          "name": "sign in",
+          "click": "#SignIn"
+        },
+        {
+          "name": "signed in",
+          "wait": "body:not(:has(#Password))"
+        },
+        {
+          "open": "/en-us/shop/product-structure/bundles-bom/truvio-bundle-kit-42"
+        },
+        {
+          "name": "the kit's stock state, above Add to cart",
+          "assert": ".js-stock-state",
+          "text": "12 In stock"
+        }
+      ]
+    },
+    {
+      "name": "A product that is never out of stock says it can be ordered at zero, with its expected date",
+      "function": "product-stock-status",
+      "persona": "buyer",
+      "steps": [
+        {
+          "name": "open sign-in",
+          "open": "/en-us/sign-in/sign-in"
+        },
+        {
+          "name": "cookie choice",
+          "click": "#dwCookieAcceptAll"
+        },
+        {
+          "name": "the page reloads without the cookie dialog",
+          "wait": "body:not(:has(#dwCookieModal))"
+        },
+        {
+          "fill": "#Username",
+          "secret": "username"
+        },
+        {
+          "fill": "#Password",
+          "secret": "password"
+        },
+        {
+          "name": "sign in",
+          "click": "#SignIn"
+        },
+        {
+          "name": "signed in",
+          "wait": "body:not(:has(#Password))"
+        },
+        {
+          "open": "/en-us/shop/commerce/stock-delivery/truvio-stock-item-08"
+        },
+        {
+          "name": "available to order",
+          "assert": ".js-stock-state",
+          "text": "Available to order"
+        },
+        {
+          "name": "and when it is expected",
+          "assert": ".js-stock-state",
+          "text": "Expected in stock"
+        }
+      ]
+    },
+    {
+      "name": "A stocked product still shows its level",
+      "function": "product-stock-status",
+      "persona": "buyer",
+      "steps": [
+        {
+          "name": "open sign-in",
+          "open": "/en-us/sign-in/sign-in"
+        },
+        {
+          "name": "cookie choice",
+          "click": "#dwCookieAcceptAll"
+        },
+        {
+          "name": "the page reloads without the cookie dialog",
+          "wait": "body:not(:has(#dwCookieModal))"
+        },
+        {
+          "fill": "#Username",
+          "secret": "username"
+        },
+        {
+          "fill": "#Password",
+          "secret": "password"
+        },
+        {
+          "name": "sign in",
+          "click": "#SignIn"
+        },
+        {
+          "name": "signed in",
+          "wait": "body:not(:has(#Password))"
+        },
+        {
+          "open": "/en-us/shop/commerce/stock-delivery/truvio-stock-item-06"
+        },
+        {
+          "name": "level and state",
+          "assert": ".js-stock-state",
+          "text": "148 In stock"
+        }
+      ]
+    },
+    {
+      "name": "A product with related products lists them",
+      "function": "related-products",
+      "persona": "buyer",
+      "steps": [
+        {
+          "name": "open sign-in",
+          "open": "/en-us/sign-in/sign-in"
+        },
+        {
+          "name": "cookie choice",
+          "click": "#dwCookieAcceptAll"
+        },
+        {
+          "name": "the page reloads without the cookie dialog",
+          "wait": "body:not(:has(#dwCookieModal))"
+        },
+        {
+          "fill": "#Username",
+          "secret": "username"
+        },
+        {
+          "fill": "#Password",
+          "secret": "password"
+        },
+        {
+          "name": "sign in",
+          "click": "#SignIn"
+        },
+        {
+          "name": "signed in",
+          "wait": "body:not(:has(#Password))"
+        },
+        {
+          "open": "/en-us/shop/commerce/stock-delivery/truvio-stock-item-06"
+        },
+        {
+          "name": "its first related product",
+          "assert": "[id^=RelatedProductsListContainer_]",
+          "text": "TC-STK-0007"
+        }
+      ]
+    },
+    {
+      "name": "A product without related products shows no related list",
+      "function": "related-products",
+      "persona": "buyer",
+      "steps": [
+        {
+          "name": "open sign-in",
+          "open": "/en-us/sign-in/sign-in"
+        },
+        {
+          "name": "cookie choice",
+          "click": "#dwCookieAcceptAll"
+        },
+        {
+          "name": "the page reloads without the cookie dialog",
+          "wait": "body:not(:has(#dwCookieModal))"
+        },
+        {
+          "fill": "#Username",
+          "secret": "username"
+        },
+        {
+          "fill": "#Password",
+          "secret": "password"
+        },
+        {
+          "name": "sign in",
+          "click": "#SignIn"
+        },
+        {
+          "name": "signed in",
+          "wait": "body:not(:has(#Password))"
+        },
+        {
+          "open": "{{noRelationsProduct}}"
+        },
+        {
+          "name": "the page is the product",
+          "wait": ".js-stock-state, [itemprop=name]"
+        },
+        {
+          "name": "no related products list",
+          "wait": "main:not(:has([id^=RelatedProductsListContainer_]))",
+          "timeoutMs": 5000
+        }
+      ]
+    }
+  ]
+}

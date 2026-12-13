@@ -7,8 +7,13 @@
   scratch or proving site, never on a customer demo. The browser runner is the Foundry's
   tools/demo-gate/flow-runner.mjs; passwords come from its git-ignored gate-secrets file and reach the runner
   through its environment only. Exit code 0 when every flow passes.
+.PARAMETER Values
+  Values for the {{name}} placeholders of a flow file, such as the page of a product without related products
+  (product-functions.json). A flow with a placeholder that has no value is skipped and named.
 .EXAMPLE
   pwsh tools/flows/Invoke-StorefrontFlows.ps1 -BaseUrl https://scratch.example -FoundryRoot <Foundry clone>
+.EXAMPLE
+  pwsh tools/flows/Invoke-StorefrontFlows.ps1 -BaseUrl https://scratch.example -FoundryRoot <Foundry clone> -FlowFile tools/flows/product-functions.json -Values @{ noRelationsProduct = '/en-us/shop/<group>/<product>' }
 #>
 [CmdletBinding()]
 param(
@@ -16,6 +21,7 @@ param(
     [Parameter(Mandatory)][string]$FoundryRoot,
     [string]$FlowFile = (Join-Path $PSScriptRoot 'account-functions.json'),
     [string]$SecretsPath = (Join-Path $FoundryRoot 'config/gate-secrets.local.json'),
+    [hashtable]$Values = @{},
     [string]$OutDir = (Join-Path ([IO.Path]::GetTempPath()) "storefront-flows-$([guid]::NewGuid().ToString('N'))")
 )
 $ErrorActionPreference = 'Stop'
@@ -26,7 +32,14 @@ $admin = if ($secrets['adminPersonaPassword']) { "$($secrets['adminPersonaPasswo
 $credentials = @{ buyer = @{ username = 'TruvioBuyer'; password = $buyer }; accountAdmin = @{ username = 'TruvioAdmin'; password = $admin } }
 
 $run = (Get-Date).ToUniversalTime().ToString('yyyyMMddHHmmss')
-$flows = ((Get-Content -Raw -LiteralPath $FlowFile).Replace('{{run}}', $run) | ConvertFrom-Json -AsHashtable).flows
+$text = (Get-Content -Raw -LiteralPath $FlowFile).Replace('{{run}}', $run)
+foreach ($k in $Values.Keys) { $text = $text.Replace("{{$k}}", "$($Values[$k])") }
+$flows = @()
+foreach ($f in ($text | ConvertFrom-Json -AsHashtable).flows) {
+    $missing = @([regex]::Matches(($f | ConvertTo-Json -Depth 16 -Compress), '\{\{(\w+)\}\}') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)
+    if ($missing) { "[SKIP] $($f.name): no value for $($missing -join ', ') (-Values)"; continue }
+    $flows += $f
+}
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $config = Join-Path $OutDir 'flow-config.json'
 $result = Join-Path $OutDir 'flow-result.json'
