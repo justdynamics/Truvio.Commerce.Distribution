@@ -8,11 +8,15 @@ Dynamicweb Cloud, an Azure App Service and an IIS server.
 
 | Item | What it is | Version | State |
 |---|---|---|---|
-| [`core`](core/README.md) | The deploy script every engine runs: `Deploy-Edition.ps1` and its module. PowerShell 7, no other dependency. | 1.2.0 | Proven: delivered the PIM-only composition (with and without a solution on top) and the Swift storefront with sample data onto blank hosts. |
-| [`azure`](azure/README.md) | Azure Pipelines templates: one stage per environment, each a deployment job on an Azure DevOps Environment, running the core. | 1.1.1 | Proven in Azure DevOps on a self-hosted agent: the PIM example through test and acceptance, the Swift example on test. |
+| [`core`](core/README.md) | The deploy script every engine runs: `Deploy-Edition.ps1` and its module. PowerShell 7, no other dependency. | 2.0.0 | Blank-host proof pending. Earlier version: delivered the PIM-only composition (with and without a solution on top) and the Swift storefront with sample data onto blank hosts. |
+| [`azure`](azure/README.md) | Azure Pipelines templates: one stage per environment, each a deployment job on an Azure DevOps Environment, running the core. | 2.0.0 | Blank-host proof pending. Earlier version in Azure DevOps on a self-hosted agent: the PIM example through test and acceptance, the Swift example on test. |
 
 Each item states what has been measured in the `proof` block of its `pipeline.json`. A pipeline item
 is tooling, not content: it is not part of `layers/INDEX.json` `gateProven` and proves no edition.
+
+## Before deploying
+
+Initialize a durable journal for each target and give each release an immutable ID. See [release identity and recovery](core/README.md#release-identity-and-recovery). Use `-Stage changes` to list the serialized differences before deployment. The Azure summary and artifacts retain that list.
 
 ## What a release is
 
@@ -91,7 +95,7 @@ checks and the run history live in Azure DevOps. See [azure/README.md](azure/REA
 
 ```powershell
 $env:DW_API_KEY = (Get-Content C:\keys\acme-test.dw-apikey -Raw).Trim()
-pwsh pipelines/core/Deploy-Edition.ps1 -HostUrl https://acme-test.example.com -Edition base-only -SolutionRoot C:\src\acme
+pwsh pipelines/core/Deploy-Edition.ps1 -ReleaseId acme-1 -HostUrl https://acme-test.example.com -Edition base-only -SolutionRoot C:\src\acme
 ```
 
 On the web server itself, `-Restart command -RestartCommand '<recycle the application pool>'` makes
@@ -111,7 +115,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { path: solution }
       - uses: actions/checkout@v4
-        with: { repository: justdynamics/Truvio.Commerce.Distribution, ref: pipelines/core/1.2.0, path: distribution }
+        with: { repository: justdynamics/Truvio.Commerce.Distribution, ref: pipelines/core/2.0.0, path: distribution }
       - shell: pwsh
         env: { DW_API_KEY: '${{ secrets.DW_API_KEY }}' }
         run: ./distribution/pipelines/core/Deploy-Edition.ps1 -HostUrl '${{ vars.DW_HOST_URL }}' -Edition base-only -SolutionRoot ./solution -Environment test

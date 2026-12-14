@@ -1,5 +1,9 @@
 # Changelog: pipelines/core
 
+## 2.0.0 (2026-12-14)
+
+Requires an immutable release id and a shared journal per target. Records merge progress, blocks ambiguous writes and publishes serialized changes per release. Blank-host delivery pending.
+
 ## 1.2.0 (2026-12-10)
 
 Starter content is added once. Refs #216.

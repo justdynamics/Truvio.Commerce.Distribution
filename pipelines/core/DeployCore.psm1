@@ -749,17 +749,22 @@ function New-ModeZip {
 function Invoke-Deserialize {
     param(
         [Parameter(Mandatory)][string]$HostUrl, [Parameter(Mandatory)][securestring]$ApiKey, [Parameter(Mandatory)]$Report,
-        [Parameter(Mandatory)][ValidateSet('replace', 'merge')][string]$Mode, [switch]$DryRun, [bool]$Strict = $true
+        [Parameter(Mandatory)][ValidateSet('replace', 'merge')][string]$Mode, [switch]$DryRun, [bool]$Strict = $true, [string]$Table
     )
     $label = "deserialize:$Mode$(if ($DryRun) { ':dry-run' })"
     $body = [ordered]@{ Mode = $Mode; QuarantineUnresolvableLinks = $true; StrictMode = $Strict }
     if ($DryRun) { $body['IsDryRun'] = $true }
     $q = "mode=$Mode&quarantineUnresolvableLinks=true&strictMode=$("$Strict".ToLowerInvariant())$(if ($DryRun) { '&isDryRun=true' })"
+    if ($Table) {
+        $body['Scope'] = @{ table = $Table }
+        $q += '&scope=' + [uri]::EscapeDataString(($body.Scope | ConvertTo-Json -Compress))
+        $label += ":$Table"
+    }
     $resp = Invoke-DwApi -HostUrl $HostUrl -Path "/Admin/Api/Deserialize?$q" -Method POST -ApiKey $ApiKey -Body $body -LogPath (Get-NextLog $Report $label) -TimeoutSec 3600
     $judge = Test-CommandResponse -Response $resp -Verb 'Deserialize'
     $failed = if ($judge.message -match '([0-9]+)\s+failed') { [int]$Matches[1] } else { 0 }
     if ($judge.ok -and $failed -gt 0) { $judge = @{ ok = $false; message = $judge.message; detail = "Deserialize answered ok with $failed failed: $(Get-Short $judge.message 600)" } }
-    if ($DryRun -and -not $judge.ok -and $failed -eq 0) {
+    if ($DryRun -and !$Table -and -not $judge.ok -and $failed -eq 0) {
         # A dry run writes nothing, so a row an earlier entry of the same run creates is not there yet when a later
         # entry looks for it. Such a finding is reported and the real pass, which is strict, decides.
         Add-DeployRow $Report $label 'WARN' (Get-Short $judge.detail 700)
@@ -941,5 +946,7 @@ function Test-CriticalPath {
 
 # The release review (what a delivery would overwrite on the host, as decisions): same module, own file.
 . (Join-Path $PSScriptRoot 'DeployReview.ps1')
+
+. (Join-Path $PSScriptRoot 'DeployJournal.ps1')
 
 Export-ModuleMember -Function *

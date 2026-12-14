@@ -1,5 +1,9 @@
 # Changelog: pipelines/azure
 
+## 2.0.0 (2026-12-14)
+
+Requires an immutable release id and a shared journal per target. Records merge progress, blocks ambiguous writes and publishes serialized changes per release. Blank-host delivery pending.
+
 ## 1.1.1 (2026-12-10)
 
 Runs the deploy core 1.2.0, which adds starter content once: after the first delivery a merge only

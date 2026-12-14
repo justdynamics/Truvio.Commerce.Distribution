@@ -52,7 +52,7 @@ parameters:
     default:
       - name: plan
         title: Plan and probe the host
-        stages: plan,probe
+        stages: plan,changes,probe
       - name: apps
         title: Install the required apps
         stages: apps
@@ -100,7 +100,7 @@ steps:
             Restart          = '${{ parameters.restart }}'
             AreaId           = ${{ parameters.areaId }}
             DistributionRoot = (Join-Path $workspace 'distribution')
-            WorkDir          = (Join-Path $workspace 'deploy')
+            WorkDir          = (Join-Path $workspace 'deploy/$(System.JobId)/$(System.JobAttempt)')
           }
           $restartCommand = $env:TRUVIO_RESTART_COMMAND
           if ($restartCommand) { $arguments['RestartCommand'] = $restartCommand }
@@ -114,17 +114,19 @@ steps:
         displayName: ${{ run.title }}
         env:
           DW_API_KEY: $(DW_API_KEY)
+          DW_MERGE_JOURNAL: $(DW_MERGE_JOURNAL)
           DW_PERSONA_PASSWORD: $(DW_PERSONA_PASSWORD)
           TRUVIO_RESTART_COMMAND: ${{ parameters.restartCommand }}
 
   # The reports of every step sit beside their logs, and the folder exists even when the first step
   # stopped before writing anything, so the artifact is published whatever the outcome.
   - pwsh: |
-      $dir = Join-Path '$(Pipeline.Workspace)' 'deploy'
+      $dir = Join-Path '$(Pipeline.Workspace)' 'deploy/$(System.JobId)/$(System.JobAttempt)'
       $out = Join-Path $dir 'logs'
       New-Item -ItemType Directory -Force -Path $out | Out-Null
       Get-ChildItem -LiteralPath $dir -Filter 'deploy-report*.json' -ErrorAction SilentlyContinue | Copy-Item -Destination $out -Force
       Get-ChildItem -LiteralPath $dir -Filter 'release-review.*' -ErrorAction SilentlyContinue | Copy-Item -Destination $out -Force
+      Get-ChildItem -LiteralPath $dir -Filter 'serialized-changes.*' -ErrorAction SilentlyContinue | Copy-Item -Destination $out -Force
       if (-not (Get-ChildItem -LiteralPath $out -Recurse -File)) { 'No step wrote a report or a log.' | Set-Content -LiteralPath (Join-Path $out 'empty.txt') }
     displayName: Collect the deploy reports
     condition: always()
@@ -132,5 +134,5 @@ steps:
     displayName: Publish the deploy reports and logs
     condition: always()
     inputs:
-      targetPath: $(Pipeline.Workspace)/deploy/logs
-      artifact: deploy-$(System.StageName)-$(System.JobAttempt)
+      targetPath: $(Pipeline.Workspace)/deploy/$(System.JobId)/$(System.JobAttempt)/logs
+      artifact: deploy-$(System.StageName)-$(System.StageAttempt)-$(System.JobAttempt)

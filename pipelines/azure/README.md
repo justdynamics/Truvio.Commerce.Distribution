@@ -7,7 +7,7 @@ Two templates that run the [deploy core](../core/README.md) from Azure Pipelines
 - [`steps/deploy-edition.yml`](steps/deploy-edition.yml): the steps of one delivery, for a pipeline
   that brings its own stages and jobs.
 
-**State: proven in Azure DevOps on 2026-12-09, on a self-hosted agent.** In the organisation
+**Earlier version proven in Azure DevOps on 2026-12-09, on a self-hosted agent.** In the organisation
 JustDynamicsNL, project `truvio-pipelines-test`, a Windows agent on the web server (pool Default,
 restart: command) ran the PIM example against blank Dynamicweb 10.30.10 IIS hosts: a test stage and
 an acceptance stage behind an Approvals check, green three times (`pim-deploy` 20261209.3, .4 and .5),
@@ -20,6 +20,12 @@ Unmeasured: the Distribution was read from an Azure Repos copy (`type: git`), so
 resource with a GitHub service connection has not run; nor has a Microsoft-hosted agent (that
 organisation has no hosted parallelism and the run was refused), a restart through the Dynamicweb
 Cloud control file, or a Linux agent.
+
+## Upgrade to 2.0.0
+
+For each environment, set `DW_MERGE_JOURNAL` in its variable group to the absolute path of the journal on durable storage shared by **all** its workers. Initialize it once as described in [release identity and recovery](../core/README.md#release-identity-and-recovery). Use the same canonical host URL every time. Configure an exclusive lock on the Azure Environment to serialize full jobs. Every invocation uses the solution commit from `BUILD_SOURCEVERSION`. Pin the Distribution resource to an immutable ref and retain both commits across retries.
+
+The plan writes `serialized-changes.md` and `serialized-changes.json` before any deploy step. The summary displays the list and each attempt publishes its own copy, including on failure. Run the standalone `changes` stage of the core to preview a release without queueing it. A failed merge with an unknown outcome blocks deployment pending verification. See the recovery procedure above.
 
 ## Set up a solution's pipeline
 
@@ -86,7 +92,7 @@ Each entry of `environments`:
 
 Per deployment stage, seven steps: plan and probe, apps, review, files, settings, compose and
 deserialize, indexes and verify. A failed step names the stage that failed. The reports and the
-host's answers to every request are published as the artifact `deploy-<stage>-<attempt>`, whatever
+host's answers to every request are published as the artifact `deploy-<stage>-<stage attempt>-<job attempt>`, whatever
 the outcome.
 
 ## The review before the approval

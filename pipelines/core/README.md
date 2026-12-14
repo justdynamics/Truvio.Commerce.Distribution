@@ -8,6 +8,45 @@ release files and the Serializer package the base contract names.
 The model, the layout of a solution repository and the order of a run are in
 [../README.md](../README.md). This page is the reference of the script.
 
+## Release identity and recovery
+
+Version 2 requires a persistent journal for each site. Use a durable volume with exclusive file locks and atomic same-directory file replacement. Every worker and every pipeline for that site must use the same file and the same canonical host URL. Keep it outside agent workspaces and published artifacts. Restrict writes to trusted deployers, back it up with the site and serialize whole deployments on the Azure Environment. Ephemeral disk, independent per-agent copies and storage without reliable locks are unsupported.
+
+Create the journal once during site setup. Initialization refuses to overwrite an existing journal. An absent or unreadable journal stops deployment. Restore a lost journal from backup and reconcile it with site evidence before running again.
+
+```powershell
+Import-Module ./pipelines/core/DeployCore.psm1
+$site = 'https://acme-test.example.com'
+$env:DW_MERGE_JOURNAL = 'D:\DeploymentState\acme-test.json'
+Initialize-MergeJournal -Path $env:DW_MERGE_JOURNAL -HostUrl $site
+```
+
+For every delivery, use the same immutable release ID across attempts. Azure defaults to the solution commit (`BUILD_SOURCEVERSION`). Pin the Distribution ref too. For a direct invocation supply `-ReleaseId` and either `-MergeJournal` or `DW_MERGE_JOURNAL`. A build number or job attempt creates a new identity and defeats retry protection. Use a new release for a rollback.
+
+### See the serialized changes
+
+```powershell
+$run = @{ HostUrl = $site; Edition = 'base-only'; SolutionRoot = 'C:\src\acme'; ReleaseId = 'pickup-2026-12-14' }
+./pipelines/core/Deploy-Edition.ps1 @run -Stage changes
+Get-Content .deploy/serialized-changes.md
+./pipelines/core/Deploy-Edition.ps1 @run
+```
+
+The preview works offline without an API key. It compares the composed release with the last completed content delivery on this target, before host-specific decisions. The first preview uses an empty baseline. A rerun uses the original baseline. Markdown and JSON group added, changed and removed documents by mode and manifest entry. Configuration, entry definitions and order are included. Removed means the release stopped carrying the file. There is no deletion on the site. Use the separate release review for live drift.
+
+### What a retry does
+
+- The journal binds the release to its serialized inventory. Changed inputs under that ID stop the run. SQL-only merges group entries by table in manifest order and use Serializer inline scope. Linked content and mixed trees stay in a single merge request to preserve shared frames and links. A dry run is read-only.
+- Before a real merge the worker flushes a pending record. After a confirmed response it saves completion. A retry skips completed scopes and continues with the first unfinished scope. Replace runs before merge and is skipped once merge progress has been recorded. This also applies with review off. A later release still follows the starter-content ownership rules when review is enabled.
+- A timeout, strict failure or crash during the request leaves an unknown outcome. The target is blocked even for another release. Stop the previous worker, check the host's Serializer log and read back **every** affected row or page against the release. Repair only missing effects under review. If the outcome cannot be established, leave the release blocked. Never clear the marker to resend the request.
+- After independent verification, record the evidence for that exact release and unit. Then retry the same release. The command marks the unit complete without invoking the Serializer.
+
+```powershell
+Confirm-MergeReconciled -Path $env:DW_MERGE_JOURNAL -HostUrl $site -ReleaseId pickup-2026-12-14 -Unit sql/EcomCompletionRules -Evidence 'Change 418, verified all four rows after repairing the missing rule'
+```
+
+The guarantee covers requests made by cooperating workers. The journal and the remote database cannot commit atomically. An uncertain response requires the reconciliation above. Direct writes outside the pipeline and restoring the site independently of its journal are outside this guarantee.
+
 ## Use
 
 ```powershell
@@ -15,13 +54,13 @@ The model, the layout of a solution repository and the order of a run are in
 $env:DW_API_KEY = (Get-Content C:\keys\acme-test.dw-apikey -Raw).Trim()
 
 # PIM only, onto a blank host.
-pwsh pipelines/core/Deploy-Edition.ps1 -HostUrl https://acme-test.example.com -Edition base-only
+pwsh pipelines/core/Deploy-Edition.ps1 -ReleaseId acme-1 -HostUrl https://acme-test.example.com -Edition base-only
 
 # The same with the solution's own configuration, files and settings on top.
-pwsh pipelines/core/Deploy-Edition.ps1 -HostUrl https://acme-test.example.com -Edition base-only -SolutionRoot C:\src\acme
+pwsh pipelines/core/Deploy-Edition.ps1 -ReleaseId acme-1 -HostUrl https://acme-test.example.com -Edition base-only -SolutionRoot C:\src\acme
 
 # What would be delivered; nothing is sent.
-pwsh pipelines/core/Deploy-Edition.ps1 -HostUrl https://acme-test.example.com -Edition base-only -Stage plan
+pwsh pipelines/core/Deploy-Edition.ps1 -ReleaseId acme-1 -HostUrl https://acme-test.example.com -Edition base-only -Stage plan
 ```
 
 The key is created in the admin under Settings > System > Developer > Api Keys. It is held in
@@ -37,7 +76,7 @@ memory, sent as a bearer header and never written to a log, the report or a URL.
 | `-SolutionRoot` | A solution repository in the layout of [../README.md](../README.md). |
 | `-ExtraLayer` | Layer folders from outside the Distribution, delivered after the edition's layers. |
 | `-ApiKeyFile` | A file holding the key. Without it the key is read from `DW_API_KEY`. |
-| `-Stage` | `all` (default) or any of `plan`, `probe`, `apps`, `review`, `hostfiles`, `layerfiles`, `settings`, `content`, `index`, `verify`. |
+| `-Stage` | `all` (default) or any of `plan`, `changes`, `probe`, `apps`, `review`, `hostfiles`, `layerfiles`, `settings`, `content`, `index`, `verify`. |
 | `-Review` | `auto` (default), `gate`, `report` or `off`: the release review, below. |
 | `-DecisionsFile` | The decisions the review reads. Default `release-decisions.json` in `-SolutionRoot`. |
 | `-ResendFiles` | Send every file again, also the ones the release did not change since the last delivery. |
@@ -106,7 +145,7 @@ versioned like the release itself:
 | `auto` | stop a delivery to `production`; are reported as warnings on `test` and `acceptance` |
 | `gate` | stop the run on every environment |
 | `report` | never stop the run |
-| `off` | no review and no record: a run behaves as version 1.0.0 did and overwrites without listing |
+| `off` | skip the drift review and its ownership record. The merge journal still applies |
 
 A stopped run has changed nothing on the site: it uploaded the Serializer's configuration and the
 trees to compare, and ran dry runs.
@@ -118,7 +157,7 @@ files the release changed are compared with the host.
 ### Starter content is added once
 
 A layer delivers content in one of two ways. What it delivers in `replace` mode is the release's:
-every delivery writes it, and the review above asks before that undoes a change made on the host.
+every new release writes it, and the review above asks before that undoes a change made on the host.
 What it delivers in `merge` mode is starter content: pages, texts and rows a site starts with and
 its people then own.
 

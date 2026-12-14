@@ -62,6 +62,8 @@ The key is never written to either.
                         .deploy under the current directory.
 .PARAMETER RunName      Names this invocation's report (deploy-report.<RunName>.json) and log folder, so
                         a pipeline that runs the stages as separate steps keeps one report per step.
+.PARAMETER ReleaseId     Immutable solution tag or commit. Defaults to BUILD_SOURCEVERSION.
+.PARAMETER MergeJournal  Absolute path to the shared target journal. Defaults to DW_MERGE_JOURNAL.
 .PARAMETER DryRun       Run plan, probe and the composition only. Nothing is sent to the host that
                         changes it; the composition under -WorkDir is what a run would deliver. The
                         Serializer's own dry run is part of every real run, before each deserialize.
@@ -93,6 +95,8 @@ param(
     [string]$DistributionRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path,
     [string]$WorkDir = (Join-Path (Get-Location) '.deploy'),
     [string]$RunName = 'all',
+    [string]$ReleaseId = $env:BUILD_SOURCEVERSION,
+    [string]$MergeJournal = $env:DW_MERGE_JOURNAL,
     [ValidateSet('auto', 'gate', 'report', 'off')][string]$Review = 'auto',
     [string]$DecisionsFile,
     [switch]$ResendFiles,
@@ -102,7 +106,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'DeployCore.psm1') -Force
 
-$allStages = @('plan', 'probe', 'apps', 'review', 'hostfiles', 'layerfiles', 'settings', 'content', 'index', 'verify')
+$allStages = @('plan', 'probe', 'apps', 'changes', 'review', 'hostfiles', 'layerfiles', 'settings', 'content', 'index', 'verify')
 $Stage = @($Stage | ForEach-Object { $_ -split '[,;]' } | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ })
 if ($Stage -contains 'all') { $Stage = $allStages }
 foreach ($s in $Stage) { if ($allStages -notcontains $s) { throw "Unknown stage '$s'. Stages: $($allStages -join ', '), or all." } }
@@ -122,7 +126,9 @@ $report.facts['stages'] = $Stage
 $report.facts['dryRun'] = [bool]$DryRun
 try { $report.facts['distributionCommit'] = "$(& git -C $DistributionRoot rev-parse HEAD 2>$null)".Trim() } catch { $report.facts['distributionCommit'] = '' }
 
+$journal = $null
 function Complete-Run {
+    if ($journal) { $journal.lock.Dispose() }
     $path = Save-DeployReport -Report $report -Name $(if ($RunName -eq 'all') { 'deploy-report.json' } else { "deploy-report.$RunName.json" })
     $failed = Test-DeployFailed $report
     $rows = @($report.rows)
@@ -151,6 +157,21 @@ try {
     }
     if (@($Stage | Where-Object { $_ -ne 'plan' }).Count -eq 0) { Complete-Run }
 
+    # Preview needs neither a key nor a connection. Also check the journal before any
+    # separate delivery step can write to a target with an unresolved request.
+    if (!$DryRun -and @($Stage | Where-Object { $_ -notin 'probe', 'plan', 'verify' }).Count) {
+        $journal = Open-MergeJournal $MergeJournal $HostUrl $ReleaseId
+        $report.facts['release'] = $ReleaseId
+        $record = $journal.state.releases[$ReleaseId]
+        if ($record -and $record.pending) { throw "Unknown merge outcome for $($record.pending) in $ReleaseId. Reconcile before resuming." }
+        if ($Stage -contains 'changes' -or $Stage -contains 'content' -or $Stage -contains 'review') {
+            $source = New-Composition -Plan $plan -Report $report -AreaId $(if ($plan.hasSurface) { $AreaId } else { 0 })
+            if ($source -and $source.failures.Count) { throw ($source.failures -join ', ') }
+            $inventory = Get-SerializedInventory $source
+            Write-SerializedChanges $journal $inventory $report
+        }
+        if (!@($Stage | Where-Object { $_ -notin 'plan', 'changes' }).Count) { Complete-Run }
+    }
     $key = Resolve-DwApiKey -ApiKeyFile $ApiKeyFile
     $restartArgs = @{ HostUrl = $HostUrl; ApiKey = $key; Report = $report; Mode = $Restart; RestartCommand = $RestartCommand }
 
@@ -210,7 +231,7 @@ try {
     if ($Stage -contains 'review') {
         if ($Review -eq 'off') { Add-DeployRow $report 'review' 'SKIP' 'the release review is switched off (-Review off): what this host changed since the last delivery is overwritten without being listed' }
         else {
-            $reviewComposition = New-Composition -Plan $plan -Report $report -AreaId $(if ($plan.hasSurface) { $AreaId } else { 0 })
+            $reviewComposition = $source
             if ($reviewComposition -and $reviewComposition.failures.Count -gt 0) { foreach ($f in @($reviewComposition.failures | Select-Object -First 20)) { Add-DeployRow $report 'compose' 'FAIL' $f }; Complete-Run }
             $release = "$Edition$(if ($SolutionRoot) { " + $(Split-Path -Leaf (Resolve-Path -LiteralPath $SolutionRoot).Path)" }), Distribution $("$($report.facts['distributionCommit'])".Substring(0, [Math]::Min(8, "$($report.facts['distributionCommit'])".Length)))"
             $outcome = Invoke-ReleaseReview -HostUrl $HostUrl -ApiKey $key -Report $report -Plan $plan -Environment $Environment -HostFilesMode $mode -Composition $reviewComposition -FileMap $fileMap -AreaId $(if ($plan.hasSurface) { $AreaId } else { 0 }) `
@@ -316,7 +337,9 @@ try {
     # ---- content ---------------------------------------------------------------------------------
     if ($Stage -contains 'content') {
         $deserialized = $false; $restartedAfterContent = $false
-        $composition = New-Composition -Plan $plan -Report $report -AreaId $(if ($plan.hasSurface) { $AreaId } else { 0 })
+        $composition = if ($DryRun -or $Stage -contains 'review') {
+            New-Composition -Plan $plan -Report $report -AreaId $(if ($plan.hasSurface) { $AreaId } else { 0 })
+        } else { $source }
         if ($null -eq $composition) { Add-DeployRow $report 'compose' 'SKIP' 'no composed layer ships serialized content' }
         else {
             $describe = @($composition.modes.Keys | ForEach-Object { $m = $composition.modes[$_]; "$_ $($m.entries) entries ($($m.overrides) overridden, $($m.duplicates) contributed twice), $($m.files) files" }) -join '; '
@@ -378,23 +401,44 @@ try {
                 Add-DeployRow $report "content:stage:$m" $(if ($judge.ok) { 'PASS' } else { 'FAIL' }) "$($z.files) files, $($z.zipBytes) bytes zipped: $(Get-Short $judge.detail 300)"
                 if (-not $judge.ok) { Complete-Run }
             }
-            foreach ($m in $modes) {
-                if (-not (Invoke-Deserialize -HostUrl $HostUrl -ApiKey $key -Report $report -Mode $m -DryRun -Strict $strict)) { Complete-Run }
-                if (-not (Invoke-Deserialize -HostUrl $HostUrl -ApiKey $key -Report $report -Mode $m -Strict $strict)) { Complete-Run }
+            $units = @(Get-MergeUnit $composition)
+            # An older Serializer may ignore an unknown scope and apply the complete
+            # tree on every call. Refuse a split unless the installed app supports it.
+            if ($units.Count -gt 1) {
+                $installed = Get-DwAppVersion -HostUrl $HostUrl -ApiKey $key -Id 'Truvio.Commerce.Serializer'
+                if (!$installed -or (Compare-DwVersion $installed '1.1.0-beta') -lt 0) {
+                    throw 'Scoped merges require a verified Serializer 1.1.0-beta or later. Run the apps stage first.'
+                }
+            }
+            $request = @{ HostUrl = $HostUrl; ApiKey = $key; Report = $report; Strict = $strict }
+            Start-ContentDelivery $journal $inventory
+            $delivery = $journal.state.releases[$ReleaseId]
+            # Never repeat replace after a merge started: it may own some of the same rows.
+            if ($modes -contains 'replace' -and !$delivery.done.Count) {
+                if (!(Invoke-Deserialize @request -Mode replace -DryRun)) { Complete-Run }
+                if (!(Invoke-Deserialize @request -Mode replace)) { Complete-Run }
+                $deserialized = $true
+            }
+            foreach ($unit in $units) {
+                if (!(Invoke-MergeUnit $journal $unit $request)) { Complete-Run }
                 $deserialized = $true
             }
             if (-not $strict) { Add-DeployRow $report 'content:strict' 'WARN' 'deserialized with strict mode off (-NonStrict); name this exception in the run record' }
-            if ($recordZip) {
+            if ($recordZip -and !$delivery.complete) {
                 # What the Serializer still reports right after writing is not a change anybody made: it is kept with
                 # the record, and the next review leaves it out.
                 $after = Invoke-ReviewDryRun -HostUrl $HostUrl -ApiKey $key -Report $report -Label 'after-delivery'
                 $residue = if ($after.ok) { @(ConvertTo-ReviewResidue -Finding @($after.findings)) } else { @() }
                 if (-not $after.ok) { Add-DeployRow $report 'content:residue' 'WARN' "the dry run after the delivery could not be read, so the next review may list differences nobody made: $($after.detail)" }
                 elseif ($residue.Count -gt 0) { Add-DeployRow $report 'content:residue' 'WARN' "$($residue.Count) page part(s) or row(s) are still reported as different right after being written; the next review leaves them out. The Serializer should report none." }
-                $saved = Save-DeployState -HostUrl $HostUrl -ApiKey $key -Report $report -ReplaceZip $recordZip -Residue $residue -Release "$Edition @ $($report.facts['distributionCommit'])" -MergeKeys $mergeKeys
+                $saved = Save-DeployState -HostUrl $HostUrl -ApiKey $key -Report $report -ReplaceZip $recordZip -Residue $residue -Release $ReleaseId -MergeKeys $mergeKeys
                 Add-DeployRow $report 'content:record' $(if ($saved.ok) { 'PASS' } else { 'WARN' }) $(if ($saved.ok) { "the delivered tree is recorded on the host (/Files/$('System/Truvio/Deploy')): the next review compares with it" } else { "the record of this delivery could not be written to the host, so the next review cannot tell a change on the host from a difference: $($saved.detail)" })
             }
-            elseif ($null -ne $mergeKeys) { [void](Save-DeployState -HostUrl $HostUrl -ApiKey $key -Report $report -MergeKeys $mergeKeys -Release "$Edition @ $($report.facts['distributionCommit'])") }
+            elseif ($null -ne $mergeKeys -and !$delivery.complete) {
+                $saved = Save-DeployState -HostUrl $HostUrl -ApiKey $key -Report $report -MergeKeys $mergeKeys -Release $ReleaseId
+            }
+            if (!$delivery.complete -and ($recordZip -or $null -ne $mergeKeys) -and !$saved.ok) { throw 'Delivery record failed. Retry this release to finish recording without replaying merge.' }
+            Complete-ContentDelivery $journal $units
         }
         # The scheduled index tasks go in after the content: a build that starts on an empty database leaves the index in error.
         foreach ($l in $plan.layers) {
