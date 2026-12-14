@@ -35,41 +35,41 @@
       "ruling": "std-q31-gateproven-from-record"
     },
     "editions": {
-      "dap-portal": "20261214-091645",
-      "headless-demo": "20261214-092223",
-      "swift-demo": "20261214-090945"
+      "dap-portal": "20261214-140834",
+      "headless-demo": "20261214-141231",
+      "swift-demo": "20261214-140343"
     },
     "releases": {
       "dap-portal": {
-        "tag": "editions/dap-portal/2.5.0",
-        "runId": "20261214-091645",
+        "tag": "editions/dap-portal/2.6.0",
+        "runId": "20261214-140834",
         "host": "foundry-dap.mydwsite4.com",
-        "ts": "2026-12-14T09:19:20Z",
-        "resultsDigest": "sha256:6cdc7caed1cd329f7c26dd5950941502991f810dc6584ee1b5f6350599c3b11c",
+        "ts": "2026-12-14T14:10:44Z",
+        "resultsDigest": "sha256:841007a04636c29f9356d6ad14fb92b6a5804ea2093106feba5057752b707fa6",
         "legacy": false
       },
       "headless-demo": {
-        "tag": "editions/headless-demo/3.4.0",
-        "runId": "20261214-092223",
+        "tag": "editions/headless-demo/3.5.0",
+        "runId": "20261214-141231",
         "host": "foundry-blank-dw10-iteration",
-        "ts": "2026-12-14T09:24:22Z",
-        "resultsDigest": "sha256:4d93a31610c9fb23973d22681793fedcf87c359ff68750616ce16e08e11dc8c5",
+        "ts": "2026-12-14T14:14:05Z",
+        "resultsDigest": "sha256:f6ef9cb215850af206fc1e9ce335c5c106dd19288db2c39ca310bf38cd5aedcc",
         "legacy": false
       },
       "swift-demo": {
-        "tag": "editions/swift-demo/5.5.0",
-        "runId": "20261214-090945",
+        "tag": "editions/swift-demo/5.6.0",
+        "runId": "20261214-140343",
         "host": "foundry.mydwsite4.com",
-        "ts": "2026-12-14T09:13:24Z",
-        "resultsDigest": "sha256:ed3aabfd660b599a52ba69c33519a314826f3ac4823a3591f8e3543b01d4940f",
+        "ts": "2026-12-14T14:06:33Z",
+        "resultsDigest": "sha256:8e9773ab847e5e10779caa782e93d659796607a4c29c6dcd699805535ad5eec4",
         "legacy": false
       }
     },
     "proofs": {
       "dap-portal": {
-        "runId": "20261214-091645",
-        "release": "editions/dap-portal/2.5.0",
-        "distributionCommit": "8b8efb7ae00ff7454ef9954ae10453c1dead47f3",
+        "runId": "20261214-140834",
+        "release": "editions/dap-portal/2.6.0",
+        "distributionCommit": "9f8f6d9c5c1414ec3c606f39ca665a382d9affa0",
         "algorithm": "layer-tree/v1",
         "provenTree": {
           "base": {
@@ -91,9 +91,9 @@
         }
       },
       "headless-demo": {
-        "runId": "20261214-092223",
-        "release": "editions/headless-demo/3.4.0",
-        "distributionCommit": "8b8efb7ae00ff7454ef9954ae10453c1dead47f3",
+        "runId": "20261214-141231",
+        "release": "editions/headless-demo/3.5.0",
+        "distributionCommit": "9f8f6d9c5c1414ec3c606f39ca665a382d9affa0",
         "algorithm": "layer-tree/v1",
         "provenTree": {
           "base": {
@@ -111,9 +111,9 @@
         }
       },
       "swift-demo": {
-        "runId": "20261214-090945",
-        "release": "editions/swift-demo/5.5.0",
-        "distributionCommit": "8b8efb7ae00ff7454ef9954ae10453c1dead47f3",
+        "runId": "20261214-140343",
+        "release": "editions/swift-demo/5.6.0",
+        "distributionCommit": "9f8f6d9c5c1414ec3c606f39ca665a382d9affa0",
         "algorithm": "layer-tree/v1",
         "provenTree": {
           "base": {
