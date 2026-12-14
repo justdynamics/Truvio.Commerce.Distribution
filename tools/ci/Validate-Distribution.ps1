@@ -123,6 +123,9 @@ Checks (all fail-closed; any failure -> exit 1):
                         equals the version of pipelines/core, files are LF, and once the tag
                         pipelines/<name>/<version> exists the item's tree equals it (a changed file
                         needs a new version).
+ 21. Edition releases - (tools/ci/EditionRelease.ps1, #220) once the tag editions/<name>/<version> of
+                        a version in Bacpac.ps1 Get-EditionReleaseVersion exists, editions/<name>.json
+                        equals the file at that tag (a changed edition needs a new version).
  11. Color schemes    - (Foundry #1003) every non-empty "colorSchemeId" in a layer's serialized
                         content names a scheme Id defined by a kind:theme layer's
                         files/System/Styles/ColorSchemes/*.json, compared case-sensitively
@@ -944,6 +947,14 @@ try {
     . (Join-Path $PSScriptRoot 'Pipelines.ps1')
     foreach ($r in @(Test-PipelineItem -RepoRoot $RepoRoot)) { & $log $r.ok $r.msg }
 } catch { & $log $false "pipeline items: $($_.Exception.Message)" }
+
+# 21. Edition release versions (tools/ci/EditionRelease.ps1, #220): once editions/<name>/<version> is tagged,
+# editions/<name>.json is the file that tag holds; a changed edition needs a new version in Bacpac.ps1.
+try {
+    . (Join-Path $PSScriptRoot 'Bacpac.ps1')
+    . (Join-Path $PSScriptRoot 'EditionRelease.ps1')
+    foreach ($r in @(Test-EditionReleaseVersion -RepoRoot $RepoRoot -EditionVersion (Get-EditionReleaseVersion))) { & $log $r.ok $r.msg }
+} catch { & $log $false "edition release versions: $($_.Exception.Message)" }
 
 Write-Host ""
 if ($fail.Count -eq 0) {

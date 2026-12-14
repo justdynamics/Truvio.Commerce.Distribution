@@ -192,7 +192,16 @@ foreach ($ef in (Get-ChildItem (Join-Path $RepoRoot 'editions') -File -Filter '*
     if ($release) {
         if ($release -notmatch "^editions/$([regex]::Escape($name))/(?<v>[0-9]+\.[0-9]+\.[0-9]+\S*)$") { throw "gateProven.releases.$name.tag '$release' is not editions/$name/<semver>." }
         $ver = $Matches['v']
-        if ($editionVersion.ContainsKey($name) -and "$($editionVersion[$name])" -ne $ver) {
+        $mapVer = if ($editionVersion.ContainsKey($name)) { "$($editionVersion[$name])" } else { '' }
+        $mapNum = $null; $relNum = $null
+        if ($mapVer -and [version]::TryParse(($mapVer -replace '[-+].*$', ''), [ref]$mapNum) -and
+            [version]::TryParse(($ver -replace '[-+].*$', ''), [ref]$relNum) -and $mapNum -gt $relNum) {
+            # A raised edition version waits for its proof (#220): the merge that raises it is not yet proven, so
+            # the new tag is not cut and the old one stands; the next restamp proves the new release and tags it.
+            $skipped += "editions/$name/$mapVer (raised from $ver, not proven yet: the next reprove proves and tags it)"
+            continue
+        }
+        if ($mapVer -and $mapVer -ne $ver) {
             # Said on stdout before the throw: the error rendering differs between Windows and Linux hosts.
             Write-Output "# REFUSED edition ${name}: gateProven.releases names $release, Get-EditionReleaseVersion says $($editionVersion[$name]); no tag is cut on a mismatch."
             throw "edition ${name}: gateProven.releases names $release but tools/ci/Bacpac.ps1 Get-EditionReleaseVersion says $($editionVersion[$name]). Prove that release (the record's proven line) or set the version it proved; no tag is cut on a mismatch."
