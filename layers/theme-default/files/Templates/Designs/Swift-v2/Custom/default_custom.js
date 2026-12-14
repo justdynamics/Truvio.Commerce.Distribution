@@ -197,10 +197,234 @@
         }).observe(main, { childList: true, subtree: true });
     }
 
+    /* ----------------------------------------------------------------------
+     * THE VARIANT PICK. Picking an option on a product page changes the parts
+     * of the page that differ and leaves the rest alone.
+     *
+     * WHAT SWIFT DOES. A completed selection posts the selector's form and puts
+     * the answer in place of everything inside #content. Every picture on the
+     * page is a new element and paints again, and the related products list,
+     * which a script in the answer loads, is emptied and fetched a second time.
+     * Where the server needs more than 200 ms, each of the two requests also
+     * lays a dark veil with a spinner over the whole screen. The visitor sees
+     * the screen flash twice for a price that changed.
+     *
+     * WHAT THIS DOES. The answer is the same page: rows of columns
+     * ([data-swift-gridcolumn], one per paragraph or product component). This
+     * keeps, per innermost column, the HTML the server last sent, compares the
+     * answer column by column (paired by paragraph id and type) and replaces
+     * only a column whose HTML is different, running its scripts the way Swift
+     * does. A script that stands between the columns runs again when
+     * its text is different (the data layer's "view_item" names the variant).
+     * A column the server sent unchanged keeps its elements: its pictures stay
+     * painted and a list it loaded stays loaded, so no second request goes
+     * out. The veil is block #39's rule in default_custom.css.
+     *
+     * WHEN IT STEPS ASIDE. It handles the selector's own whole-page update and
+     * nothing else (a selector in a dialog names its own target). When the
+     * page around the columns is different in the answer, when a column cannot
+     * be paired, or when the content was replaced by something else since the
+     * last answer, it does nothing and Swift swaps the whole content as before;
+     * the answer then becomes the new reference. Stepping aside is always
+     * right: it is the stock behaviour.
+     *
+     * Swift's events are kept: "updated" still reaches the selector (the
+     * address bar and the option states follow it), and "swapped" is sent
+     * after the change, as Swift sends it.
+     * -------------------------------------------------------------------- */
+    function variantPick() {
+        var content = document.getElementById("content");
+        if (!content || !window.CustomEvent || !content.querySelector("form.js-variant-selector")) { return; }
+
+        /* What the page holds, as the server last sent it: the innermost
+         * columns on the page and the HTML each came with, the page around
+         * them, and the scripts that stand between them with their text. */
+        var columns = [];
+        var columnHtml = [];
+        var around = null;
+        var scripts = [];
+        var scriptText = [];
+        var awaited = null;           /* an answer Swift is swapping in whole: the next reference */
+
+        /* The innermost columns. A product page is one column (the catalogue
+         * app) that holds the product's own rows and columns, so the outer
+         * ones would be the whole page again. Only in the server's HTML: once a
+         * list has loaded into a column, that column holds the list's own
+         * columns, which is why the page side is remembered and not searched. */
+        function innermost(el) {
+            return el.nodeType === 1 && el.hasAttribute("data-swift-gridcolumn") && !el.querySelector("[data-swift-gridcolumn]");
+        }
+
+        function columnsOf(root) {
+            return Array.prototype.filter.call(root.querySelectorAll("[data-swift-gridcolumn]"), innermost);
+        }
+
+        function inside(node, list) {
+            return list.some(function (column) { return column.contains(node); });
+        }
+
+        /* The scripts that stand between the columns, in the page's order. The
+         * product page has one that reports the viewed variant to the data
+         * layer, so its text is different in every answer. */
+        function scriptsOf(root, list) {
+            return Array.prototype.filter.call(root.querySelectorAll("script"), function (script) {
+                return !inside(script, list);
+            });
+        }
+
+        function same(a, b) {
+            return a.getAttribute("id") === b.getAttribute("id") &&
+                a.getAttribute("data-dw-itemtype") === b.getAttribute("data-dw-itemtype");
+        }
+
+        function fresh(from) {
+            var script = document.createElement("script");
+            script.textContent = from.textContent;
+            Array.prototype.forEach.call(from.attributes, function (attribute) {
+                script.setAttribute(attribute.name, attribute.value);
+            });
+            return script;
+        }
+
+        /* Everything but the insides of those columns and the text of the
+         * scripts, without the white space between elements, built in a
+         * document that loads nothing, so a copied picture is not requested. */
+        function aroundOf(root, list) {
+            var inert = document.implementation.createHTMLDocument("");
+            var box = inert.createElement("div");
+            (function copy(from, to) {
+                for (var node = from.firstChild; node; node = node.nextSibling) {
+                    if (node.nodeType === 3 && !node.nodeValue.trim()) { continue; }
+                    var twin = inert.importNode(node, false);
+                    to.appendChild(twin);
+                    if (node.nodeType === 1 && node.nodeName !== "SCRIPT" && list.indexOf(node) < 0) { copy(node, twin); }
+                }
+            })(root, box);
+            return box.innerHTML;
+        }
+
+        function parse(html) {
+            var template = document.createElement("template");
+            template.innerHTML = html;
+            return template.content;
+        }
+
+        function read(root) {
+            var list = columnsOf(root);
+            var loose = scriptsOf(root, list);
+            return {
+                columns: list,
+                html: list.map(function (column) { return column.innerHTML; }),
+                around: aroundOf(root, list),
+                scripts: loose,
+                text: loose.map(function (script) { return script.textContent; })
+            };
+        }
+
+        /* The page side of a reading: the columns and scripts now on the page,
+         * with the server's HTML and text for them. */
+        function hold(page, served) {
+            columns = page.columns;
+            scripts = page.scripts;
+            columnHtml = served.html;
+            scriptText = served.text;
+            around = served.around;
+        }
+
+        /* A script that arrived as text does not run. Swift makes each one again
+         * after its swap; this does the same, for the replaced column only. */
+        function runScripts(root) {
+            Array.prototype.forEach.call(root.querySelectorAll("script"), function (old) {
+                if (old.src) {
+                    var linked = document.createElement("script");
+                    linked.src = old.src;
+                    document.head.appendChild(linked);
+                    return;
+                }
+                old.parentNode.replaceChild(fresh(old), old);
+            });
+        }
+
+        var first = read(content);
+        hold(first, first);
+
+        /* Capture on the document: Swift sends "updated" to the document and
+         * then to the element that asked, without bubbling. The second one is
+         * the one that says who asked, and cancelling it holds Swift's swap. */
+        document.addEventListener("updated.swift.pageupdater", function (event) {
+            var asker = event.target;
+            if (!asker || asker === document || !asker.matches || !asker.matches("form.js-variant-selector")) { return; }
+            if (asker.getAttribute("data-response-target-element") || event.defaultPrevented) { return; }
+
+            var html = event.detail ? event.detail.html : null;
+            var live = document.getElementById("content");
+            if (typeof html !== "string" || !live) { return; }
+
+            var answer = read(parse(html));
+            var paired = answer.columns.length > 0 &&
+                answer.columns.length === columns.length &&
+                answer.scripts.length === scripts.length &&
+                answer.around === around &&
+                columns.every(function (column, i) { return live.contains(column) && same(column, answer.columns[i]); }) &&
+                scripts.every(function (script) { return live.contains(script); });
+            if (!paired) {
+                awaited = { html: html, answer: answer };
+                return;
+            }
+
+            event.preventDefault();
+            var veil = document.getElementById("overlay");
+            if (veil && veil.parentNode) { veil.parentNode.removeChild(veil); }
+
+            columns.forEach(function (column, i) {
+                var next = answer.html[i];
+                if (columnHtml[i] === next) { return; }
+                column.innerHTML = next;
+                columnHtml[i] = next;
+                runScripts(column);
+            });
+
+            /* A script between the columns runs again when its text is new: the
+             * data layer hears of the variant now on the page, once. */
+            answer.scripts.forEach(function (script, i) {
+                if (scriptText[i] === answer.text[i] || script.src) { return; }
+                var again = fresh(script);
+                scripts[i].parentNode.replaceChild(again, scripts[i]);
+                scripts[i] = again;
+                scriptText[i] = answer.text[i];
+            });
+
+            var swapped = new CustomEvent("swapped.swift.pageupdater", {
+                cancelable: true,
+                detail: { formData: event.detail.formData, html: html }
+            });
+            document.dispatchEvent(swapped);
+            asker.dispatchEvent(swapped);
+        }, true);
+
+        /* After a swap, Swift's or the one above: an answer Swift swapped in
+         * whole becomes the reference, read from the page right after the swap,
+         * before a list in it has loaded; and the anchor strip, which the server
+         * may have sent without its links, is filled again. */
+        document.addEventListener("swapped.swift.pageupdater", function (event) {
+            var pending = awaited;
+            awaited = null;
+            var live = document.getElementById("content");
+            if (pending && live && event.detail && event.detail.html === pending.html) {
+                var page = read(live);
+                if (page.columns.length === pending.answer.columns.length &&
+                    page.scripts.length === pending.answer.scripts.length) {
+                    hold(page, pending.answer);
+                }
+            }
+            anchorStrip();
+        });
+    }
     function run() {
         anchorStrip();
         priceNotice();
         watchLists();
+        variantPick();
     }
 
     if (document.readyState === "loading") {

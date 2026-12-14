@@ -1,5 +1,45 @@
 ﻿# theme-default changelog
 
+## 2.13.0 (2026-12-14)
+
+**MINOR. Picking a variant no longer flashes the screen, and an option that does not go with
+the others picked can be read.** Both were stock Swift 2.5.0 behaviour, on every demo with
+variants.
+
+Measured before, on the sample catalogue's Truvio Bundle Kit 41 (two groups, Swift 2.5.0,
+DW 10.30.10), every pick of an option:
+
+- two requests, one after the other: the selector's whole-page answer, then the related products
+  list, which a script in that answer loads again;
+- all of `#content` replaced, so every picture on the page painted again (8 loads) and the jump
+  strip lost its links;
+- with an answer slower than 200 ms, a half-black veil with a spinner over the whole screen,
+  twice;
+- an option in no combination with the options picked elsewhere shown at 20% opacity under a red
+  bar: the words cannot be read, yet a click on it works.
+
+Now:
+
+- `default_custom.js`, the variant pick: when the selector's answer arrives, it is compared with
+  what the server last sent, innermost column by innermost column (paired by paragraph id and
+  type), and only a column whose HTML differs is replaced, its scripts run as Swift runs them. A
+  script between the columns (the data layer's `view_item`) runs again when its text is new.
+  Swift's `swapped` event is still sent. Where the page around the columns differs, or a column
+  cannot be paired, it steps aside and Swift swaps the whole content as before. Measured after:
+  one request per pick, no picture painted again on a switch, the related list and the jump links
+  kept; the price, the item number, the address bar, the selector and the add-to-cart form follow
+  the pick (signed in: $39.60 to $49.50, `VariantId` the new one).
+- `default_custom.css` block #39, 3a: an unavailable option keeps its words in the muted ink
+  inside a dashed edge, at full opacity, with no red bar; on hover it takes the body ink. A colour
+  or picture option keeps half its strength and gets one diagonal line (dark with a white rim, so
+  it shows on any colour). A dropdown option is grey.
+- `default_custom.css` block #39, 3b: the veil of a variant pick and of the related products list
+  paints nothing (no dark layer, no spinner). For a pick it still takes the clicks until the answer
+  is there, so the old variant cannot go into the cart, with the busy pointer, and the price dims to
+  45%.
+
+Not gate-proven yet: an edition with the default theme needs a re-prove on this version.
+
 ## 2.12.0 (2026-12-03)
 
 **MINOR. The list row's specifications (Foundry #1765 step 5, owner ruling
