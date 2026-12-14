@@ -1,5 +1,34 @@
 ﻿# Changelog — surface-swift
 
+## 1.24.0 (2026-12-13)
+
+**MINOR. Stock on the product page for every product a buyer can order, and no related list for a
+product without related products.** Two standard functions demos had to add by hand (Workbench
+standard functions `product-stock-status` and `related-products`, owner ruling
+`compaction-standard-functions-2026-12-08`).
+
+- New overlay file `Templates/Designs/Swift-v2/Paragraph/Swift-v2_ProductStock.cshtml`, an override of
+  the stock Swift 2.5.0 file with three edits. It renders for a bundle (`ProductType.Bom`) as well as a
+  stock product; stock rendered nothing for a bundle. It renders for a product marked never out of
+  stock; stock rendered nothing for one, even with a level. Such a product at zero reads
+  "Available to order" (translatable) in the in-stock colour, with "Expected in stock" and the date when
+  it has a future expected delivery. Measured on the sample store: Bundle Kit 42 reads "12 In stock",
+  Bundle Kit 43 and Stock Item 08 read "Available to order, Expected in stock: 12/27/2026"; both read
+  nothing before. A stocked product reads as before. The list card uses the same paragraph, so a
+  bundle's row shows its stock as well.
+- New overlay file `Templates/Designs/Swift-v2/Paragraph/Swift-v2_RelatedProductsList.cshtml`, an
+  override of the stock Swift 2.5.0 file. For a product without related products stock posts an empty
+  `ProductvariantId` to the list service, which reads it as no filter, so the product page listed any
+  products under "Related products" ("6 out of 97"). The override renders nothing for that case (the
+  editor placeholder of the visual editor stays); the theme's jump strip then leaves out its Related
+  products link. Every sample product has related products, so the sample store looks the same; a
+  customer data layer (`tools/sample-data`) relates only the products its data file relates.
+- `tools/flows/product-functions.json`: five behaviour checks (bundle stock, available to order at zero,
+  a stocked product, a product with and one without related products), played with
+  `Invoke-StorefrontFlows.ps1 -FlowFile`, which takes `-Values` for a `{{name}}` placeholder and skips a
+  flow whose value is missing. `tools/ci/tests/SurfaceSwiftProductPage.Tests.ps1` keeps both fixes when
+  the layer is re-based.
+
 ## 1.23.0 (2026-12-09)
 
 **MINOR. A product list row shows two or three specifications in place of the description (Foundry
