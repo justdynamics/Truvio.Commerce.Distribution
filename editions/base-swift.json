@@ -1,6 +1,6 @@
 {
   "name": "base-swift",
-  "from": "base@4.7.0",
+  "from": "base@4.7.1",
   "add": [],
   "surfaces": [
     "surface-swift@1.24.0"
