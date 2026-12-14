@@ -133,7 +133,6 @@ function Write-SerializedChanges {
         }
     )
     $lines | Set-Content -LiteralPath $md -Encoding utf8NoBOM
-    if ($env:TF_BUILD -eq 'True') { Write-Host "##vso[task.uploadsummary]$md" }
     Add-DeployRow $Report 'serialized-changes' 'PASS' "$($changes.Count) serialized changes for $id. See serialized-changes.md."
     if ($existing -and $existing.pending) {
         throw "Unknown outcome for '$($existing.pending)' in '$id'. Verify the target and reconcile before resuming."

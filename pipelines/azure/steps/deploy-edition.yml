@@ -110,7 +110,16 @@ steps:
           if ($solutionPath) { $arguments['SolutionRoot'] = (Join-Path (Join-Path $workspace 'solution') $solutionPath) }
           if ('${{ parameters.strict }}' -ne 'True') { $arguments['NonStrict'] = $true }
           & (Join-Path $workspace 'distribution/pipelines/core/Deploy-Edition.ps1') @arguments
-          exit $LASTEXITCODE
+          $code = $LASTEXITCODE
+          # The agent reads a summary asynchronously. Give it an immutable plan copy,
+          # separate from the report the review and content steps refresh.
+          $preview = Join-Path $arguments.WorkDir 'serialized-changes.md'
+          if ($arguments.RunName -eq 'plan' -and (Test-Path -LiteralPath $preview)) {
+            $summary = Join-Path $arguments.WorkDir 'serialized-plan.md'
+            Copy-Item -LiteralPath $preview -Destination $summary
+            Write-Host "##vso[task.uploadsummary]$summary"
+          }
+          exit $code
         displayName: ${{ run.title }}
         env:
           DW_API_KEY: $(DW_API_KEY)
