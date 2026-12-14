@@ -153,10 +153,18 @@ Describe 'print-release-tags: edition tags come from gateProven.releases' {
         $out = (& pwsh -NoProfile -File (Join-Path $d 'tools/ci/print-release-tags.ps1') -RepoRoot $d 2>&1 | ForEach-Object { "$_" }) -join "`n"
         $out | Should -Match "git tag -a 'editions/swift-demo/5\.4\.1'"
     }
-    It 'refuses when the release version map disagrees with the proven release' {
-        $d = New-TagTree -ReleaseTag 'editions/swift-demo/5.4.1' -MapVersion '5.5.0'
+    It 'refuses when the release version map is behind the proven release' {
+        $d = New-TagTree -ReleaseTag 'editions/swift-demo/5.4.1' -MapVersion '5.4.0'
         $out = (& pwsh -NoProfile -File (Join-Path $d 'tools/ci/print-release-tags.ps1') -RepoRoot $d 2>&1 | ForEach-Object { "$_" }) -join "`n"
         $out | Should -Match 'no tag is cut on a mismatch'
         $out | Should -Not -Match "git tag -a 'editions/swift-demo"
+    }
+    It 'cuts no edition tag and does not fail while a raised version waits for its proof (#220)' {
+        $d = New-TagTree -ReleaseTag 'editions/swift-demo/5.4.1' -MapVersion '5.5.0'
+        $out = (& pwsh -NoProfile -File (Join-Path $d 'tools/ci/print-release-tags.ps1') -RepoRoot $d 2>&1 | ForEach-Object { "$_" }) -join "`n"
+        $LASTEXITCODE | Should -Be 0
+        $out | Should -Match 'editions/swift-demo/5\.5\.0 \(raised from 5\.4\.1, not proven yet'
+        $out | Should -Not -Match "git tag -a 'editions/swift-demo"
+        $out | Should -Not -Match 'no tag is cut on a mismatch'
     }
 }

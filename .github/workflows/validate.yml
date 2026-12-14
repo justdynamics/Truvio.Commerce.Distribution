@@ -56,6 +56,11 @@ jobs:
       - name: Fetch the pipeline item tags
         shell: bash
         run: git fetch --no-tags --depth=1 origin '+refs/tags/pipelines/*:refs/tags/pipelines/*' || true
+      # A released edition is not changed without a new version (validator check 21, #220): the check
+      # compares editions/<name>.json with the file at its tag, so the edition tags must be here too.
+      - name: Fetch the edition release tags
+        shell: bash
+        run: git fetch --no-tags --depth=1 origin '+refs/tags/editions/*:refs/tags/editions/*' || true
 
       - name: Validate distribution contract (schema, edition refs, base contract, version spine + floor rule, protected strings, SPEC-06, INDEX.json + gateProven + provenTree proof key + retired tombstones)
         shell: pwsh
