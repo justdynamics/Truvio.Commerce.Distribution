@@ -362,6 +362,28 @@
   ],
   "bacpacs": {
     "_comment": "Databases published as GitHub Release assets (Foundry #1422, owner ruling vnext-bacpac-artifacts). Written by the Foundry from the proving runs; shape layers/bacpacs.schema.json, rules tools/ci/Bacpac.ps1, how to restore and the first-login state: CONTRIBUTING.md, 'Bacpac release assets'. No entry means the deserialize is the path.",
+    "blank": {
+      "dwVersion": "10.30.11",
+      "tag": "databases/blank/10.30.11",
+      "asset": "blank-dw-10.30.11.bacpac",
+      "sha256": "f05625c3e336623459cc764c63ced7edccc380270c3af78afbf90e3a72110faf",
+      "sizeBytes": 120662,
+      "tables": 392,
+      "gateRunId": "20261215-074534",
+      "deliveryRunId": "20261215-074059",
+      "provedWith": "swift-demo 5.6.0 delivered onto the database restored from this file, on scratch-blank-proof-10-30-11.mydwsite4.com (R1-NET10), nothing blocking",
+      "scrubCheck": {
+        "verdict": "CLEAN",
+        "tool": "Foundry tools/bacpac/Test-BacpacScrub.ps1 (Foundry #1431)",
+        "knownSecrets": 18,
+        "secretNamedTables": 15,
+        "secretNamedColumns": 84
+      },
+      "releaseNotes": {
+        "schema": "release-notes/v1",
+        "previousTag": "databases/blank/10.30.10"
+      }
+    },
     "editions": {}
   }
 }
