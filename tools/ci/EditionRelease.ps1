@@ -13,6 +13,9 @@ function Test-EditionReleaseVersion {
       * when the tag editions/<name>/<version> is present in this clone, editions/<name>.json equals the
         file at that tag. A difference means the edition changed without a new release version.
     A tag that is not in the clone (a new version, or a shallow clone without tags) is not checked here.
+    A demo view is not checked: the Foundry writes demo-local.json at the root of the temporary copy it builds
+    for one customer demo, which holds that demo's edition only and releases nothing (Foundry #1941). The file
+    has to name the tool that wrote it; any other tree, this repository included, gets every check.
     #>
     param(
         [Parameter(Mandatory)][string]$RepoRoot,
@@ -20,6 +23,14 @@ function Test-EditionReleaseVersion {
     )
     $rows = [System.Collections.Generic.List[object]]::new()
     $add = { param($ok, $msg) $rows.Add([pscustomobject]@{ ok = [bool]$ok; msg = "$msg" }) }
+    $marker = Join-Path $RepoRoot 'demo-local.json'
+    if (Test-Path -LiteralPath $marker -PathType Leaf) {
+        $by = try { "$((Get-Content -LiteralPath $marker -Raw -Encoding utf8 | ConvertFrom-Json).createdBy)" } catch { '' }
+        if ($by -eq 'tools/vm/New-DemoSite.ps1') {
+            & $add $true 'a demo view (demo-local.json by tools/vm/New-DemoSite.ps1) releases no edition: release versions are checked in the repository it was copied from'
+            return $rows.ToArray()
+        }
+    }
     foreach ($name in @($EditionVersion.Keys | Sort-Object)) {
         $ver = "$($EditionVersion[$name])"
         $rel = "editions/$name.json"
