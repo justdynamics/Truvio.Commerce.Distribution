@@ -12,7 +12,7 @@ function Test-EditionReleaseVersion {
       * every edition named in Get-EditionReleaseVersion has an editions/<name>.json;
       * when the tag editions/<name>/<version> is present in this clone, editions/<name>.json equals the
         file at that tag. A difference means the edition changed without a new release version.
-    A tag that is not in the clone (a new version, or a shallow clone without tags) is not checked here.
+    A tag that is not in the clone (a new version, or a shallow clone without tags) gives a row that says so.
     A demo view is not checked: the Foundry writes demo-local.json at the root of the temporary copy it builds
     for one customer demo, which holds that demo's edition only and releases nothing (Foundry #1941). The file
     has to name the tool that wrote it; any other tree, this repository included, gets every check.
@@ -40,7 +40,7 @@ function Test-EditionReleaseVersion {
         }
         $tag = "editions/$name/$ver"
         $tagCommit = "$(& git -C $RepoRoot rev-parse -q --verify "refs/tags/$tag^{commit}" 2>$null)".Trim()
-        if (-not $tagCommit) { continue }
+        if (-not $tagCommit) { & $add $true "$rel is not compared: tag $tag is not in this clone (a new version, or a clone without tags)"; continue }
         & git -C $RepoRoot diff --quiet $tagCommit -- $rel 2>$null
         $same = ($LASTEXITCODE -eq 0)
         & $add $same "$rel equals the file of its released tag $tag$(if (-not $same) { ': the edition changed since that release, so raise its version in tools/ci/Bacpac.ps1 Get-EditionReleaseVersion' })"
