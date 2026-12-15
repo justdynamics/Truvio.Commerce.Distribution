@@ -1,5 +1,32 @@
 ﻿# Changelog — base
 
+## 4.7.1
+
+### The tax word per language (owner request, 2026-12-14)
+
+A United States shop read "Incl. VAT" on prices, in the cart and at checkout, and a Dutch or German
+shop read the English key. The cause is the Swift release's own
+`Templates/Designs/Swift-v2/Translations.xml`: on its tax keys it says VAT for `en-US` and carries
+no value at all for most languages. No layer can ship that file, because it is a Swift release file
+and an overlay would freeze the release's other 2,000 keys.
+
+`base.contract.json` gains `deliveryTarget.hostFiles.translations`: `file` names the Swift file and
+`required` lists `{ key, values: { culture: text } }` for the release's 20 tax keys in 21 cultures.
+United States and Canada read tax (`Tax`, `Incl. tax`, `Total incl. tax`), Australia and New Zealand
+GST, the other English cultures VAT, Dutch BTW, Danish and Swedish moms, Norwegian mva, German
+MwSt., French TTC and HT, Spanish, Italian and Portuguese IVA, Finnish ALV. The first four keys
+(`VAT`, `Incl. VAT`, `Excl. VAT`, `Total incl. VAT`) are the ones the Swift 2.5.0 templates render.
+
+Every delivery writes the values after the Swift release Files are in place: the Foundry on a blank
+build, on a Swift release roll and on a standing host, and the dw-demo-base scripted build. A roll
+matters most: its merge takes the release's value for a key the release carries, so a wording fixed
+by hand on a site was lost at the next roll. The delivery pipelines (`pipelines/core`) do not write
+them yet.
+
+`tools/ci/Validate-Distribution.ps1` check 16 covers the block: the file name, unique keys, a text
+for every culture, and the same cultures on every key.
+
+No row and no file changes; contract 3.8.0. The layer version moves because the contract is part of the layer's tree. Every edition pins `base@4.7.1`. Not gate-proven: every edition needs a re-prove on this version.
 ## 4.7.0
 
 ### Customer pickup lists its pick-up points (Foundry #1704, owner ruling `sample-pickup-points-yes-2026-12-03`)

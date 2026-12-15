@@ -95,6 +95,9 @@ Checks (all fail-closed; any failure -> exit 1):
                         no layer ships a row id listed in deliveryTarget.retiredIds, as the row or
                         as a reference column holding it (ids the Distribution retired in favour of
                         the wizard's own row, e.g. EcomDetailsGroup 100110 for Images group 1).
+                        hostFiles.translations, when present, names the Swift Translations.xml,
+                        unique keys and a text for the same cultures on every key (the tax word
+                        per language every delivery writes).
  17. Bacpac register - (Foundry #1422) layers/INDEX.json `bacpacs` (optional) validates vs
                         layers/bacpacs.schema.json, and every entry is bound to what it was built
                         from (tools/ci/Bacpac.ps1): an edition entry's editionVersion equals the
@@ -561,6 +564,33 @@ if ($contract -and $contract.PSObject.Properties.Name -contains 'deliveryTarget'
     $sr = $dt.hostFiles.swiftRelease
     & $log ($sr -and "$($sr.tag)" -eq "$($contract.compat.swift.tag)" -and "$($sr.sha256)" -match '^[0-9a-f]{64}$' -and "$($sr.asset)" -ne '') ("base contract deliveryTarget.hostFiles.swiftRelease names tag, asset and sha256, and its tag " +
         "('$($sr.tag)') equals compat.swift.tag ('$($contract.compat.swift.tag)')")
+    # hostFiles.translations (optional): the words every delivery writes into the Swift release's Translations.xml
+    # (the tax word per language). Every key carries the same cultures, so no language reads half the release's
+    # wording and half the contract's.
+    if ($dt.hostFiles.PSObject.Properties.Name -contains 'translations') {
+        $tr = $dt.hostFiles.translations
+        $trBad = [System.Collections.Generic.List[string]]::new()
+        if ("$($tr.file)" -cne 'Templates/Designs/Swift-v2/Translations.xml') { $trBad.Add("file is '$($tr.file)'") }
+        $trReq = @($tr.required | Where-Object { $null -ne $_ })
+        if ($trReq.Count -eq 0) { $trBad.Add('required is empty') }
+        $trKeys = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+        $trCultures = $null
+        foreach ($e in $trReq) {
+            if ($e.key -isnot [string] -or $e.key -eq '') { $trBad.Add('an entry has no key'); continue }
+            if (-not $trKeys.Add($e.key)) { $trBad.Add("key '$($e.key)' is listed twice") }
+            $vals = @(if ($e.values) { $e.values.PSObject.Properties })
+            if ($vals.Count -eq 0) { $trBad.Add("key '$($e.key)' has no values"); continue }
+            foreach ($v in $vals) {
+                if ($v.Name -cnotmatch '^[a-z]{2,3}-[A-Z]{2}$') { $trBad.Add("key '$($e.key)' names the culture '$($v.Name)'") }
+                if ($v.Value -isnot [string] -or $v.Value.Trim() -eq '') { $trBad.Add("key '$($e.key)' has no text for $($v.Name)") }
+            }
+            $these = (@($vals | ForEach-Object Name | Sort-Object) -join ',')
+            if ($null -eq $trCultures) { $trCultures = $these }
+            elseif ($these -cne $trCultures) { $trBad.Add("key '$($e.key)' carries other cultures than the first key") }
+        }
+        & $log ($trBad.Count -eq 0) ("base contract deliveryTarget.hostFiles.translations names the Swift Translations.xml, unique keys and a text for the same cultures on every key " +
+            "($($trReq.Count) key(s), $(if ($trCultures) { @($trCultures -split ',').Count } else { 0 }) culture(s))$(if ($trBad.Count) { ': ' + (($trBad | Select-Object -First 10) -join '; ') })")
+    }
     $retired = @{}
     if ($dt.retiredColumns) {
         foreach ($p in $dt.retiredColumns.PSObject.Properties) {

@@ -36,9 +36,9 @@ Get-ReleaseNotesExemptTag (empty now) is left as it is. Functions only.
 # the bacpac register alike.
 function Get-EditionReleaseVersion {
     return @{
-        'swift-demo'    = '5.6.0'
-        'headless-demo' = '3.5.0'
-        'dap-portal'    = '2.6.0'
+        'swift-demo'    = '5.6.1'
+        'headless-demo' = '3.5.1'
+        'dap-portal'    = '2.6.1'
     }
 }
 
