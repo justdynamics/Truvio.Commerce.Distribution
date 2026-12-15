@@ -1,12 +1,12 @@
 {
   "_comment": "Machine-readable layer index for Truvio.Commerce.Distribution (P3, RUN-VERSION-CURRENCY T3-01..T3-04). SOURCE OF TRUTH for what layers exist, their kind/version/status, and what a retired name was superseded by. Two consumers read it: (1) tools/ci/Validate-Distribution.ps1 regenerates the `layers` array from the live tree and diffs it clean (drift both directions FAILs), asserts `gateProven` is present, and rejects any edition ref or living-doc mention of a name absent from `layers` (a retired hit names its successor); (2) the DemoAgent currency preflight (Invoke-DemoGate.ps1 `currency` leg) asserts this file parses + carries `gateProven`, and that every layer the demo consumed is live here (a retired hit -> 'retired -> use <supersededBy>'). UPDATE MECHANICS: the `layers` array is regenerated from the tree by Validate-Distribution.ps1 -RegenerateIndex (deterministic); `retired` tombstones are authored on layer retirement (release checklist, FOLLOWUP.md T4-02); `gateProven` is a PROJECTION of the editions record (solution truvio-editions, ruling std-q31-gateproven-from-record), written by the Foundry (tools/harness/Write-IndexGateProven.ps1) with the record extract beside it in layers/editions-record.json and checked by Validate-Distribution.ps1 check 14 -- never hand-authored as trusted. Consumers 'pin origin/main + assert INDEX.gateProven present' (D-CONSUME a). EDITIONS APPEAR IN gateProven.editions ONLY WHEN PROVEN: the map is projected from the proven (or legacy-proof) release lines of the record, so a newly specified edition (base-swift, added in the v5 phase-2 baseline release) is absent from it until its first PASS. An absent edition means unproven, never missing; hand-writing a run id there would fabricate an attestation, which is the one thing this file exists to prevent.",
   "gateProven": {
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "dw": {
       "ring": "R1-NET10",
       "ringNumber": 1,
       "ringSource": "symlink",
-      "version": "10.30.10"
+      "version": "10.30.11"
     },
     "apps": [
       {
@@ -28,53 +28,53 @@
     "skills": "v6.13.13",
     "skillsCommit": "9f82bf838453838016bbf438fe4843f8c156ff2c",
     "swiftVersion": "2.5.0",
-    "dwPlatformVersion": "10.30.10",
+    "dwPlatformVersion": "10.30.11",
     "source": {
       "solution": "truvio-editions",
       "record": "layers/editions-record.json",
       "ruling": "std-q31-gateproven-from-record"
     },
     "editions": {
-      "dap-portal": "20261214-140834",
-      "headless-demo": "20261214-141231",
-      "swift-demo": "20261214-140343"
+      "dap-portal": "20261215-184509",
+      "headless-demo": "20261215-185401",
+      "swift-demo": "20261215-183755"
     },
     "releases": {
       "dap-portal": {
-        "tag": "editions/dap-portal/2.6.0",
-        "runId": "20261214-140834",
+        "tag": "editions/dap-portal/2.6.1",
+        "runId": "20261215-184509",
         "host": "foundry-dap.mydwsite4.com",
-        "ts": "2026-12-14T14:10:44Z",
-        "resultsDigest": "sha256:841007a04636c29f9356d6ad14fb92b6a5804ea2093106feba5057752b707fa6",
+        "ts": "2026-12-15T18:49:12Z",
+        "resultsDigest": "sha256:aa5006b7d097df348ecd5056ed20809ffc2aa459bcb6068e403cae9ed5fb227d",
         "legacy": false
       },
       "headless-demo": {
-        "tag": "editions/headless-demo/3.5.0",
-        "runId": "20261214-141231",
+        "tag": "editions/headless-demo/3.5.1",
+        "runId": "20261215-185401",
         "host": "foundry-blank-dw10-iteration",
-        "ts": "2026-12-14T14:14:05Z",
-        "resultsDigest": "sha256:f6ef9cb215850af206fc1e9ce335c5c106dd19288db2c39ca310bf38cd5aedcc",
+        "ts": "2026-12-15T18:57:42Z",
+        "resultsDigest": "sha256:94792e24905f3a0211a63c5e6d26d63347075783e51c9bd4743ad20b1a5ce036",
         "legacy": false
       },
       "swift-demo": {
-        "tag": "editions/swift-demo/5.6.0",
-        "runId": "20261214-140343",
+        "tag": "editions/swift-demo/5.6.1",
+        "runId": "20261215-183755",
         "host": "foundry.mydwsite4.com",
-        "ts": "2026-12-14T14:06:33Z",
-        "resultsDigest": "sha256:8e9773ab847e5e10779caa782e93d659796607a4c29c6dcd699805535ad5eec4",
+        "ts": "2026-12-15T18:41:34Z",
+        "resultsDigest": "sha256:2716ca42d2490eadf03914c2eff90703f1a72df9606a7d92935fc7e604e3ac2f",
         "legacy": false
       }
     },
     "proofs": {
       "dap-portal": {
-        "runId": "20261214-140834",
-        "release": "editions/dap-portal/2.6.0",
-        "distributionCommit": "9f8f6d9c5c1414ec3c606f39ca665a382d9affa0",
+        "runId": "20261215-184509",
+        "release": "editions/dap-portal/2.6.1",
+        "distributionCommit": "ed88a625ef77b34a80dc49e76bb18153ec6cd495",
         "algorithm": "layer-tree/v1",
         "provenTree": {
           "base": {
-            "version": "4.7.0",
-            "hash": "sha256:8364ebeaa265b6f4b605ab7827d321f6c09603c2554396d23ef0432c98edcb8c"
+            "version": "4.7.1",
+            "hash": "sha256:6b43544d356f45d2461691c3417d1ff046f6539f34606d4d52909da8c8fa0e9f"
           },
           "sample-data": {
             "version": "6.9.0",
@@ -85,20 +85,20 @@
             "hash": "sha256:f0dadf1e0cd55dbf13f116ac96f23299340f54701600559d58504da04ccfa837"
           },
           "theme-default": {
-            "version": "2.12.0",
-            "hash": "sha256:a33ad1b8d799fa51866cecbf8c9dac7f1609d1918d81709c6aa964f87311bd9c"
+            "version": "2.13.0",
+            "hash": "sha256:065245a3ef37e9c4577f49b9ddf832434cab3a1e1659f503a5f8dca1290e0d31"
           }
         }
       },
       "headless-demo": {
-        "runId": "20261214-141231",
-        "release": "editions/headless-demo/3.5.0",
-        "distributionCommit": "9f8f6d9c5c1414ec3c606f39ca665a382d9affa0",
+        "runId": "20261215-185401",
+        "release": "editions/headless-demo/3.5.1",
+        "distributionCommit": "ed88a625ef77b34a80dc49e76bb18153ec6cd495",
         "algorithm": "layer-tree/v1",
         "provenTree": {
           "base": {
-            "version": "4.7.0",
-            "hash": "sha256:8364ebeaa265b6f4b605ab7827d321f6c09603c2554396d23ef0432c98edcb8c"
+            "version": "4.7.1",
+            "hash": "sha256:6b43544d356f45d2461691c3417d1ff046f6539f34606d4d52909da8c8fa0e9f"
           },
           "sample-data": {
             "version": "6.9.0",
@@ -111,14 +111,14 @@
         }
       },
       "swift-demo": {
-        "runId": "20261214-140343",
-        "release": "editions/swift-demo/5.6.0",
-        "distributionCommit": "9f8f6d9c5c1414ec3c606f39ca665a382d9affa0",
+        "runId": "20261215-183755",
+        "release": "editions/swift-demo/5.6.1",
+        "distributionCommit": "ed88a625ef77b34a80dc49e76bb18153ec6cd495",
         "algorithm": "layer-tree/v1",
         "provenTree": {
           "base": {
-            "version": "4.7.0",
-            "hash": "sha256:8364ebeaa265b6f4b605ab7827d321f6c09603c2554396d23ef0432c98edcb8c"
+            "version": "4.7.1",
+            "hash": "sha256:6b43544d356f45d2461691c3417d1ff046f6539f34606d4d52909da8c8fa0e9f"
           },
           "feature-b2b-comms": {
             "version": "1.1.2",
@@ -153,8 +153,8 @@
             "hash": "sha256:0a408677e72c28d788fc0e515abac93b281ab2fe032d99b5bd06229cc0dc8937"
           },
           "theme-default": {
-            "version": "2.12.0",
-            "hash": "sha256:a33ad1b8d799fa51866cecbf8c9dac7f1609d1918d81709c6aa964f87311bd9c"
+            "version": "2.13.0",
+            "hash": "sha256:065245a3ef37e9c4577f49b9ddf832434cab3a1e1659f503a5f8dca1290e0d31"
           }
         }
       }
@@ -362,28 +362,6 @@
   ],
   "bacpacs": {
     "_comment": "Databases published as GitHub Release assets (Foundry #1422, owner ruling vnext-bacpac-artifacts). Written by the Foundry from the proving runs; shape layers/bacpacs.schema.json, rules tools/ci/Bacpac.ps1, how to restore and the first-login state: CONTRIBUTING.md, 'Bacpac release assets'. No entry means the deserialize is the path.",
-    "blank": {
-      "dwVersion": "10.30.10",
-      "tag": "databases/blank/10.30.10",
-      "asset": "blank-dw-10.30.10.bacpac",
-      "sha256": "5f6be8523404d4011ba3f57ecdf0e1a55072b30c790e90a1de02d346be6b8f8e",
-      "sizeBytes": 120377,
-      "tables": 392,
-      "gateRunId": "20261209-074643",
-      "deliveryRunId": "20261209-074226",
-      "provedWith": "swift-demo 5.5.0 delivered onto the database restored from this file, on scratch-blank-proof-10-30-10.mydwsite4.com (R1-NET10), nothing blocking",
-      "scrubCheck": {
-        "verdict": "CLEAN",
-        "tool": "Foundry tools/bacpac/Test-BacpacScrub.ps1 (Foundry #1431)",
-        "knownSecrets": 18,
-        "secretNamedTables": 15,
-        "secretNamedColumns": 83
-      },
-      "releaseNotes": {
-        "schema": "release-notes/v1",
-        "previousTag": "databases/blank/10.30.9"
-      }
-    },
     "editions": {}
   }
 }
