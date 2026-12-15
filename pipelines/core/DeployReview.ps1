@@ -291,15 +291,25 @@ function ConvertTo-ReviewResidue {
 
 function Get-ReviewSerializerFloor { return $script:ReviewSerializerFloor }
 
+function Test-SerializerVersion {
+    param([string]$Version)
+    # The floor names the numeric release. The Distribution pins its beta packages.
+    $parsed = $null
+    if (-not [semver]::TryParse($Version, [ref]$parsed)) { return $false }
+    return $parsed -ge [semver]"$(Get-ReviewSerializerFloor)-beta"
+}
+
 function Get-DwAppVersion {
     <# The version of an installed app, read from its folder under /Files/System/AddIns/Installed; '' when it is not there. #>
     param([Parameter(Mandatory)][string]$HostUrl, [Parameter(Mandatory)][securestring]$ApiKey, [Parameter(Mandatory)][string]$Id)
     $q = "DirectoryPath=$([uri]::EscapeDataString('/Files/System/AddIns/Installed'))&IncludeFiles=false&Recursive=false"
     $r = Invoke-DwApi -HostUrl $HostUrl -Path "/Admin/Api/DirectoryAll?$q" -ApiKey $ApiKey -TimeoutSec 120
     try { $names = @($r.Json.model.directories | ForEach-Object { "$($_.name)" }) } catch { return '' }
-    $versions = @($names | Where-Object { $_ -like "$Id.*" -and $_.Substring($Id.Length + 1) -match '^\d+\.\d+' } | ForEach-Object { $_.Substring($Id.Length + 1) })
+    $versions = @($names | Where-Object { $_ -like "$Id.*" -and $_.Substring($Id.Length + 1) -match '^\d' } | ForEach-Object { $_.Substring($Id.Length + 1) })
     if ($versions.Count -eq 0) { return '' }
-    return ($versions | Sort-Object { [version](($_ -split '-')[0]) } | Select-Object -Last 1)
+    # The newest folder may not be the assembly the server loaded. Never guess.
+    if ($versions.Count -gt 1) { throw "Multiple installed versions of $Id. Verify the active installation before deployment." }
+    return $versions[0]
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -782,7 +792,8 @@ function Invoke-ReleaseReview {
         $serializer = Get-SerializerState -HostUrl $HostUrl -ApiKey $ApiKey -Report $Report
         $serializerVersion = if ($serializer.present) { Get-DwAppVersion -HostUrl $HostUrl -ApiKey $ApiKey -Id 'Truvio.Commerce.Serializer' } else { '' }
         if (-not $serializer.present) { $dryRunNote = 'the host has no Serializer yet, so this is its first delivery and there is nothing on it to compare' }
-        elseif ($serializerVersion -and (Compare-DwVersion (($serializerVersion -split '-')[0]) $script:ReviewSerializerFloor) -lt 0) {
+        elseif (!$serializerVersion) { throw 'Could not establish the installed Serializer version for release review.' }
+        elseif (!(Test-SerializerVersion $serializerVersion)) {
             # An older Serializer reports differences that are not there and does not know the header that keeps a
             # document. Such a host has no record from this version either; the apps stage brings the Serializer up.
             Add-DeployRow $Report 'review:serializer' 'WARN' "the host runs Truvio.Commerce.Serializer $serializerVersion; pages and tables are reviewed from $script:ReviewSerializerFloor on. The apps stage of a delivery installs the version the edition pins."

@@ -185,29 +185,34 @@ try {
         foreach ($app in @($plan.apps | Where-Object required)) {
             if ($app.id -ne 'Truvio.Commerce.Serializer') { Add-DeployRow $report "app:$($app.id)" 'SKIP' 'no presence check is known for this app; install it by hand'; continue }
             $state = Get-SerializerState -HostUrl $HostUrl -ApiKey $key -Report $report
+            $floor = "$(Get-ReviewSerializerFloor)-beta"
             if ($state.present) {
-                # The release review needs a Serializer whose dry run can be trusted and that can keep a document.
                 $installed = Get-DwAppVersion -HostUrl $HostUrl -ApiKey $key -Id $app.id
-                $floor = if ($Review -ne 'off') { Get-ReviewSerializerFloor } else { '' }
-                if (-not $installed -or -not $floor -or (Compare-DwVersion $installed $floor) -ge 0) {
-                    Add-DeployRow $report "app:$($app.id)" 'PASS' "already on the host$(if ($installed) { " (version $installed)" }); left as it is"; continue
+                if (!$installed) { throw 'The Serializer answers but its installed version could not be verified.' }
+                if (Test-SerializerVersion $installed) {
+                    Add-DeployRow $report "app:$($app.id)" 'PASS' "already on the host ($installed)"
+                    continue
                 }
-                if (-not (Install-DwApp -HostUrl $HostUrl -ApiKey $key -Report $report -Id $app.id -Version $app.version)) { Complete-Run }
-                if (-not (Invoke-HostRestart @restartArgs -Reason "load $($app.id) $($app.version)")) { Complete-Run }
-                $now = Get-DwAppVersion -HostUrl $HostUrl -ApiKey $key -Id $app.id
-                Add-DeployRow $report "app:$($app.id):upgraded" $(if ($now -and (Compare-DwVersion $now $floor) -ge 0) { 'PASS' } else { 'FAIL' }) "the host ran $installed; the release review needs $floor or later, so the version the edition pins was installed. The host now lists $now."
-                if (-not $now -or (Compare-DwVersion $now $floor) -lt 0) { Complete-Run }
-                continue
             }
+            # Keep the ownership guarantees even for -Review off. Refuse an unsafe
+            # pin before downloading an add-in or changing the installation.
+            if (!(Test-SerializerVersion $app.version)) { throw "The edition must pin Serializer $floor or later." }
             if (-not (Install-DwApp -HostUrl $HostUrl -ApiKey $key -Report $report -Id $app.id -Version $app.version)) { Complete-Run }
-            $state = Get-SerializerState -HostUrl $HostUrl -ApiKey $key -Report $report
-            if (-not $state.present) {
-                if (-not (Invoke-HostRestart @restartArgs -Reason "load $($app.id)")) { Complete-Run }
-                $state = Get-SerializerState -HostUrl $HostUrl -ApiKey $key -Report $report
+            if ($state.present -or !(Get-SerializerState -HostUrl $HostUrl -ApiKey $key -Report $report).present) {
+                if (-not (Invoke-HostRestart @restartArgs -Reason "load $($app.id) $($app.version)")) { Complete-Run }
             }
-            if (-not $state.present) { Add-DeployRow $report "app:$($app.id):loaded" 'FAIL' "installed, but SerializerSettings still answers HTTP $($state.code): the app did not load. Check that its version fits the host's Dynamicweb version."; Complete-Run }
-            Add-DeployRow $report "app:$($app.id):loaded" 'PASS' 'SerializerSettings answers HTTP 200'
+            $state = Get-SerializerState -HostUrl $HostUrl -ApiKey $key -Report $report
+            $now = Get-DwAppVersion -HostUrl $HostUrl -ApiKey $key -Id $app.id
+            if (!$state.present -or !(Test-SerializerVersion $now)) { throw "Could not verify a loaded Serializer at $floor or later after installation." }
+            Add-DeployRow $report "app:$($app.id):loaded" 'PASS' "SerializerSettings answers HTTP 200 and the host lists version $now"
         }
+    }
+
+    # A content-only job can skip the apps stage. Check before review can stage
+    # files and before the first content upload, including the configuration.
+    if (!$DryRun -and $Stage -contains 'content' -and $source) {
+        $units = @(Get-MergeUnit $source)
+        Assert-MergeSerializer -Units $units -HostUrl $HostUrl -ApiKey $key
     }
 
     # ---- review ----------------------------------------------------------------------------------
@@ -400,15 +405,6 @@ try {
                 $judge = Test-CommandResponse -Response $unzip -Verb 'PackageUnzip'
                 Add-DeployRow $report "content:stage:$m" $(if ($judge.ok) { 'PASS' } else { 'FAIL' }) "$($z.files) files, $($z.zipBytes) bytes zipped: $(Get-Short $judge.detail 300)"
                 if (-not $judge.ok) { Complete-Run }
-            }
-            $units = @(Get-MergeUnit $composition)
-            # An older Serializer may ignore an unknown scope and apply the complete
-            # tree on every call. Refuse a split unless the installed app supports it.
-            if ($units.Count -gt 1) {
-                $installed = Get-DwAppVersion -HostUrl $HostUrl -ApiKey $key -Id 'Truvio.Commerce.Serializer'
-                if (!$installed -or (Compare-DwVersion $installed '1.1.0-beta') -lt 0) {
-                    throw 'Scoped merges require a verified Serializer 1.1.0-beta or later. Run the apps stage first.'
-                }
             }
             $request = @{ HostUrl = $HostUrl; ApiKey = $key; Report = $report; Strict = $strict }
             Start-ContentDelivery $journal $inventory

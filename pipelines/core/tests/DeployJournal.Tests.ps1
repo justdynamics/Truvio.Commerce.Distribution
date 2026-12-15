@@ -118,3 +118,44 @@ Describe 'Composed merge granularity' {
         $units[0].table | Should -BeNullOrEmpty
     }
 }
+
+Describe 'Serializer protection for editor-owned content' {
+    BeforeEach {
+        $target = @{ HostUrl = 'https://shop.invalid'; ApiKey = (ConvertTo-SecureString 'dummy' -AsPlainText -Force) }
+        $linked = @(@{name='composition'; table=''})
+        $tables = @(@{name='sql/A'; table='A'}, @{name='sql/B'; table='B'})
+    }
+
+    It 'blocks linked content and multiple SQL scopes on <version>' -ForEach @(
+        @{version='1.0.8-beta'}, @{version='1.0.9-beta'}, @{version='1.1.0-alpha'}, @{version=''}, @{version='unreadable'}
+    ) {
+        Mock -ModuleName DeployCore Get-DwAppVersion { $version }
+        { Assert-MergeSerializer @target -Units $linked } | Should -Throw '*verified Serializer*'
+        { Assert-MergeSerializer @target -Units $tables } | Should -Throw '*verified Serializer*'
+    }
+
+    It 'allows a single verified <version> installation' -ForEach @(
+        @{version='1.1.0-beta'}, @{version='1.1.0'}, @{version='1.2.0-beta'}
+    ) {
+        Mock -ModuleName DeployCore Get-DwAppVersion { $version }
+        { Assert-MergeSerializer @target -Units $linked } | Should -Not -Throw
+        { Assert-MergeSerializer @target -Units $tables } | Should -Not -Throw
+    }
+
+    It 'refuses an ambiguous installation instead of trusting the newest folder' {
+        Mock -ModuleName DeployCore Invoke-DwApi {
+            @{Code=200; Json=@{model=@{directories=@(
+                @{name='Truvio.Commerce.Serializer.1.0.8-beta'},
+                @{name='Truvio.Commerce.Serializer.1.1.0-beta'}
+            )}}}
+        }
+        { Assert-MergeSerializer @target -Units $linked } | Should -Throw '*Multiple installed versions*'
+    }
+
+    It 'does not add an app lookup for an empty merge or a single SQL table' {
+        Mock -ModuleName DeployCore Invoke-DwApi { throw 'unexpected host request' }
+        Assert-MergeSerializer @target -Units @()
+        Assert-MergeSerializer @target -Units @($tables[0])
+        Should -Invoke -ModuleName DeployCore Invoke-DwApi -Times 0 -Exactly
+    }
+}

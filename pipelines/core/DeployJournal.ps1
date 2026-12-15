@@ -172,6 +172,17 @@ function Get-MergeUnit {
     }
 }
 
+function Assert-MergeSerializer {
+    param([array]$Units, [string]$HostUrl, [securestring]$ApiKey)
+    # A single SQL table needs no split. Linked content needs destination-wins
+    # paragraph fields and header preservation even when the review is disabled.
+    if (!$Units.Count -or ($Units.Count -eq 1 -and $Units[0].table)) { return }
+    $installed = Get-DwAppVersion -HostUrl $HostUrl -ApiKey $ApiKey -Id 'Truvio.Commerce.Serializer'
+    if (!(Test-SerializerVersion $installed)) {
+        throw "Linked content and multi-table merges require a verified Serializer $(Get-ReviewSerializerFloor)-beta or later. Run the apps stage first."
+    }
+}
+
 function Invoke-MergeUnit {
     param($Journal, $Unit, [hashtable]$Arguments)
     $record = $Journal.state.releases[$Journal.id]

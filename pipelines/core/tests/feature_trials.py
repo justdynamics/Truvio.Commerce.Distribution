@@ -27,6 +27,9 @@ release = ""
 
 
 class Target(BaseHTTPRequestHandler):
+    serializer = "1.1.0-beta"
+    posts = 0
+
     def log_message(self, *args):
         pass
 
@@ -40,13 +43,14 @@ class Target(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path.startswith("/Admin/Api/DirectoryAll?"):
-            return self.answer({"model":{"directories":[{"name":"Truvio.Commerce.Serializer.1.1.0-beta"}]}})
+            return self.answer({"model":{"directories":[{"name":f"Truvio.Commerce.Serializer.{self.serializer}"}]}})
         if self.path.endswith("/SerializerSettings"):
             return self.answer({"model": {"needsSetup": False}})
         self.answer({}, 404)
 
     def do_POST(self):
         global fail_table
+        Target.posts += 1
         uri = urlsplit(self.path)
         raw = self.rfile.read(int(self.headers["Content-Length"]))
         if uri.path.endswith("/Upload"):
@@ -202,6 +206,26 @@ def run(out):
                             "records":json.loads(json.dumps(records))})
             write(out/"observations.json",results)
             print(f"{release} passed: {sent}", flush=True)
+        # Regression for #226. A linked tree is only one unit, but older
+        # Serializers can overwrite the editor's title and heading. Even when
+        # review is off, reject it before the first POST (including Upload).
+        Target.serializer = "1.0.8-beta"
+        posts = Target.posts
+        entries.append({"providerType":"Content","areaId":1,"entryId":"content/area-1","files":[]})
+        write(unit/"merge-manifest.json", {"schemaVersion":2,"mode":"merge","complete":True,"entries":entries})
+        contract = dist/"layers/base/base.contract.json"
+        metadata = json.loads(contract.read_text())
+        metadata["compat"]["apps"] = [{"id":"Truvio.Commerce.Serializer","required":True,"min":Target.serializer}]
+        write(contract,metadata)
+        for stage, reason in [("content","require a verified Serializer"),("apps","must pin Serializer")]:
+            work = out/f"refused-{stage}"
+            result = subprocess.run(["pwsh","-NoProfile","-File",str(core/"Deploy-Edition.ps1"),"-Edition","trial",
+                                     "-HostUrl",url,"-SolutionRoot",str(solution),"-DistributionRoot",tmp,
+                                     "-Stage",stage,"-Review","off","-HostFiles","none","-MergeJournal",str(journal),
+                                     "-ReleaseId","refuse-legacy","-WorkDir",str(work)], env=env)
+            assert result.returncode == 1 and reason in (work/"deploy-report.json").read_text(encoding="utf8")
+            assert Target.posts == posts
+        print("Legacy Serializer blocked before staging with review off", flush=True)
         site.shutdown()
 
 

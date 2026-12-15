@@ -23,6 +23,20 @@ Initialize-MergeJournal -Path $env:DW_MERGE_JOURNAL -HostUrl $site
 
 For every delivery, use the same immutable release ID across attempts. Azure defaults to the solution commit (`BUILD_SOURCEVERSION`). Pin the Distribution ref too. For a direct invocation supply `-ReleaseId` and either `-MergeJournal` or `DW_MERGE_JOURNAL`. A build number or job attempt creates a new identity and defeats retry protection. Use a new release for a rollback.
 
+### Protect editor changes across releases
+
+A journal prevents a second merge of the same release. A new release still needs a Serializer
+that preserves existing paragraph and item fields. On 1.0.8-beta a linked merge could overwrite
+the editor's title and then reset the heading on a later delivery. Use **1.1.0-beta or newer**
+for linked content and for SQL merges that span more than one table. The apps stage upgrades
+an older installation to the edition's pin even with `-Review off`. A content-only job checks
+the installed version before it stages any package. A missing, unreadable or ambiguous version
+stops the job. Verify the site has one active installation and run the apps stage before retrying.
+
+On the first merge an empty field can be filled while a populated title stays. A deliberately
+cleared field is also empty. Keep release review enabled to protect previously delivered starter
+documents from being filled again. `-Review off` skips those ownership decisions.
+
 ### See the serialized changes
 
 ```powershell
