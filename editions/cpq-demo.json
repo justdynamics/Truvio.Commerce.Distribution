@@ -1,6 +1,6 @@
 {
   "name": "cpq-demo",
-  "from": "base@4.7.0",
+  "from": "base@4.7.1",
   "add": [
     "feature-cpq@1.0.0-candidate"
   ],

@@ -2595,7 +2595,8 @@ main [data-dw-itemtype="swift-v2_productcomponentselector"] section[data-swift-g
  *   2. The picture fills its frame, whole, with a little air.
  *   3. The buy box: a small muted item number, the price as the largest figure in
  *      tabular digits, options with a visible edge, and the documents as two-column
- *      link rows under a rule.
+ *      link rows under a rule. 3a (2.13.0): an option that does not go with the
+ *      others picked stays readable. 3b (2.13.0): a pick does not darken the screen.
  *   4. The specification table at a readable width, 14/20, a 40% label column.
  *   5. Related products in the product list's hand: no stripes, a muted number, the
  *      name as the row's link, tabular prices, and "load more" as one quiet line.
@@ -2657,6 +2658,84 @@ main [data-dw-itemtype="swift-v2_productcomponentselector"] .variant-option:not(
 }
 main [data-dw-itemtype="swift-v2_productcomponentselector"] .variant-option:not(.active):not(.colorbox):hover {
   border-color: currentColor;
+}
+
+/* 3a. AN OPTION THAT DOES NOT GO WITH THE OTHERS PICKED IS STILL AN OPTION (2.13.0). Swift marks
+ * an option that is in no combination with the options picked in the other groups: 20% opacity
+ * under a red bar. The words cannot be read, and it looks broken, yet a click on it works: the
+ * selection starts again from that option. So it keeps its words, in the muted ink, inside a
+ * dashed edge: readable, something to press, and plainly not part of the current combination. A
+ * colour or a picture keeps half its strength and gets one diagonal line, the usual mark for
+ * "not in this combination". Measured before: a 4px red bar over text at 20% opacity, 1.3:1
+ * against the page. The rules are not tied to the buy box: the mark means the same in a list. */
+main .variant-option.in-active:not(option) {
+  opacity: 1;
+}
+main .variant-option.in-active:not(option):not(.colorbox.active)::after {
+  content: none;
+}
+main .variant-option.in-active:not(option):not(.active):not(:has(> .ratio)) {
+  color: var(--td-list-muted);
+  background-color: transparent;
+  border-style: dashed;
+  border-color: color-mix(in srgb, currentColor 60%, transparent);
+}
+main .variant-option.in-active:not(option):not(.active):not(:has(> .ratio)):hover {
+  color: var(--dw-color-foreground, var(--bs-body-color));
+  border-color: currentColor;
+}
+main .variant-option.in-active:not(option):not(.active):has(> .ratio) > .ratio {
+  opacity: .5;
+}
+main .variant-option.in-active:not(option):not(.active):has(> .ratio)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  height: auto;
+  margin: 0;
+  pointer-events: none;
+  background: linear-gradient(to top right,
+    transparent calc(50% - 2.5px),
+    #fff calc(50% - 2.5px), #fff calc(50% - 1px),
+    #212529 calc(50% - 1px), #212529 calc(50% + 1px),
+    #fff calc(50% + 1px), #fff calc(50% + 2.5px),
+    transparent calc(50% + 2.5px));
+}
+main option.variant-option.in-active {
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+/* 3b. A PICK DOES NOT DARKEN THE SCREEN (2.13.0). When an update takes more than 200 ms Swift
+ * lays a veil over the whole screen: half-black with a spinner. A variant pick and the related
+ * products list are a change in one corner of the page, and the two came one after the other, so
+ * the screen flashed twice. The veil of those two paints nothing. For a pick it still takes the
+ * clicks until the answer is there (the old variant cannot go into the cart meanwhile), the
+ * pointer says the page is busy and the price dims. default_custom.js (the variant pick) then
+ * replaces only the columns that changed. */
+.preloader-overlay:has(+ form.js-variant-selector) {
+  cursor: progress;
+}
+.preloader-overlay:has(+ form[id^="RelatedProductsListForm_"]) {
+  pointer-events: none;
+}
+.preloader-overlay:has(+ form.js-variant-selector)::before,
+.preloader-overlay:has(+ form[id^="RelatedProductsListForm_"])::before {
+  content: none;
+}
+.preloader-overlay:has(+ form.js-variant-selector) > .spinner-border,
+.preloader-overlay:has(+ form[id^="RelatedProductsListForm_"]) > .spinner-border {
+  display: none;
+}
+main [data-dw-itemtype="swift-v2_productcomponentselector"] .item_swift-v2_productprice {
+  transition: opacity .15s ease-out;
+}
+main [data-dw-itemtype="swift-v2_productcomponentselector"]:has(.preloader-overlay + form.js-variant-selector) .item_swift-v2_productprice {
+  opacity: .45;
+}
+@media (prefers-reduced-motion: reduce) {
+  main [data-dw-itemtype="swift-v2_productcomponentselector"] .item_swift-v2_productprice {
+    transition: none;
+  }
 }
 main [data-dw-itemtype="swift-v2_productcomponentselector"] .item_swift-v2_productmediatable {
   margin-top: .75rem;

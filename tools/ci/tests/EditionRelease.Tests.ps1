@@ -47,4 +47,19 @@ Describe 'Edition release versions (check 21)' {
         $red.Count | Should -Be 1
         $red[0].msg | Should -Match 'no editions/gone-demo.json'
     }
+    It 'does not ask a demo view for the released editions (Foundry #1941)' {
+        $d = New-Repo
+        Remove-Item -LiteralPath (Join-Path $d 'editions/swift-demo.json')
+        Set-Content -LiteralPath (Join-Path $d 'demo-local.json') -Value '{ "createdBy": "tools/vm/New-DemoSite.ps1" }' -NoNewline
+        $rows = @(Test-EditionReleaseVersion -RepoRoot $d -EditionVersion @{ 'swift-demo' = '1.0.0' })
+        $rows.Count | Should -Be 1
+        $rows[0].ok | Should -BeTrue
+        $rows[0].msg | Should -Match 'demo view'
+    }
+    It 'still fails a tree whose demo-local.json was not written by the demo builder' {
+        $d = New-Repo
+        Remove-Item -LiteralPath (Join-Path $d 'editions/swift-demo.json')
+        Set-Content -LiteralPath (Join-Path $d 'demo-local.json') -Value '{ "createdBy": "someone" }' -NoNewline
+        (Get-Red $d @{ 'swift-demo' = '1.0.0' }).Count | Should -Be 1
+    }
 }

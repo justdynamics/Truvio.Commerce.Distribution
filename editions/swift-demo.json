@@ -1,6 +1,6 @@
 {
   "name": "swift-demo",
-  "from": "base@4.7.0",
+  "from": "base@4.7.1",
   "add": [
     "feature-reordering@1.0.7",
     "feature-pricing@1.1.6",
