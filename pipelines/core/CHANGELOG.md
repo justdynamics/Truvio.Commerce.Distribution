@@ -1,5 +1,14 @@
 # Changelog: pipelines/core
 
+## 2.0.0 (2026-12-15)
+
+Requires an immutable release id and a shared journal per target. Records merge progress, blocks ambiguous writes and publishes serialized changes per release. Blank-host delivery pending.
+
+The apps stage checks the Serializer version even with review off. Before staging linked content
+or splitting a merge across SQL tables, the content stage requires one verified Serializer
+1.1.0-beta or newer. Earlier builds could overwrite an editor's paragraph title or heading during
+a new release. Refs #226.
+
 ## 1.2.0 (2026-12-10)
 
 Starter content is added once. Refs #216.
