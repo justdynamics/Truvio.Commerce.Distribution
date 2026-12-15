@@ -53,14 +53,15 @@ jobs:
 
       # A released pipeline item is not changed without a new version (validator check 20): the check
       # compares the item's tree with its tag, so the pipeline tags must be in this shallow clone.
+      # A failed fetch fails the job: without the tags both checks would pass unchecked (#230).
       - name: Fetch the pipeline item tags
         shell: bash
-        run: git fetch --no-tags --depth=1 origin '+refs/tags/pipelines/*:refs/tags/pipelines/*' || true
+        run: git fetch --no-tags --depth=1 origin '+refs/tags/pipelines/*:refs/tags/pipelines/*'
       # A released edition is not changed without a new version (validator check 21, #220): the check
       # compares editions/<name>.json with the file at its tag, so the edition tags must be here too.
       - name: Fetch the edition release tags
         shell: bash
-        run: git fetch --no-tags --depth=1 origin '+refs/tags/editions/*:refs/tags/editions/*' || true
+        run: git fetch --no-tags --depth=1 origin '+refs/tags/editions/*:refs/tags/editions/*'
 
       - name: Validate distribution contract (schema, edition refs, base contract, version spine + floor rule, protected strings, SPEC-06, INDEX.json + gateProven + provenTree proof key + retired tombstones)
         shell: pwsh

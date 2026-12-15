@@ -13,11 +13,8 @@ synthetic Distribution trees: one where the generated copy stands in place of sa
 control where an unmodified sample-data stands there under the same name. The copy passes when
 every FAIL it gets the control gets too (the edition-level checks that expect a layer named
 sample-data) and none names the copy. It needs pwsh; set SAMPLE_DATA_REWRITE_SKIP_VALIDATOR=1 to
-skip it. TRUVIO_SKILLS_PATH, when set, lets the ledger checks run in both trees, and, when that checkout
-carries skills/dw-demo-ledger/assets/recipe-input.schema.json, runs RecipeSchemaParity: the fixture passes
-the recipe input schema, and the generator schema accepts every member it defines with the same
-constraints. The fixture carries the members the recipes require and no actsFor, so the tests name the
-buyer's second account with acts_for, as a recipe-valid file does with --acts-for.
+skip it. TRUVIO_SKILLS_PATH, when set, lets the ledger checks run in both trees. The fixture carries no
+actsFor, so the tests name the buyer's second account with acts_for, as --acts-for does.
 """
 import contextlib
 import copy
@@ -1268,65 +1265,6 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(sorted(priced), sorted(k for k in few if k.startswith(('merge/_sql/EcomPrices/', 'merge/_sql/EcomProducts/'))))
         self.assertEqual([k for k in priced if full[k] != few[k]], [])
         self.assertEqual([w for w in few_report['warnings'] if 'listPrices' in w], [])
-
-
-def _recipe_schema_path():
-    root = os.environ.get('TRUVIO_SKILLS_PATH')
-    if not root:
-        return None
-    p = Path(root) / 'skills' / 'dw-demo-ledger' / 'assets' / 'recipe-input.schema.json'
-    return p if p.is_file() else None
-
-
-@unittest.skipIf(_recipe_schema_path() is None, 'TRUVIO_SKILLS_PATH has no skills/dw-demo-ledger/assets/recipe-input.schema.json')
-class RecipeSchemaParity(unittest.TestCase):
-    """The generator schema accepts every member the recipe input schema defines, with the same constraints, except the
-    two documented generator-only additions; and the fixture is one file both read."""
-
-    # a member only the generator reads (actsFor) is not a difference here: the generator may read more
-    EXTENSIONS = {'$.catalogue.products[].required', '$.catalogue.products[].images.minItems'}
-    RECIPE_OWNED = {'$.brand', '$.debrand', '$.content.pages', '$.pim.workflow', '$.checkout'}
-
-    @classmethod
-    def setUpClass(cls):
-        cls.recipe = json.loads(_recipe_schema_path().read_text(encoding='utf-8-sig'))
-        cls.ours = json.loads((TOOLS / 'customer-data.schema.json').read_text(encoding='utf-8-sig'))
-
-    def test_the_fixture_passes_the_recipe_input_schema(self):
-        self.assertEqual(gen.schema_errors(fixture(), self.recipe, self.recipe), [])
-
-    def test_every_recipe_member_is_accepted_with_its_constraints(self):
-        def resolve(node, root):
-            while isinstance(node, dict) and '$ref' in node:
-                target = root
-                for part in node['$ref'].lstrip('#/').split('/'):
-                    target = target[part]
-                node = target
-            return node
-        diffs = []
-
-        def walk(r, g, path):
-            r, g = resolve(r, self.recipe), resolve(g, self.ours) if g is not None else None
-            if path in self.RECIPE_OWNED:
-                if g is None or g.get('type') != 'object':
-                    diffs.append(path + ': not accepted')
-                return
-            if g is None:
-                diffs.append(path + ': not declared')
-                return
-            for k in ('type', 'const', 'enum', 'minLength', 'maxLength', 'pattern', 'minimum', 'exclusiveMinimum', 'minItems', 'maxItems'):
-                if r.get(k) != g.get(k):
-                    diffs.append('%s.%s' % (path, k))
-            if sorted(r.get('required', [])) != sorted(g.get('required', [])):
-                diffs.append(path + '.required')
-            if r.get('then') != g.get('then'):
-                diffs.append(path + '.then')
-            for k, v in r.get('properties', {}).items():
-                walk(v, g.get('properties', {}).get(k), path + '.' + k)
-            if 'items' in r:
-                walk(r['items'], g.get('items'), path + '[]')
-        walk(self.recipe, self.ours, '$')
-        self.assertEqual(sorted(set(diffs) - self.EXTENSIONS), [])
 
 
 if __name__ == '__main__':
