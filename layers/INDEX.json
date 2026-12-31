@@ -1,7 +1,7 @@
 {
   "_comment": "Machine-readable layer index for Truvio.Commerce.Distribution (P3, RUN-VERSION-CURRENCY T3-01..T3-04). SOURCE OF TRUTH for what layers exist, their kind/version/status, and what a retired name was superseded by. Two consumers read it: (1) tools/ci/Validate-Distribution.ps1 regenerates the `layers` array from the live tree and diffs it clean (drift both directions FAILs), asserts `gateProven` is present, and rejects any edition ref or living-doc mention of a name absent from `layers` (a retired hit names its successor); (2) the DemoAgent currency preflight (Invoke-DemoGate.ps1 `currency` leg) asserts this file parses + carries `gateProven`, and that every layer the demo consumed is live here (a retired hit -> 'retired -> use <supersededBy>'). UPDATE MECHANICS: the `layers` array is regenerated from the tree by Validate-Distribution.ps1 -RegenerateIndex (deterministic); `retired` tombstones are authored on layer retirement (release checklist, FOLLOWUP.md T4-02); `gateProven` is a PROJECTION of the editions record (solution truvio-editions, ruling std-q31-gateproven-from-record), written by the Foundry (tools/harness/Write-IndexGateProven.ps1) with the record extract beside it in layers/editions-record.json and checked by Validate-Distribution.ps1 check 14 -- never hand-authored as trusted. Consumers 'pin origin/main + assert INDEX.gateProven present' (D-CONSUME a). EDITIONS APPEAR IN gateProven.editions ONLY WHEN PROVEN: the map is projected from the proven (or legacy-proof) release lines of the record, so a newly specified edition (base-swift, added in the v5 phase-2 baseline release) is absent from it until its first PASS. An absent edition means unproven, never missing; hand-writing a run id there would fabricate an attestation, which is the one thing this file exists to prevent.",
   "gateProven": {
-    "date": "2026-12-15",
+    "date": "2026-12-31",
     "dw": {
       "ring": "R1-NET10",
       "ringNumber": 1,
@@ -35,41 +35,41 @@
       "ruling": "std-q31-gateproven-from-record"
     },
     "editions": {
-      "dap-portal": "20261215-213348",
-      "headless-demo": "20261215-213948",
-      "swift-demo": "20261215-212643"
+      "dap-portal": "20261231-004252",
+      "headless-demo": "20261231-004735",
+      "swift-demo": "20261231-003755"
     },
     "releases": {
       "dap-portal": {
         "tag": "editions/dap-portal/2.6.1",
-        "runId": "20261215-213348",
+        "runId": "20261231-004252",
         "host": "foundry-dap.mydwsite4.com",
-        "ts": "2026-12-15T21:37:06Z",
-        "resultsDigest": "sha256:3d96b9a87ac85d693583c4987b844e3e9e659cd451ca193a3ea61ad9c5af12c9",
+        "ts": "2026-12-31T00:45:31Z",
+        "resultsDigest": "sha256:598ef2ffa1fdd4b9728e7d0b9ee174552511a89915a58226fcfd77be3801a21c",
         "legacy": false
       },
       "headless-demo": {
         "tag": "editions/headless-demo/3.5.1",
-        "runId": "20261215-213948",
+        "runId": "20261231-004735",
         "host": "foundry-blank-dw10-iteration",
-        "ts": "2026-12-15T21:42:35Z",
-        "resultsDigest": "sha256:09f2ce93cbd71fd685178717e9d612eba9df5125742acc7f5df2f919887334a5",
+        "ts": "2026-12-31T00:49:26Z",
+        "resultsDigest": "sha256:526aed45866bd02eaf8ddf1f37897f75536875da0f6113484cf7fc136d27260f",
         "legacy": false
       },
       "swift-demo": {
         "tag": "editions/swift-demo/5.6.1",
-        "runId": "20261215-212643",
+        "runId": "20261231-003755",
         "host": "foundry.mydwsite4.com",
-        "ts": "2026-12-15T21:30:38Z",
-        "resultsDigest": "sha256:5694befac586dcaf701315cec4b928a866ab51d06db4cee5c9a6f614f47ce30b",
+        "ts": "2026-12-31T00:40:59Z",
+        "resultsDigest": "sha256:6c905aec9e17a7846e8bcdb8ec17ecb03b72c3fca765755525d038ab13567f48",
         "legacy": false
       }
     },
     "proofs": {
       "dap-portal": {
-        "runId": "20261215-213348",
+        "runId": "20261231-004252",
         "release": "editions/dap-portal/2.6.1",
-        "distributionCommit": "63796533f42b855cdc4344ab976264448aa5fcfb",
+        "distributionCommit": "5f505191317569ba3c7b61379184495d198962c4",
         "algorithm": "layer-tree/v1",
         "provenTree": {
           "base": {
@@ -91,9 +91,9 @@
         }
       },
       "headless-demo": {
-        "runId": "20261215-213948",
+        "runId": "20261231-004735",
         "release": "editions/headless-demo/3.5.1",
-        "distributionCommit": "63796533f42b855cdc4344ab976264448aa5fcfb",
+        "distributionCommit": "5f505191317569ba3c7b61379184495d198962c4",
         "algorithm": "layer-tree/v1",
         "provenTree": {
           "base": {
@@ -111,9 +111,9 @@
         }
       },
       "swift-demo": {
-        "runId": "20261215-212643",
+        "runId": "20261231-003755",
         "release": "editions/swift-demo/5.6.1",
-        "distributionCommit": "63796533f42b855cdc4344ab976264448aa5fcfb",
+        "distributionCommit": "5f505191317569ba3c7b61379184495d198962c4",
         "algorithm": "layer-tree/v1",
         "provenTree": {
           "base": {
